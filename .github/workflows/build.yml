@@ -1,0 +1,15 @@
+name: Build Windows exe
+on: {push: {branches: [main]}, workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install
+      - run: npm run dist
+      - shell: bash
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create "build-${{ github.run_number }}" dist/Papeles.exe --title "Papeles build ${{ github.run_number }}" --notes "Download Papeles.exe and double-click it." --latest

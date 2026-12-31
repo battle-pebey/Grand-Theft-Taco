@@ -1,0 +1,4 @@
+{"name":"papeles","productName":"Papeles","version":"1.8.0","description":"Papeles, a parody open-world game","author":"Arav","main":"app/main.js",
+"scripts":{"start":"electron .","dist":"electron-builder --win portable --publish never"},
+"devDependencies":{"electron":"33.4.11","electron-builder":"25.1.8"},
+"build":{"appId":"app.papeles.game","files":["app/**"],"win":{"target":"portable"},"portable":{"artifactName":"Papeles.exe"}}}

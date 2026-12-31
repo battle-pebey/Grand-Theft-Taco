@@ -1,0 +1,10 @@
+const {app,BrowserWindow,Menu}=require('electron');const path=require('path');
+app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
+app.commandLine.appendSwitch('force_high_performance_gpu');
+app.whenReady().then(()=>{Menu.setApplicationMenu(null);
+ const w=new BrowserWindow({width:1280,height:760,backgroundColor:'#0c0a09',title:'Papeles',show:false,webPreferences:{backgroundThrottling:false}});
+ w.once('ready-to-show',()=>{w.maximize();w.show()});
+ w.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){w.setFullScreen(!w.isFullScreen());e.preventDefault()}});
+ w.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+ w.loadFile(path.join(__dirname,'index.html'))});
+app.on('window-all-closed',()=>app.quit());
