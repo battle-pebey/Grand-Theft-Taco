@@ -22,10 +22,10 @@ def accent(t):
         out.append(list(' '.join(ph)+(p if p in '.!?' else '.')))
     return out
 say.accent=accent
-src=open('../gta15.js').read()
+src=open('../gta19.js').read()
 i=src.index('const L={');j=src.index('};',i)+2
 L=json.loads(subprocess.run(['node','-e',src[i:j]+'console.log(JSON.stringify(L))'],capture_output=True,text=True,check=True).stdout)
-story=open('../gta18.js').read()
+story=open('../gta19.js').read()
 i=story.index('const CH=[');j=story.index('}];',i)+3
 CH=json.loads(subprocess.run(['node','-e','const bx=()=>0;'+story[i:j]+'console.log(JSON.stringify(CH))'],capture_output=True,text=True,check=True).stdout)
 es=load('es_MX-claude-high');en=load('en_US-joe-medium')
@@ -42,6 +42,10 @@ def clip(who,text):
     return
 for k,v in L.items():
     for t in v: clip('Beto',t)
+i=src.index('{const M=');j=src.index('\n',i)
+for k,v in json.loads(src[i+9:src.index(';for(const k in M)',i)]).items():
+    for t in v: clip('Beto',t)
+for t in ['Sir, step into the vehicle. It has air conditioning.','Six hundred meters later.']: clip('Narrator',t)
 for c in CH:
     for who,t,*_ in c['talk']:
         if who!='Trump': clip(who,t)

@@ -2525,7 +2525,7 @@ new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load(HDRI,t=>{const p
 /* bloom, colour grade, anti-aliasing */
 const raw=ren.render.bind(ren);let comp=null,fxaa,busy=false,w=0,h=0,off=false;
 /* keep the camera out of walls */
-function unclip(cam){const R=window.ROAM;if(!R||!R.solidAt)return null;const hx=me.position.x,hy=me.position.y+2.2,hz=me.position.z,dx=cam.position.x-hx,dy=cam.position.y-hy,dz=cam.position.z-hz,len=Math.hypot(dx,dz);if(len<.5||len>30||cam.position.y>25)return null;
+function unclip(cam){const R=window.ROAM;if(!R||!R.solidAt||document.body.classList.contains('cin'))return null;const hx=me.position.x,hy=me.position.y+2.2,hz=me.position.z,dx=cam.position.x-hx,dy=cam.position.y-hy,dz=cam.position.z-hz,len=Math.hypot(dx,dz);if(len<.5||len>30||cam.position.y>25)return null;
  let ok=0,hit=false;for(let i=1;i<=20;i++){const t=i/20;if(R.solidAt(hx+dx*t-R.OX,hz+dz*t,.6)){hit=true;break}ok=t}if(!hit)return null;
  const keep=cam.position.clone(),t=Math.max(.2,ok-.04);cam.position.set(hx+dx*t,hy+dy*t+(1-t)*.8,hz+dz*t);cam.lookAt(hx,hy-.2,hz);cam.updateMatrixWorld();return keep}
 const grade={uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

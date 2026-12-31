@@ -28,6 +28,14 @@ body.dead #stage>canvas{filter:grayscale(1) contrast(1.2) brightness(.7)!importa
 body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;background:#000;z-index:5;transition:height .5s;pointer-events:none}body::before{top:0}body::after{bottom:0}body.cin::before,body.cin::after{height:11vh}body.cin #gta,body.cin #map,body.cin #gvit,body.cin #gobj,body.cin #garea{display:none!important}
 #card,#card *,#wheel,#wheel *{font-family:Txt,sans-serif!important}#card h2{font-family:Head,sans-serif!important}
 #wheel div{border-radius:50%!important;background:#000b!important;border:2px solid #fff3!important;height:130px!important;margin-top:-65px!important}#wheel div.sel{background:#e5ab3ccc!important}
+#map{display:none!important}
+#gradar{position:absolute;left:28px;bottom:40px;width:290px;height:200px;z-index:3;border:4px solid #000d;border-radius:14px;background:#000}
+#gvit{left:28px!important;width:298px!important}
+#gtv{position:absolute;inset:0;z-index:4;background:#05060a;display:flex;align-items:flex-start;justify-content:center;padding-top:12.5vh;box-sizing:border-box}#gtv .scr{position:relative;width:min(860px,70%,100vh);border:14px solid #151515;border-radius:10px;box-shadow:0 0 80px #000,0 0 40px #2b4c8a66}#gtv canvas{display:block;width:100%}
+#gtv .live{position:absolute;left:14px;top:12px;background:#c0342c;color:#fff;font:400 20px Head,sans-serif;padding:2px 10px}#gtv .lower{position:absolute;left:0;right:0;bottom:0;background:#0b1530ee;color:#fff;font:400 18px Txt,sans-serif;padding:6px 14px}#gtv .lower b{display:block;font:400 26px Head,sans-serif;color:#f2c230}#gtv .lower i{display:none}
+#gtv.mini{inset:auto;right:26px;top:230px;width:300px;background:none;display:block}#gtv.mini .scr{width:100%;border-width:6px}#gtv.mini .lower{display:none}
+#gtv.mini{padding:0}body.tv #gsub{bottom:2.5%!important}
+body.cin #ghelp,body.cin #gprompt,body.cin #garea{display:none!important}
 #title_ h1{color:#eee8da!important;text-shadow:4px 4px 0 #000}button.chip{background:#0f0e0dcc!important;color:#eee8da!important;border:1px solid #6b6255!important;border-radius:2px!important;font:700 13px 'Arial Narrow',sans-serif!important;box-shadow:none!important}#gta .bar{border-color:#000!important;background:#222!important;height:8px!important}#gta .bar i{background:#c8c2b4!important}
 #ttl{font-size:14px!important;opacity:.6}
 #title_{position:absolute;inset:0;z-index:20;background:linear-gradient(100deg,#0c0a09 34%,#0c0a0966 70%,#3a241099);color:#eee8da;font-family:'Arial Narrow','Roboto Condensed',sans-serif;overflow:auto}#title_ .t{padding:6vh 6vw;display:flex;flex-direction:column;align-items:flex-start;gap:10px}#title_ h1{font:900 clamp(56px,11vw,130px)/.9 Impact,'Arial Black',sans-serif;margin:0;letter-spacing:4px}#title_ small{color:#d9a62e;letter-spacing:6px}#title_ button{font:700 18px 'Arial Narrow',sans-serif;background:none;color:#eee8da;border:1px solid #6b6255;padding:8px 14px;cursor:pointer}#title_ button.on{background:#eee8da;color:#111}#title_ button.go{width:280px;text-align:left;border:0;border-left:5px solid #d9a62e;background:#1d1a17;font-size:22px}#title_ button.go:hover{background:#d9a62e;color:#111}#title_ .h{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -40,6 +48,26 @@ body::before,body::after{content:'';position:fixed;left:0;right:0;height:0;backg
 /* ===== TACO CITY: the open-world mode ===== */
 (()=>{const G=window.ROAM,OX=G.OX,el=(id,tag)=>{const e=document.createElement(tag||'div');e.id=id;e.hidden=true;document.getElementById('stage').parentNode.appendChild(e);return e};
 const subEl=el('gsub'),banEl=el('gban'),helpEl=el('ghelp'),vit=el('gvit'),areaEl=el('garea');let helpT=0,area='',areaT=0;function help(h,s){helpEl.innerHTML=h;helpEl.hidden=false;helpT=s||5}
+const rad=el('gradar','canvas');rad.width=520;rad.height=360;
+function radar(P){const c=rad.getContext('2d'),S=2.5,W=520,Hh=360,N=12,Pz=56,HF=336,c_=Math.cos(yaw),s_=Math.sin(yaw);rad.hidden=document.body.classList.contains('cin')||document.body.classList.contains('dead');if(rad.hidden)return;
+ c.clearRect(0,0,W,Hh);c.save();c.beginPath();c.roundRect?c.roundRect(0,0,W,Hh,26):c.rect(0,0,W,Hh);c.clip();c.fillStyle='#4d5146';c.fillRect(0,0,W,Hh);
+ c.translate(W/2,Hh*.62);c.rotate(yaw);c.scale(S,S);c.translate(-P.x,-P.z);
+ c.fillStyle='#6e6c67';c.fillRect(-HF-8,-HF-8,2*HF+16,2*HF+16);
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=-HF+i*Pz+Pz/2,z=-HF+j*Pz+Pz/2;if(Math.abs(x-P.x)>150||Math.abs(z-P.z)>150)continue;const park=(i*5+j*3)%11===0;c.fillStyle=park?'#5f7a45':'#2e2c2a';c.fillRect(x-21,z-21,42,42);if(!park){c.fillStyle='#43403c';for(const a of[-9,9])for(const b of[-9,9])c.fillRect(x+a-7.5,z+b-7.5,15,15)}}
+ c.fillStyle='#6e6c67';c.fillRect(-7,-1000,14,1000-HF);c.fillRect(-7,HF,14,1000-HF);c.fillRect(-1000,-7,1000-HF,14);c.fillRect(HF,-7,1000-HF,14);
+ c.fillStyle='#d9a62e';for(const [a,b] of[[-1000,-339],[-321,-9],[9,351],[369,1000]])c.fillRect(a,-642,b-a,4);
+ if(way){const road=v=>-HF+Math.round((v+HF)/Pz)*Pz,pts=[[P.x,P.z]];if(Math.abs(way.x)<HF+20&&Math.abs(way.z)<HF+20&&Math.abs(P.x)<HF&&Math.abs(P.z)<HF){const rx=road(P.x),rz=road(way.z);pts.push([rx,P.z],[rx,rz],[way.x,rz])}pts.push([way.x,way.z]);
+  c.lineJoin=c.lineCap='round';for(const [w,col] of[[7,'#3b2a5c'],[4,'#b58cff']]){c.lineWidth=w;c.strokeStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}}
+ c.restore();
+ const at=(q,edge)=>{let x=((q.x-P.x)*c_-(q.z-P.z)*s_)*S+W/2,y=((q.x-P.x)*s_+(q.z-P.z)*c_)*S+Hh*.62;const out=x<22||x>W-22||y<22||y>Hh-22;if(out&&!edge)return null;return[Math.max(22,Math.min(W-22,x)),Math.max(22,Math.min(Hh-22,y))]};
+ const blip=(q,col,ch,r,edge)=>{const p=at(q,edge);if(!p)return;c.beginPath();r*=1.5;c.arc(p[0],p[1],r,0,7);c.fillStyle=col;c.fill();c.lineWidth=4;c.strokeStyle='#111';c.stroke();if(ch){c.fillStyle='#111';c.font='bold '+(r*1.35|0)+'px Head,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ch,p[0],p[1]+1)}};
+ const K={gun:['#d8d5cc','G'],taco:['#e8a13a','T'],bank:['#79b965','$'],paint:['#5fb4c9','P'],auto:['#c9c9c9','A'],drug:['#e07a7a','+'],hat:['#c79a63','H'],bake:['#e59ab0','B'],job:['#a98b6b','J']};
+ places.forEach(p=>blip(p.pos,K[p.type][0],K[p.type][1],13));
+ police.forEach(q=>blip(q.g.position,performance.now()%500<250?'#ff3b30':'#2f6bff','',11));if(job)blip(job.t.pos,'#f2e14a','',13,1);
+ if(side_)side_.objs.forEach(o=>{if(!o.done&&o.g.visible)blip(o,'#63d7ff','',11,1)});else marks.forEach(m=>blip({x:m.at[0],z:m.at[1]},'#f2e14a','!',13));
+ if(way)blip(way,'#f2c230',offer?offer.l:'',offer?18:12,1);
+ const n=at({x:P.x,z:P.z-5000},1);c.fillStyle='#111';c.beginPath();c.arc(n[0],n[1],15,0,7);c.fill();c.fillStyle='#fff';c.font='22px Head,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('N',n[0],n[1]+1);
+ c.save();c.translate(W/2,Hh*.62);c.fillStyle='#fff';c.strokeStyle='#111';c.lineWidth=4;c.beginPath();c.moveTo(0,-20);c.lineTo(14,15);c.lineTo(0,7);c.lineTo(-14,15);c.closePath();c.stroke();c.fill();c.restore()}
 function areaTick(dt){const P={x:me.position.x-OX,z:me.position.z},n=Math.max(Math.abs(P.x),Math.abs(P.z))>G.HALF+10?(P.z<-600?'La Frontera':'The Outskirts'):P.z<-112?'Norte':P.z>112?'La Colonia':P.x<-112?'Mercado':P.x>112?'El Puerto':'Centro';if(n!==area){area=n;areaEl.textContent=n;areaEl.hidden=false;areaT=4}if(areaT>0){areaT-=dt;if(areaT<=0)areaEl.hidden=true}if(window.gtaBusy)areaEl.hidden=true}
 addEventListener('mousedown',()=>window.ac&&ac.resume());
 const objEl=el('gobj'),hudEl=el('gta'),prompt_=el('gprompt'),wheel=el('wheel'),btns=el('gbtns');
@@ -54,12 +82,13 @@ const L={idle:['Ay, caramba, my back is sounding like a bag of chips.','My wife 
  glass:['Perdón, little window! Nothing personal!','My elbow! My beautiful elbow!','Do not tell your mother I did this.'],wire:['Red wire, green wire... which one is the salsa verde?','My cousin showed me this on a video. A very short video.','Come on, mi carrito, wake up, wake up!'],
  start:['¡Eso! She purrs like my tía after the third plate!','Ha ha! Now we are cruising, baby!','This car smells like feet. I love it.'],crash:['That was already broken!','Sorry! I am new at having a car!','Ay, my insurance! I do not have any!'],bump:['Excuse me, señora! Very sorry, señora!','You walk like my uncle. In the middle of everything!'],
  cops:['La policía! Act natural. Everybody act like a cactus.','Officer, I was just returning this car. Very fast.','Run! My knees say no but my heart says run!'],bank:['Good morning! This is a withdrawal. A big, big withdrawal.','Put the money in the tortilla bag, por favor!'],buy:['Put it on my tab. What do you mean, no tab?','For this price I want free chips.'],shoot:['Eat this! No, really, it is delicious!','Taste my family recipe!','¡Toma! Extra spicy!']};
+{const M={"idle": ["I did not choose the taco life. The taco life delivered to my door.", "My abuela can smell a lie from three states away.", "One day I will own a house. With two bathrooms. I will use both.", "I have a PhD in carne asada. It is not official, but it is delicious.", "Why is it so hot? Even the cactus is asking for water.", "My knees are thirty years older than the rest of me.", "I told my mom I ate already. Now she is calling to check.", "If I had one peso for every problem, I would have a different problem. Too many pesos.", "Somebody is playing the tuba at seven in the morning. Respect.", "I am not short. I am concentrated.", "My cousin Chuy owes me money, a chair, and an apology.", "The secret ingredient is always more lime.", "I should call my tía. No. She will talk until Easter.", "Mijo, never trust a man who eats tacos with a fork.", "This city has everything. Except parking.", "I left the stove on. In nineteen ninety eight.", "I feel like today is going to be my day. I said that yesterday too.", "My mustache is not a choice. It is a family business.", "A man without breakfast is a dangerous man.", "I walk like this because my chancla is broken."], "cops": ["Not today, señores! I have a dentist appointment!", "I am not the Beto you are looking for. I am a different, faster Beto.", "My papers are at home. With my other pants.", "Catch me if you can! Please do not.", "Why so many of you? I am one small man.", "Turn left! No, my other left!", "If my mother sees this on the news, I am finished.", "These shoes were not made for running. They were made for dancing."], "crash": ["The wall moved. Everybody saw it.", "It is fine. It adds character.", "That mailbox started it.", "My cousin will fix it with tape and optimism.", "Sorry! I was looking at a taco stand!"], "bump": ["Watch it, compadre! Oh. That was me.", "Sorry, I am walking with a lot of emotion today.", "You have a beautiful elbow. It is now in my ribs."], "start": ["Seat belt on. Mother would be proud.", "Ooh, leather seats. Fake leather. Still fancy.", "Somebody left a burrito in here. Finders keepers.", "Listen to that engine. It sounds like my uncle snoring."], "glass": ["I will pay you back, window. Not soon.", "This is a very aggressive way to open a door."], "wire": ["Please start before the owner finishes his torta."], "buy": ["Do you take coupons? I drew this one myself.", "I want the cheapest one that still looks expensive.", "My wallet is crying, but quietly."], "bank": ["Nobody move! Except to get my money. You may move for that."], "tv": ["Why is my face on the TV? And why that photo?", "Turn it off! That is not even my good side.", "Canal Cinco owes me money for using that picture."], "pass": ["That was easy. My back disagrees.", "I deserve a torta. Two tortas.", "Who is the man? I am the man. The tired man.", "Call my mother. Tell her I am doing great. Do not give details."], "deport": ["Can we at least stop for tacos on the way?", "Easy with the shirt, I ironed it!", "I want a window seat. And the good air conditioning.", "You know I am just going to walk back, right?"]};for(const k in M)L[k]=(L[k]||[]).concat(M[k])}
 let voice=null,quiet=0,lockE=0;
 function beto(k,force){if(st&&!st.ready)return;if(!force&&quiet>0)return;const t=pickOf(L[k]);quiet=3.5;$('sub').textContent=heroName()+': "'+t+'"';$('sub').hidden=false;clearTimeout(subT);subT=setTimeout(()=>$('sub').hidden=true,3800);
  voiceLine(t,[1,1.2,.9,1.07][hero])}
 let cur=null,tn=0;function voiceLine(t,rate){if(cur){cur.pause();cur=null}const u=window.VOX&&VOX[t];if(muted||!u)return;cur=new Audio(u);cur.preservesPitch=false;cur.playbackRate=rate||1;cur.play().catch(()=>{})}
 function trumpClip(i){if(cur){cur.pause();cur=null}if(muted||!window.BUCK_CLIPS)return;cur=new Audio(BUCK_CLIPS[i]);cur.volume=1;cur.play().catch(()=>{})}
-function trumpSay(i,t){trumpClip(i);$('sub').textContent='Trump: "'+t+'"';$('sub').hidden=false;clearTimeout(subT);subT=setTimeout(()=>$('sub').hidden=true,3500)}
+function trumpSay(i,t){trumpClip(i);tvShow(true,3600);$('sub').textContent='Trump: "'+t+'"';$('sub').hidden=false;clearTimeout(subT);subT=setTimeout(()=>$('sub').hidden=true,3500)}
 /* ---------- sounds and particles ---------- */
 function beep(a,b,d,type,v){if(muted||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+d)}
 function smash(){for(let i=0;i<14;i++)setTimeout(()=>beep(R(2500,6000),R(900,2000),R(.05,.2),'triangle',.07),i*18)}
@@ -98,8 +127,25 @@ function hurt_(n){if(armor>0){armor=Math.max(0,armor-n);n*=.3}hp-=n;beep(150,60,
 function open(html,list){prompt_.hidden=true;window.gtaBusy=true;document.exitPointerLock&&document.exitPointerLock();for(const k in keys)keys[k]=false;card(html,list.map(([l,f])=>[l,()=>{$('veil').hidden=true;window.gtaBusy=false;f&&f()}]))}
 function failSt(){if(st){clearSt();st=null;way=null}if(T)T.visible=false}function respawn(title,text){failSt();const lost=Math.round(money*.2);money-=lost;save();stars=0;bust=0;hp=0;window.gtaBusy=true;document.body.classList.add('dead');banner(title==='WASTED'?'Wasted':title,'','dead',3.5,()=>{hp=100;G.driving=null;rob=hot=brk=job=null;me.visible=true;me.position.set(OX+G.blk(5)-23,0,G.blk(5));window.gtaBusy=false;help(text+' <b>-$'+lost+'</b>',6);offer__()})}
 /* ---------- stealing cars ---------- */
-function deport(){failSt();trumpSay(2,'Gotcha, I always gotcha.');const lost=Math.round(money*.1);money-=lost;save();stars=0;bust=0;window.gtaBusy=true;document.body.classList.add('dead');G.driving=null;rob=hot=brk=job=null;me.visible=true;police.splice(0).forEach(p=>G.town.remove(p.g));
- banner('Deported','','dead',3.5,()=>{me.position.set(OX,0,-700);yaw=3.14159;window.gtaBusy=false;help('The squad dropped you past the wall. <b>-$'+lost+'</b>. Walk back through a gate.',8);offer__()})}
+const acting=new Set(),squad=[0,1].map(()=>{const p=person({m:'Police_Male_01'});p.visible=false;return p});
+const SQ=['Sir, step into the vehicle. It has air conditioning.','Six hundred meters later.'];
+function suv(){const s=new THREE.Group();put3(s,'police-car',{len:5,keep:1});scene.add(s);return s}
+function deport(){if(acting.size)return;failSt();const lost=Math.round(money*.1);money-=lost;save();stars=0;bust=0;window.gtaBusy=true;document.body.classList.add('cin');prompt_.hidden=true;for(const k in keys)keys[k]=false;
+ G.driving=null;rob=hot=brk=job=null;me.visible=true;me.rotation.set(0,0,0);police.splice(0).forEach(p=>G.town.remove(p.g));
+ const P=local(),x0=OX+P.x,z0=P.z,y=H(P.x,P.z),cars=[suv(),suv()];me.position.set(x0,y,z0);squad.forEach(s=>{acting.add(s);s.visible=false});acting.add(me);
+ const at=(o,x,z,ry)=>{o.position.set(x,H(x-OX,z),z);o.rotation.set(0,ry,0)},line=(who,text)=>{subEl.innerHTML='<b>'+who+':</b> '+text;subEl.hidden=false;voiceLine(text)};
+ const quip=pickOf(L.deport),quip2=pickOf(L.deport.filter(q=>q!==quip));let gone=false;
+ const shots_=[
+  [3.6,()=>line('Squad',SQ[0]),t=>{const k=Math.min(1,t/2.4),e=1-(1-k)*(1-k);cars.forEach((c,n)=>{const d=n?-1:1;at(c,x0,z0+d*(5+(1-e)*30),d>0?Math.PI:0)});view(x0+7,y+3,z0+2,x0,y+1.4,z0)}],
+  [4,()=>line(heroName(),quip),t=>{squad.forEach((s,n)=>{const d=n?-1:1,k=Math.min(1,t/1.8);s.visible=true;at(s,x0+d*.5,z0+d*(4.2-k*2.9),d>0?0:Math.PI);s.userData.moving=k<1});view(x0+3.2,y+2.3,z0+.6,x0,y+1.9,z0)}],
+  [3.8,()=>{subEl.innerHTML='<b>Trump:</b> Gotcha, I always gotcha.';tvShow(true);trumpClip(2)},()=>{}],
+  [5,()=>{tvShow(false);squad.forEach(s=>s.visible=false);cars[1].visible=false;me.visible=false;line(heroName(),quip2)},t=>{const z=-560-t*24;at(cars[0],OX+2,z,Math.PI);view(OX+9,H(9,z)+4,z+11,OX+2,H(2,z)+1,z-3)}],
+  [4.2,()=>{me.visible=true;at(me,OX,-700,0);line('Narrator',SQ[1])},t=>{at(cars[0],OX+3,-694+t*t*3.2,0);if(t>.8&&!gone){gone=true;sfx.crash&&0}view(OX-3.5,H(0,-700)+2.6,-706,OX+1,H(0,-700)+1.6,-694)}]];
+ let n=-1,t=0,last_=performance.now(),raf=0;
+ const end=()=>{cancelAnimationFrame(raf);skip=null;cars.forEach(c=>scene.remove(c));squad.forEach(s=>s.visible=false);acting.clear();tvShow(false);subEl.hidden=true;shot=null;document.body.classList.remove('cin');me.visible=true;at(me,OX,-700,0);yaw=3.14159;window.gtaBusy=false;help('The squad dropped you past the wall. <b>-$'+lost+'</b>. Walk back through a gate.',8);offer__()};
+ const step=()=>{if(++n>=shots_.length)return end();t=0;shots_[n][1]();shots_[n][2](0)};
+ const run=now=>{raf=requestAnimationFrame(run);t+=Math.min(.1,(now-last_)/1000);last_=now;if(n<shots_.length){shots_[n][2](t);if(t>shots_[n][0])step()}};
+ skip=step;step();if(n<shots_.length)raf=requestAnimationFrame(run)}
 function steal(c){c.sp=0;brk={c,t:0,done:false};window.gtaBusy=true;walk(me,0,false)}
 window.gtaE=()=>{if(!on)return false;if(hot){hot.p+=.11;beep(300+hot.p*700,200,.07,'square',.08);burst(sparkAt(hot.c),'spark',5,.08,4);return true}if(window.gtaBusy||!wheel.hidden||performance.now()<lockE)return true;
  if(near){enter(near);return true}
@@ -146,11 +192,11 @@ function impact(s){const p=s.g.position,boom=s.w===3||s.w===4,rad=s.w===4?8:s.w=
  G.cars.forEach(c=>{if(c!==G.driving&&dist(c.g.position,l)<rad+1.4){hit=true;if(boom){damage(c,100);crime(1,'KABOOM!')}else if(s.w===5)c.ice=6;else damage(c,s.w===2?9:s.w===1?20:12)}});
  if(hit)burst(p,s.w===2?'salsa':s.w===5?'ice':'spark',14,.14,6);return hit}
 /* ---------- controls ---------- */
-addEventListener('keydown',e=>{if(!on)return;if(e.code==='KeyM'){if(!e.repeat)toggleMap();return}if((e.code==='KeyQ'||e.code==='Tab')){e.preventDefault();if(!e.repeat)showWheel(wheel.hidden)}else if(e.repeat)return;else if(/^Digit[1-6]$/.test(e.code)){const i=+e.code[5]-1;if(!i||ammo[i]>0){weapon=i;if(!wheel.hidden)showWheel(false)}}else if(e.code==='KeyF')fire();else if(e.code==='KeyZ'&&G.driving){const st=['roam','drive','fiesta','street','house','chase'],n=['Chill FM','Turbo FM','Fiesta FM','Cumbia 99','Abuela Radio','Panic FM'];const i=(st.indexOf(window.radio)+1)%6;window.radio=st[i];pop('📻 '+n[i])}else if(e.code==='KeyT')beto('idle',true)});
+addEventListener('keydown',e=>{if(!on)return;if(e.code==='KeyM'){if(!e.repeat)toggleMap();return}if((e.code==='KeyQ'||e.code==='Tab')){e.preventDefault();if(!e.repeat)showWheel(wheel.hidden)}else if(e.repeat)return;else if(/^Digit[1-6]$/.test(e.code)){const i=+e.code[5]-1;if(!i||ammo[i]>0){weapon=i;if(!wheel.hidden)showWheel(false)}}else if(e.code==='KeyF')fire();else if(e.code==='KeyZ'&&G.driving){pop('📻 '+nextStation())}else if(e.code==='KeyNever'){const st=['roam','drive','fiesta','street','house','chase'],n=['Chill FM','Turbo FM','Fiesta FM','Cumbia 99','Abuela Radio','Panic FM'];const i=(st.indexOf(window.radio)+1)%6;window.radio=st[i];pop('📻 '+n[i])}else if(e.code==='KeyT')beto('idle',true)});
 let holding=false;addEventListener('mousedown',e=>{if(on&&document.pointerLockElement)holding=true});addEventListener('mouseup',()=>holding=false);
 function startGTA(story){G.start();if(!G.on)return;if(!made){on=true;build();buildWorld();buildJobs()}on=true;window.gtaOn=true;window.radio='roam';hudEl.hidden=vit.hidden=false;$('carBtn').hidden=true;hp=100;
  extra.forEach((g,n)=>{g.visible=true;const x=G.blk(3+n%6)+(n%2?19.5:-19.5),z=G.blk(3+(n*5)%6);g.position.set(OX+x,.2,z);g.userData.home=z;g.userData.d=n%2?1:-1;walk(g,0,true)});
- me.children.forEach(m=>{if(m.isMesh)m.visible=false});G.people.forEach(p=>{if(fam.some(f=>f.g===p.g))p.g.visible=true});
+G.people.forEach(p=>{if(fam.some(f=>f.g===p.g))p.g.visible=true});
  setTimeout(()=>{if(ch>=CH.length)return;const f=FROM[ch];f?offer_():begin_()},3200)}
 window.startGTA=startGTA;
 /* ---------- the big country outside the city ---------- */
@@ -264,7 +310,7 @@ function damageTick(dt){for(const c of G.cars){if(c.burn>0){c.burn-=dt;if(Math.r
 /* everything sits on the hills */
 function groundTick(dt){const P=local(),h=H(P.x,P.z);if(!G.driving&&!window.gtaBusy)me.position.y=h;for(const c of G.cars){const q=c.g.position;if(c===G.driving){const a=c.g.rotation.y,f=H(q.x-Math.sin(a)*2,q.z-Math.cos(a)*2),b=H(q.x+Math.sin(a)*2,q.z+Math.cos(a)*2);q.y=(f+b)/2;c.g.rotation.order='YXZ';c.g.rotation.x=Math.atan2(f-b,4);if(Math.abs(G.speed)<1)c.bumped=false}else{q.y=H(q.x,q.z);c.g.rotation.x=0}}police.forEach(c=>c.g.position.y=H(c.g.position.x,c.g.position.z))}
 /* ---------- playable people ---------- */
-const HEROES=[['Beto','Male_Adult_08'],['Tía Meche','Female_Adult_09'],['Don Ramón','Male_Adult_12'],['Chuy','Male_Adult_03']];
+const HEROES=[['Beto','Male_Adult_08'],['Tía Meche','Female_Adult_09'],['Don Ramón','Male_Adult_03'],['Chuy','Male_Adult_12']];
 let hero=0;const skins=[me];for(let i=1;i<HEROES.length;i++){const g=person({m:HEROES[i][1]});g.visible=false;skins.push(g)}
 const heroName=()=>HEROES[hero][0];
 function setHero(i){hero=i;skins.forEach((g,n)=>{if(n)g.visible=false});pop('Now playing: '+heroName());sfx.click()}
@@ -284,14 +330,38 @@ const CH=[
  {n:'Court day',kind:'go',time:150,stars:4,at:[bx(2),bx(2)+19],task:'Get to the court at Banco Grande square',talk:[['Narrator','The hearing is today. Trump has parked every SUV he owns between Beto and the door.'],['Beto','I ironed this shirt. Nobody is stopping me.'],['Trump','Nobody outruns Donald Trump.',1]]}];
 function clearSt(){gear.forEach(o=>{G.town.remove(o.g);if(o.car){const i=G.cars.indexOf(o.car);if(i>=0)G.cars.splice(i,1)}});gear=[];if(stMark)G.town.remove(stMark);stMark=null}
 function showTrump(x,z){if(!T){T=boss;const i=G.people.findIndex(p=>p.g===boss);if(i>=0)G.people.splice(i,1)}T.visible=true;T.position.set(OX+x,H(x,z),z);T.rotation.set(0,0,0);walk(T,0,false)}
+/* the news: Trump only ever appears on a screen */
+const tvEl=el('gtv');tvEl.innerHTML='<div class="scr"><canvas width="640" height="360"></canvas><span class="live">EN VIVO</span><div class="lower"><b>CANAL 5 · ÚLTIMA HORA</b><i>SQUAD SEARCHES SANTA ROSA FOR MAN CALLED “BETO” · PARODY BROADCAST</i></div></div>';
+let tv=null,tvT=0,tvOnAir=false;
+function tvInit(){const cv=tvEl.querySelector('canvas'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});r.setSize(640,360,false);r.outputEncoding=ren.outputEncoding;
+ const sc=new THREE.Scene();sc.background=new THREE.Color(0x14284a);sc.add(new THREE.HemisphereLight(0xffffff,0x334466,.95));const d=new THREE.DirectionalLight(0xffe2c0,.7);d.position.set(2,3,4);sc.add(d);
+ const ud=[];boss.traverse(o=>{ud.push([o,o.userData]);o.userData={}});const m=THREE.SkeletonUtils.clone(boss);ud.forEach(([o,u])=>o.userData=u);m.visible=true;m.position.set(0,0,0);m.rotation.set(0,0,0);m.traverse(o=>{if(o.isMesh&&o.material.type==='MeshBasicMaterial')o.visible=false});sc.add(m);
+ /* the scan has small gaps: copies just behind fill them */
+ const back=[[-.012,1.004],[-.03,.99],[-.06,.97]].map(([dz,sx])=>{const c=THREE.SkeletonUtils.clone(m);c.position.z+=dz;c.scale.x*=sx;sc.add(c);return c});m.updateMatrixWorld(true);
+ let head=null;m.traverse(o=>{if(!head&&o.isBone&&/head/i.test(o.name))head=o});const h=new THREE.Vector3(0,2,0);if(head)head.getWorldPosition(h);
+ for(let k=0;k<9;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(.12,3,.05),new THREE.MeshBasicMaterial({color:k%2?0x8f2330:0xd9d5cc}));b.position.set(h.x-1.9+k*.18-(k>4?-2.3:0),h.y-.4,-1);sc.add(b)}
+ const cam=new THREE.PerspectiveCamera(26,16/9,.1,50);cam.position.set(h.x,h.y,h.z+2.3);cam.lookAt(h.x,h.y-.1,h.z);tv={r,sc,cam,m,draw(){m.rotation.y=Math.PI+Math.sin(performance.now()/700)*.1;back.forEach(c=>c.rotation.y=m.rotation.y);r.render(sc,cam)}}}
+function tvShow(on,ms){clearTimeout(tvT);tvOnAir=!!on;tvEl.hidden=!on;document.body.classList.toggle('tv',!!on&&!ms);tvEl.classList.toggle('mini',!!ms);if(!on)return;try{tv||tvInit();tv.draw()}catch(e){console.warn('tv',e)}if(ms)tvT=setTimeout(()=>tvShow(false),ms)}
+setInterval(()=>{if(tvOnAir&&tv)tv.draw()},80);
 /* cinematic cutscene: letterbox, subtitles, advances by itself; Enter / Space / click skips a line */
 let skip=null;
-function scene_(lines,done){window.gtaBusy=true;prompt_.hidden=true;document.body.classList.add('cin');for(const k in keys)keys[k]=false;let i=-1,t=0;
+const CAST_={'Chuy':'Male_Adult_12','Rosa':'Female_Adult_05','Don Ramón':'Male_Adult_03','Tía Meche':'Female_Adult_09'},actors={};for(const k in CAST_){const p=person({m:CAST_[k]});p.visible=false;actors[k]=p}
+/* models face -Z at rotation 0 */
+const faceTo=(a,b)=>{a.rotation.set(0,Math.atan2(a.position.x-b.x,a.position.z-b.z),0)};
+function stage(who){const m=me.position,free=([x,z])=>[1,2,3].every(d=>!G.solidAt(m.x-OX+x*d,m.z+z*d,.5));const u=[[1,0],[-1,0],[0,1],[0,-1]].find(free)||[1,0],a=actors[who];
+ a.position.set(m.x+u[0]*2.3,H(m.x-OX+u[0]*2.3,m.z+u[1]*2.3),m.z+u[1]*2.3);return{a,u}}
+function scene_(lines,done){const speakers=[...new Set(lines.map(l=>l[0]).filter(w=>actors[w]&&w!==heroName()))],was=me.rotation.y;let S=null;Object.values(actors).forEach(a=>a.visible=false);window.gtaBusy=true;const hid=extra.concat(G.people.map(p=>p.g)).filter(g=>g!==me&&!skins.includes(g)&&g!==boss).filter(g=>g.visible&&dist(g.position,me.position)<14);hid.forEach(g=>g.visible=false);prompt_.hidden=true;document.body.classList.add('cin');for(const k in keys)keys[k]=false;let i=-1,t=0;
  const next=()=>{clearTimeout(t);if(cur){cur.onended=cur.onplaying=null;cur.pause();cur=null}
-  if(++i>=lines.length){skip=null;document.body.classList.remove('cin');subEl.hidden=true;shot=null;window.gtaBusy=false;if(T)T.visible=false;return done()}
+  if(++i>=lines.length){skip=null;tvShow(false);Object.values(actors).forEach(a=>a.visible=false);hid.forEach(g=>g.visible=true);me.rotation.y=was;document.body.classList.remove('cin');subEl.hidden=true;shot=null;window.gtaBusy=false;if(T)T.visible=false;return done()}
   const [who,text,clipN]=lines[i],P=local();if(T)T.visible=false;
-  if(who==='Trump'||who==='Narrator'&&/Trump/.test(text)){showTrump(P.x+5,P.z);view(OX+P.x+.5,H(P.x,P.z)+2.7,P.z+1.2,OX+P.x+5,H(P.x,P.z)+2.1,P.z)}
-  else{const m=me.position,a=[[2.6,2.6,4],[-3,2.2,2.6],[1,3.6,6],[3.4,1.9,.8]][i%4];view(m.x+a[0],m.y+a[1],m.z+a[2],m.x,m.y+1.8,m.z)}
+  tvShow(who==='Trump'||/Trump/.test(text));
+  {const m=me.position,who2=actors[who]&&who!==heroName()?who:speakers[0],talking=who!=='Narrator'&&speakers.length;
+  if(who2&&(!S||actors[who2]!==S.a)){if(S)S.a.visible=false;S=stage(who2)}
+  if(S){S.a.visible=true;faceTo(S.a,m);faceTo(me,S.a.position);const u=S.u,p=[-u[1],u[0]];
+   if(talking&&who!==heroName())view(m.x-u[0]*1.7+p[0]*1.5,m.y+2.9,m.z-u[1]*1.7+p[1]*1.5,S.a.position.x,S.a.position.y+2.35,S.a.position.z);
+   else if(talking)view(S.a.position.x+u[0]*1.7+p[0]*1.5,m.y+2.9,S.a.position.z+u[1]*1.7+p[1]*1.5,m.x,m.y+2.35,m.z);
+   else view(m.x+u[0]*1.15+p[0]*5.6,m.y+2.9,m.z+u[1]*1.15+p[1]*5.6,m.x+u[0]*1.15,m.y+1.8,m.z+u[1]*1.15)}
+  else{const a=[[2.2,2.7,-3.8],[-2.6,2.3,-2.8],[1,3.4,-5.5],[3,2.2,-1.2]][i%4];me.rotation.set(0,0,0);view(m.x+a[0],m.y+a[1],m.z+a[2],m.x,m.y+2,m.z)}}
   subEl.innerHTML=who==='Narrator'?text:'<b>'+who+':</b> '+text;subEl.hidden=false;
   if(who==='Trump')trumpClip(clipN);else voiceLine(text);
   t=setTimeout(next,1800+text.length*75);if(cur){cur.onplaying=()=>{clearTimeout(t);t=setTimeout(next,16000)};cur.onended=()=>{clearTimeout(t);t=setTimeout(next,450)}}};
@@ -311,9 +381,9 @@ function begin_(){const c=CH[ch];if(!c)return;offer=null;clearSt();st={c,t:c.tim
   if(c.kind==='boom'){ammo[4]=(ammo[4]||0)+8;weapon=4;showTrump(14,-560)}
   if(ch===0)help('<b>W A S D</b> to move. <b>Mouse</b> to look. Press <b>E</b> at cars and doors.',8)})}
 function win_(){const c=st.c;clearSt();st=null;way=null;ch++;try{localStorage.setItem('papeles',ch)}catch(e){}money+=750;save();sfx.jingle();if(T)T.visible=false;
- if(ch>=CH.length){stars=0;police.splice(0).forEach(p=>G.town.remove(p.g));trumpSay(4,'Oh my gosh.');return banner('Papeles approved','The judge stamps the folder. Twice. Beto finally gets his pan dulce.','pass',9)}
- banner('Mission passed','+$750','pass',5,offer_)}
-function storyTick(dt){heroTick();if(offer){const d=Math.hypot(offer.x-local().x,offer.z-local().z);if(d>5)offer.armed=true;else if(d<3&&!stars&&(offer.armed||performance.now()>0)){if(G.driving){help('Get out of the car to talk. Press <b>R</b>.',2)}else begin_()}}if(!st||!st.ready)return;const c=st.c,P=local();
+ if(ch>=CH.length){stars=0;police.splice(0).forEach(p=>G.town.remove(p.g));trumpSay(4,'Oh my gosh.');setTimeout(()=>beto('pass',true),3800);return banner('Papeles approved','The judge stamps the folder. Twice. Beto finally gets his pan dulce.','pass',9)}
+ beto('pass',true);banner('Mission passed','+$750','pass',5,offer_)}
+function storyTick(dt){heroTick();if(window.gtaBusy)PEOPLE.forEach(p=>{if(!acting.has(p))p.userData.moving=false});window.gtaStars=stars;if(offer){const d=Math.hypot(offer.x-local().x,offer.z-local().z);if(d>5)offer.armed=true;else if(d<3&&!stars&&(offer.armed||performance.now()>0)){if(G.driving){help('Get out of the car to talk. Press <b>R</b>.',2)}else begin_()}}if(!st||!st.ready)return;const c=st.c,P=local();
  if(c.time){st.t-=dt;if(st.t<0){clearSt();st=null;return banner('Mission failed','Too slow.','fail',4,offer__)}}
  if(c.kind==='go'){if(Math.hypot(c.at[0]-P.x,c.at[1]-P.z)<6&&(!c.car||G.driving))win_()}
  else if(c.kind==='escape'){if(!stars)win_()}
@@ -333,11 +403,7 @@ let last=performance.now(),shown=false;
  if(helpT>0){helpT-=dt;if(helpT<=0)helpEl.hidden=true}
  hudEl.innerHTML='<div class="wp"><i>'+W[weapon][0]+'</i><u>'+(weapon?ammo[weapon]:'')+'</u></div><div class="cash">$'+String(money).padStart(8,'0')+'</div><div class="st">'+[0,1,2,3,4].map(i=>'<s class="'+(i>=5-stars?'on':'')+'">★</s>').join('')+'</div>'+(side_?'<div class="job">'+side_.j.n+' · '+side_.left+' left · '+Math.ceil(side_.time)+'</div>':'')+(job?'<div class="job">'+job.t.name+' · '+Math.ceil(job.time)+' · '+Math.round(dist(job.t.pos,local()))+' m</div>':'');
  vit.innerHTML='<p><i style="width:'+Math.max(0,hp)+'%"></i></p><p class="a"><i style="width:'+armor+'%"></i></p>';vit.hidden=!!document.body.classList.contains('cin');
- /* minimap: shops on top of the city map */
- const mc=$('map').getContext('2d'),P=local();mc.save();mc.textAlign='center';mc.textBaseline='middle';const ICON={gun:'🔫',taco:'🌮',bank:'💰',paint:'🎨',auto:'🚗',drug:'💊',hat:'👒',bake:'🎂',job:'📦'};
- const dot=(q,t,size)=>{let x=((q.x-P.x)*Math.cos(yaw)-(q.z-P.z)*Math.sin(yaw))*.8,y=((q.x-P.x)*Math.sin(yaw)+(q.z-P.z)*Math.cos(yaw))*.8;const d=Math.hypot(x,y);if(d>72){x*=72/d;y*=72/d}mc.font=size+'px sans-serif';mc.fillText(t,85+x,85+y)};
- if(Math.max(Math.abs(P.x),Math.abs(P.z))>G.HALF+5){if(!base)drawBase();mc.save();mc.beginPath();mc.arc(85,85,83,0,7);mc.clip();mc.translate(85,85);mc.rotate(yaw);const k=.8*2*W2/800;mc.drawImage(base,-mx(P.x)*k,-mx(P.z)*k,800*k,800*k);mc.restore();mc.fillStyle='#fff';mc.beginPath();mc.moveTo(85,76);mc.lineTo(92,92);mc.lineTo(78,92);mc.fill()}
- places.forEach(p=>{if(dist(p.pos,P)<110)dot(p.pos,ICON[p.type],17)});police.forEach(c=>dot(c.g.position,'🚨',15));if(job)dot(job.t.pos,'⭐',22);if(way){if(offer){let x=((way.x-P.x)*Math.cos(yaw)-(way.z-P.z)*Math.sin(yaw))*.8,y=((way.x-P.x)*Math.sin(yaw)+(way.z-P.z)*Math.cos(yaw))*.8,d=Math.hypot(x,y);if(d>72){x*=72/d;y*=72/d}mc.fillStyle='#f2c230';mc.beginPath();mc.arc(85+x,85+y,11,0,7);mc.fill();mc.fillStyle='#111';mc.font='bold 15px Head';mc.fillText(offer.l,85+x,86+y)}else{mc.fillStyle='#f2c230';mc.strokeStyle='#000';const q=Math.hypot(way.x-P.x,way.z-P.z)*.8;let x=((way.x-P.x)*Math.cos(yaw)-(way.z-P.z)*Math.sin(yaw))*.8,y=((way.x-P.x)*Math.sin(yaw)+(way.z-P.z)*Math.cos(yaw))*.8;if(q>72){x*=72/q;y*=72/q}mc.beginPath();mc.rect(79+x,79+y,12,12);mc.fill();mc.stroke()}}if(side_){side_.objs.forEach(o=>{if(!o.done&&o.g.visible)dot(o,'🔷',14)})}else marks.forEach(j=>dot({x:j.at[0],z:j.at[1]},'❗',16));mc.restore();
+ radar(local());
  places.forEach(p=>{p.ring.rotation.z+=dt*2;p.ring.scale.setScalar(1+Math.sin(n/250)*.12);p.cool-=dt});
  groundTick(dt);soundTick(dt);storyTick(dt);
  if(window.gtaBusy)return;
