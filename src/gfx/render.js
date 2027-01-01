@@ -48,46 +48,36 @@ function skyUpd3() {
   sy /= l;
   sz /= l;
   const S = W3.sun,
-    fx = CAM.x + Math.cos(CAM.yaw) * 180,
-    fz = CAM.y + Math.sin(CAM.yaw) * 180,
-    fh = CAM.h || 0;
-  const ext = G.state === 'title' ? 760 : P.veh ? (VM[P.veh.m].fly ? 1000 : 620) : 430;
-  const c = S.shadow.camera;
-  if (W3.ext !== ext) {
-    W3.ext = ext;
-    c.left = c.bottom = -ext;
-    c.right = c.top = ext;
-    c.updateProjectionMatrix();
-  }
-  const tx = (ext * 2) / Q().sm,
-    qx = Math.round(fx / tx / 4) * tx * 4,
-    qz = Math.round(fz / tx / 4) * tx * 4;
-  S.target.position.set(qx, fh, qz);
-  S.position.set(qx + sx * 1700, fh + sy * 1700, qz + sz * 1700);
+    ext = G.state === 'title' ? 760 : P.veh ? (VM[P.veh.m].fly ? 1000 : 620) : 430;
+  sunShadows(sx, sy, sz, ext);
   S.color.setRGB(...sun);
   S.intensity = si;
   W3.hemi.intensity = am * (0.9 + w * 0.2);
   W3.hemi.color.setRGB(...top.map((v, j) => lerp(v, hor[j], 0.5) * 1.25 + 0.06));
   W3.hemi.groundColor.setRGB(0.26 * (1 - night) + 0.03, 0.21 * (1 - night) + 0.03, 0.16 * (1 - night) + 0.05);
-  const su = W3.su;
+  const su = W3.su,
+    wu = W3.wu,
+    f = SC.fog;
+  f.color.setRGB(...hor.map((v, j) => lerp(v, top[j], 0.22) * 0.94));
+  f.density = lerp(1.9 / Q().far, 1 / 2600, w) * lerp(1, 0.75, night);
+  const light = sun.map((v) => v * si); // the same number the lit materials get
   su.uSun.value.set(sx, sy, sz);
   su.uTop.value.setRGB(...top);
   su.uHor.value.setRGB(...hor);
-  su.uSunC.value.setRGB(...sun.map((v) => v * (day ? 1 : 0.5)));
+  su.uFog.value.copy(f.color);
+  su.uSunC.value.setRGB(...light);
+  su.uMoon.value = day ? 0 : 1;
   su.uN.value = night;
-  su.uC.value = clamp(0.32 + w * 1.2, 0, 1.25);
-  const wu = W3.wu;
+  su.uC.value = clamp(0.34 + w * 0.9, 0, 1.15);
   wu.uSun.value.set(sx, sy, sz);
-  wu.uSunC.value.setRGB(...sun.map((v) => v * si * 0.3));
+  wu.uSunC.value.setRGB(...light);
   wu.uSky.value.setRGB(...top);
   wu.uHor.value.setRGB(...hor);
-  wu.uL.value = lerp(1, 0.12, night) * (1 - w * 0.3);
-  const f = SC.fog;
-  f.color.setRGB(...hor.map((v, j) => lerp(v, top[j], 0.12)));
-  f.near = lerp(Q().far * 0.12, 300, w);
-  f.far = lerp(Q().far, 4200, w);
+  wu.uL.value = lerp(1, 0.08, night) * (1 - w * 0.3);
   wu.uFog.value.copy(f.color);
-  wu.uFd.value.set(f.near, f.far);
+  wu.uFd.value = f.density;
+  W3.uNight.value = night;
+  W3.uWet.value = lerp(W3.uWet.value, smooth(0.05, 0.6, w), 0.02);
   W3.bm.emissiveIntensity = smooth(0.05, 0.55, night) * 1.25;
   W3.sm.emissiveIntensity = 0.12 + night * 1.5;
   const M2 = vmats();
@@ -96,20 +86,7 @@ function skyUpd3() {
   const bk = Math.floor(G.t * 7) % 2;
   M2.red.emissiveIntensity = bk ? 3 : 0.2;
   M2.blue.emissiveIntensity = bk ? 0.2 : 3;
-  R3.toneMappingExposure = lerp(0.92, 1.25, night) * (G.state === 'title' ? 1.02 : 1);
-  if (W3.env) {
-    let e = W3.env[0][1],
-      bd = 9;
-    for (const [q, x] of W3.env) {
-      const d = Math.abs(q - t);
-      if (d < bd) {
-        bd = d;
-        e = x;
-      }
-    }
-    if (t > 0.82 || t < 0.2) e = W3.env[0][1];
-    if (SC.environment !== e) SC.environment = e;
-  }
+  W3.exp = lerp(0.98, 1.6, night);
 }
 /* ---------- text pops ---------- */
 const POPS = [];
@@ -210,7 +187,8 @@ function render() {
   FXP.pool.instanceMatrix.needsUpdate = true;
   if (FXP.pool.instanceColor) FXP.pool.instanceColor.needsUpdate = true;
   W3.sky.position.copy(CAM3.position);
-  R3.render(SC, CAM3);
+  REFL.update();
+  POST.render();
   overlay();
   popsUpd();
 }
@@ -235,17 +213,6 @@ function overlay() {
   xh.style.display = show ? '' : 'none';
   document.body.classList.toggle('playing', canLock());
   xh.className = P.lock ? 'on' : '';
-  const bl = $('#bloom');
-  if (Q().bloom && !G.paused) {
-    bl.style.display = '';
-    const w = Math.ceil(innerWidth / 6),
-      h = Math.ceil(innerHeight / 6);
-    if (bl.width !== w || bl.height !== h) {
-      bl.width = w;
-      bl.height = h;
-    }
-    bl.getContext('2d').drawImage(cv, 0, 0, w, h);
-  } else bl.style.display = 'none';
 }
 /* ---------- 3D portraits for menus, HUD and dialogue ---------- */
 const PR = {};

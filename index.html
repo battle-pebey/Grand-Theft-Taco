@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-<canvas id="game"></canvas><canvas id="bloom" style="display:none"></canvas><div id="vig" class="ov"></div><div id="spv" class="ov"></div><div id="flash" class="ov"></div><div id="pops"></div><div id="xh" style="display:none"></div>
+<canvas id="game"></canvas><div id="vig" class="ov"></div><div id="spv" class="ov"></div><div id="flash" class="ov"></div><div id="pops"></div><div id="xh" style="display:none"></div>
 <div id="hud" class="hide">
  <div id="htl"><div id="cash"></div><div id="pes"></div><div id="obj" class="hide"><div id="timer" class="hide"></div><span id="otx"></span></div></div>
  <div id="htc"><div id="heat"></div><div id="hname"></div></div>
@@ -34,6 +34,7 @@ document.write('<script src="node_modules/three/build/three.min.js"><\/script>')
 <script>if(!window.THREE)document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"><\/script>');</script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/SkeletonUtils.js"></script>
+<script src="vendor/postprocessing.js"></script>
 <script src="models/people.js"></script>
 <script src="src/gfx/people.js"></script>
 <script src="src/core.js"></script>
@@ -61,6 +62,7 @@ document.write('<script src="node_modules/three/build/three.min.js"><\/script>')
 <script src="src/ui/title.js"></script>
 <script src="src/gfx/geometry.js"></script>
 <script src="src/gfx/textures.js"></script>
+<script src="src/gfx/surfaces.js"></script>
 <script src="src/gfx/terrain.js"></script>
 <script src="src/gfx/characters.js"></script>
 <script src="src/gfx/weapons.js"></script>
@@ -70,6 +72,9 @@ document.write('<script src="node_modules/three/build/three.min.js"><\/script>')
 <script src="src/gfx/plants.js"></script>
 <script src="src/gfx/sky.js"></script>
 <script src="src/gfx/camera.js"></script>
+<script src="src/gfx/light.js"></script>
+<script src="src/gfx/reflect.js"></script>
+<script src="src/gfx/post.js"></script>
 <script src="src/gfx/scene.js"></script>
 <script src="src/gfx/sync.js"></script>
 <script src="src/gfx/render.js"></script>

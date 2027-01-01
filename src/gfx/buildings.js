@@ -1370,15 +1370,9 @@ function buildBuildings() {
     roughness: 1,
     metalness: 1,
     vertexColors: true,
-    envMapIntensity: 0.8,
+    envMapIntensity: 1,
   }));
-  m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <color_fragment>',
-      '{float tm=texture2D(roughnessMap,vUv).r;diffuseColor.rgb*=mix(vec3(1.),vColor.rgb,tm);}',
-    );
-  };
-  m.customProgramCacheKey = () => 'bld';
+  facadeSurface(m);
   const sm = (W3.sm = new THREE.MeshStandardMaterial({
     map: ctex(SGC),
     emissiveMap: null,
@@ -1387,7 +1381,10 @@ function buildBuildings() {
     roughness: 0.4,
   }));
   sm.emissiveMap = sm.map;
-  W3.pm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.02, envMapIntensity: 0.5 });
+  W3.pm = propSurface(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02, envMapIntensity: 0.8 }),
+    'bld',
+  );
   for (const [, B] of G2)
     for (const [g, mt, cs] of [
       [B.A, m, 1],
@@ -1399,6 +1396,6 @@ function buildBuildings() {
       o.castShadow = !!cs;
       o.receiveShadow = true;
       o.matrixAutoUpdate = false;
-      SC.add(o);
+      SC.add(inRefl(o));
     }
 }

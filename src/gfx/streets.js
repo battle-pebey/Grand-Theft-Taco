@@ -14,8 +14,8 @@ function groundPaint(g, X, Y, w, h, fine) {
   g.lineJoin = 'round';
   g.fillStyle = '#8f8a58';
   g.fillRect(X, Y, w, h);
-  layer(g, F.red, -0.6, 'rgba(150,95,60,.5)', b);
-  layer(g, F.red, 0, '#a4603c', b);
+  layer(g, F.red, -0.6, 'rgba(138,96,66,.5)', b);
+  layer(g, F.red, 0, '#8f6040', b);
   layer(g, F.jungle, -0.6, 'rgba(90,110,55,.55)', b);
   layer(g, F.jungle, 0, '#4f6a37', b);
   layer(g, F.rock, -0.6, 'rgba(125,115,95,.5)', b);
@@ -52,9 +52,9 @@ function groundPaint(g, X, Y, w, h, fine) {
               : '245,228,190'
             : rd
               ? r < 0.4
-                ? '95,45,25'
+                ? '88,56,36'
                 : r < 0.75
-                  ? '190,120,80'
+                  ? '176,132,92'
                   : '120,110,60'
               : jg
                 ? r < 0.5
@@ -334,21 +334,7 @@ function detailTex() {
   const t = ctex(c, { linear: 1, rep: 1 });
   return t;
 }
-function groundMat(map) {
-  const m = new THREE.MeshStandardMaterial({ map, roughness: 0.93, metalness: 0, envMapIntensity: 0.35 });
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uDet = { value: W3.det };
-    s.uniforms.uSc = { value: CHUNK };
-    s.fragmentShader =
-      'uniform sampler2D uDet;uniform float uSc;\n' +
-      s.fragmentShader.replace(
-        '#include <map_fragment>',
-        '#include <map_fragment>\n{vec3 d1=texture2D(uDet,vUv*uSc/70.).rgb,d2=texture2D(uDet,vUv*uSc/13.).rgb,d3=texture2D(uDet,vUv*uSc/420.).rgb;diffuseColor.rgb*=(.74+.52*d1.r)*(.70+.60*d2.g)*(.84+.32*d3.b);}',
-      );
-  };
-  m.customProgramCacheKey = () => 'ground';
-  return m;
-}
+const groundMat = (map) => groundSurface(map);
 /* terrain tile geometry over a rectangle */
 function terrGeo(x0, y0, w, h, step) {
   const nx = Math.round(w / step),
@@ -396,7 +382,7 @@ function buildTerrain() {
   groundPaint(g, 0, 0, W, H, false);
   const t = ctex(c);
   W3.farT = t;
-  const fm = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, envMapIntensity: 0.35 });
+  const fm = groundMat(t);
   W3.far = [];
   const nx = Math.ceil(W / CHUNK),
     ny = H / CHUNK;
@@ -414,23 +400,40 @@ function buildTerrain() {
       const m = new THREE.Mesh(geo, fm);
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
-      SC.add(m);
+      SC.add(inRefl(m));
       W3.far[j * 20 + i] = m;
     }
-  // far mountains beyond the northern border, plus sea floor skirt
-  const b = new GB();
-  const rows = [];
-  for (let j = 0; j <= 7; j++) {
+  // far mountains beyond the northern border: folded ridges with gullies, bare rock where steep, snow only up high
+  const b = new GB(),
+    ridge = (x, z) => {
+      let v = 0,
+        a = 1,
+        f = 1 / 2600,
+        w = 1;
+      for (let o = 0; o < 6; o++) {
+        const n = 1 - Math.abs(vn(x * f + o * 7.3, z * f + o * 3.1, 90 + o) * 2 - 1);
+        v += n * n * a * w;
+        w = clamp(n * 1.3, 0, 1);
+        a *= 0.5;
+        f *= 2.07;
+      }
+      return v / 1.6;
+    },
+    rows = [],
+    NX = 300,
+    NZ = 26;
+  for (let j = 0; j <= NZ; j++) {
     const row = [];
-    for (let i = 0; i <= 80; i++) {
-      const x = lerp(-5000, W + 5000, i / 80),
-        z = -j * 420 + 30,
+    for (let i = 0; i <= NX; i++) {
+      const x = lerp(-6000, W + 6000, i / NX),
+        z = -Math.pow(j / NZ, 1.25) * 3900 + 30,
+        u = j / NZ,
         h =
           j === 0
             ? x > 0 && x < W
               ? fs(F.h, x, 2)
               : 40
-            : Math.max(0, 420 + j * 260 + (fbm(x / 1500, j * 1.7, 99) - 0.45) * 1700) * (j === 7 ? 0.7 : 1);
+            : Math.max(0, 120 + smooth(0, 0.72, u) * (260 + ridge(x, z) * 2350) * (1 - smooth(0.86, 1, u) * 0.8));
       row.push([x, h, z]);
     }
     rows.push(row);
@@ -438,8 +441,17 @@ function buildTerrain() {
   b.grid(rows, {
     flip: 1,
     cf: (j, i, p) => {
-      const s = smooth(300, 800, p[1] + (h2(i, j, 4) - 0.5) * 300);
-      return [lerp(0.17, 0.78, s), lerp(0.16, 0.82, s), lerp(0.13, 0.88, s)];
+      const q = rows[j][Math.min(NX, i + 1)],
+        r = rows[Math.min(NZ, j + 1)][i],
+        steep = Math.hypot((q[1] - p[1]) / Math.max(1, q[0] - p[0]), (r[1] - p[1]) / Math.max(1, Math.abs(r[2] - p[2]))),
+        s = smooth(1350, 1900, p[1] + (h2(i, j, 4) - 0.5) * 300) * (1 - smooth(0.9, 1.9, steep)),
+        k = 0.75 + 0.5 * vn(i * 0.35, j * 0.7, 8),
+        g = (1 - smooth(300, 900, p[1])) * (1 - smooth(0.4, 1, steep));
+      return [
+        lerp(lerp(0.185, 0.12, g) * k, 0.66, s),
+        lerp(lerp(0.15, 0.125, g) * k, 0.71, s),
+        lerp(lerp(0.118, 0.06, g) * k, 0.79, s),
+      ];
     },
   });
   const wr = [];
@@ -457,12 +469,12 @@ function buildTerrain() {
     }
     wr.push(row);
   }
-  b.color(lin('#7d4c31')).grid(wr);
+  b.color(lin('#6f5039')).grid(wr);
   const mm = new THREE.Mesh(
     b.geo(),
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.3, side: THREE.DoubleSide }),
   );
-  SC.add(mm);
+  SC.add(inRefl(mm));
 }
 function nearUpdate() {
   const r = Q().near || 1,
@@ -518,7 +530,7 @@ function buildStreets() {
   const S = new GB(),
     D2 = new GB(),
     K = new GB();
-  const tile = 64;
+  const tile = 128; // eight slabs across
   for (const b of BLOCKS) {
     if (b.wet) continue;
     const nx = Math.ceil((b.x1 - b.x0) / 40),
@@ -551,30 +563,9 @@ function buildStreets() {
         K.quad([x0, h0 - 3, y0], [x1, h1 - 3, y1], [x1, h1 + 2.2, y1], [x0, h0 + 2.2, y0]);
       }
   }
-  const pc = mk(256, 256),
-    pg = pc.getContext('2d'),
-    r = mulberry(3);
-  for (let y = 0; y < 4; y++)
-    for (let x = 0; x < 4; x++) {
-      pg.fillStyle = shade('#c2bcb0', (r() - 0.5) * 0.12);
-      pg.fillRect(x * 64, y * 64, 64, 64);
-      pg.strokeStyle = 'rgba(60,55,48,.55)';
-      pg.lineWidth = 2;
-      pg.strokeRect(x * 64, y * 64, 64, 64);
-    }
-  speckle(pg, 0, 0, 256, 256, 6000, 0.16, 0.12, r);
-  blotch(pg, 0, 0, 256, 256, 10, 'rgba(50,42,34,.14)', r);
-  const sm = new THREE.Mesh(
-    S.geo(),
-    new THREE.MeshStandardMaterial({
-      map: ctex(pc, { rep: 1 }),
-      vertexColors: true,
-      roughness: 0.9,
-      envMapIntensity: 0.4,
-    }),
-  );
+  const sm = new THREE.Mesh(S.geo(), pavementSurface(slabMaps()));
   sm.receiveShadow = true;
-  SC.add(sm);
+  SC.add(inRefl(sm));
   // plaza paving + villa pool
   const P2 = new GB();
   for (const p of PLZ) {
@@ -738,17 +729,15 @@ function buildStreets() {
       for (const u of [0.45, 0.94]) K.box(u * L, at(u * L) * 0.5, 0, 1.6, 2.6, w * 2 - 4);
     });
   }
-  const vm = (W3.vm = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.85,
-    metalness: 0,
-    envMapIntensity: 0.5,
-  }));
+  const vm = (W3.vm = propSurface(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.8 }),
+    'street',
+  ));
   for (const g of [D2, K]) {
     const m = new THREE.Mesh(g.geo(), vm);
     m.castShadow = true;
     m.receiveShadow = true;
-    SC.add(m);
+    SC.add(inRefl(m));
   }
 }
 const shadeL = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
