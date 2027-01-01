@@ -121,27 +121,94 @@ canvas {
   height: 4px;
   border-radius: 2px;
 }
+/* crosshair: --g is the gap in pixels, set every frame by gfx/combat-fx.js */
 #xh {
+  --c: #fff;
+  --g: 8px;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--g) * 2 + 16px);
+  height: calc(var(--g) * 2 + 16px);
+  transform: translate(-50%, -50%);
+  z-index: 19;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--c), var(--c)) center/2px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) center top/2px 8px no-repeat,
+    linear-gradient(var(--c), var(--c)) center bottom/2px 8px no-repeat,
+    linear-gradient(var(--c), var(--c)) left center/8px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) right center/8px 2px no-repeat;
+  filter: drop-shadow(0 0 1px #000);
+  opacity: 0.85;
+}
+#xh.on {
+  --c: #ff4a4a;
+}
+#xh[data-k='dot'] {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c);
+}
+#xh[data-k='ring'] {
+  border: 2px solid var(--c);
+  border-radius: 50%;
+  background: linear-gradient(var(--c), var(--c)) center/3px 3px no-repeat;
+}
+#xh[data-k='load'] {
+  opacity: 0.35;
+}
+#hitm {
   position: fixed;
   left: 50%;
   top: 50%;
   width: 26px;
   height: 26px;
   margin: -13px;
-  z-index: 19;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(45deg);
+  background:
+    linear-gradient(var(--c), var(--c)) center top/2px 8px no-repeat,
+    linear-gradient(var(--c), var(--c)) center bottom/2px 8px no-repeat,
+    linear-gradient(var(--c), var(--c)) left center/8px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) right center/8px 2px no-repeat;
+  filter: drop-shadow(0 0 1px #000);
+}
+#hitm.hit {
+  --c: #fff;
+}
+#hitm.head {
+  --c: #ffcf3f;
+}
+#hitm.kill {
+  --c: #ff2b2b;
+  width: 32px;
+  height: 32px;
+  margin: -16px;
+}
+#hitm:not([class]),
+#hitm[class=''] {
+  display: none;
+}
+#scope {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 18;
   pointer-events: none;
   background:
-    linear-gradient(#fff, #fff) center/2px 2px no-repeat,
-    linear-gradient(#fff, #fff) center top/2px 7px no-repeat,
-    linear-gradient(#fff, #fff) center bottom/2px 7px no-repeat,
-    linear-gradient(#fff, #fff) left center/7px 2px no-repeat,
-    linear-gradient(#fff, #fff) right center/7px 2px no-repeat;
-  filter: drop-shadow(0 0 1px #000);
-  opacity: 0.85;
+    linear-gradient(#000, #000) center/100% 1.5px no-repeat,
+    linear-gradient(#000, #000) center/1.5px 100% no-repeat,
+    radial-gradient(circle at center, transparent 0 41vh, rgba(0, 0, 0, 0.7) 42.5vh, #000 44vh);
 }
-#xh.on {
-  transform: rotate(45deg) scale(0.9);
-  filter: drop-shadow(0 0 2px #ff2a55) sepia(1) saturate(9) hue-rotate(-50deg);
+.scoped #scope {
+  display: block;
+}
+.scoped #xh {
+  visibility: hidden;
 }
 /* logo */
 @font-face {

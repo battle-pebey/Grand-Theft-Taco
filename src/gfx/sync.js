@@ -167,6 +167,7 @@ function putChar(c) {
   SC.remove(c.g);
   if (c.g.parent) c.g.parent.remove(c.g);
   c.weapon(null);
+  if (c.clean) c.clean();
   (POOL3[c.L] = POOL3[c.L] || []).push(c);
 }
 function sweep(map, live, free) {
@@ -384,8 +385,8 @@ function syncPed(dt) {
     }
     const g = o.g;
     const dy = p.gy;
-    g.position.set(p.x, o.gyy === undefined || Math.abs(o.gyy - dy) > 40 ? dy : lerp(o.gyy, dy, 0.4), p.y);
-    o.gyy = g.position.y;
+    o.gyy = o.gyy === undefined || Math.abs(o.gyy - dy) > 40 ? dy : lerp(o.gyy, dy, 0.4);
+    g.position.set(p.x, o.gyy + (p.jz || 0), p.y);
     const cur = PI / 2 - g.rotation.y;
     g.rotation.y -= angDiff(cur, p.a) * (1 - Math.exp(-dt * 11));
     const aimP =
@@ -407,7 +408,7 @@ function syncPed(dt) {
                   ? 'walk'
                   : 'idle';
     const near = d < 700;
-    const w = p.kind === 'foe' && !p.dead ? p.wp : p.kind === 'ally' ? 'pistol' : null;
+    const w = p.kind === 'foe' && !(p.dead && p.dt > 0.3) ? p.wp : p.kind === 'ally' ? 'pistol' : null;
     if (near) o.weapon(w === 'fists' ? null : w);
     const talk = p.cast
       ? G.speaker === p.cast
@@ -418,10 +419,12 @@ function syncPed(dt) {
           st,
           wk: p.wk * 0.72,
           sp: sp * 1.1,
-          aim: aimP && st !== 'down' ? (w === 'pistol' ? 'one' : 'two') : 0,
-          k: 1 - clamp(p.mel / 0.24, 0, 1),
+          aim: aimP && st !== 'down' && w ? (WPN[w].hold === 1 ? 'one' : 'two') : 0,
+          k: p.mv ? clamp(p.mv.t / MOVES[p.mv.k].dur, 0, 1) : 1 - clamp(p.mel / 0.24, 0, 1),
           t: G.t,
           ph: (p.x + p.sp) % 6,
+          p,
+          guard: p.guardUp,
           talk,
           gest: p.cast && talk,
         },
@@ -452,8 +455,12 @@ function syncPed(dt) {
     }
     const g = PLC.g,
       cut2 = DLG.cut;
+    // in first person you see your own body and hands; only the head is left out
+    const eye = CAM.view === 2 && !cut2;
+    if (PLC.head) PLC.head(!eye);
     g.visible =
-      !(CAM.view === 2 && !cut2) &&
+      !(eye && !PLC.head) &&
+      !(CAM.scope && !cut2) &&
       !(P.inv > 0 && !cut2 && !P.dead && P.inv < 2.9 && Math.floor(G.t * 12) % 2 === 0 && P.inv > 1.6);
     const wet = P.wet;
     g.position.set(P.x, (P.gy || 0) + (P.jz || 0) + (wet ? Math.sin(G.t * 1.7 + P.x * 0.01) * 0.9 : 0), P.y);
@@ -470,15 +477,17 @@ function syncPed(dt) {
               ? 'swim'
               : (P.jz || 0) > 1.5
                 ? 'air'
-                : P.mel > 0
+                : P.mv
                   ? 'melee'
                   : P.moving && !cut2
                     ? 'walk'
                     : 'idle',
-        k: 1 - clamp(P.mel / 0.22, 0, 1),
+        k: P.mv ? clamp(P.mv.t / MOVES[P.mv.k].dur, 0, 1) : 1,
         wk: P.wk * 0.72,
         sp: Math.hypot(P.vx, P.vy) * 1.15,
-        aim: aim && P.mel <= 0 ? (P.wp === 'pistol' || (WPN[P.wp].thr && P.wp !== 'rocket') ? 'one' : 'two') : 0,
+        aim: aim && !P.mv ? (WPN[P.wp].hold === 1 ? 'one' : 'two') : 0,
+        p: P,
+        guard: P.stT > 0 && WPN[P.wp].mel && !cut2,
         pitch: clamp(-CAM.pitch * 0.8, -0.7, 0.7),
         t: G.t,
         talk: (DLG.cur && DLG.cur.w === P.who) || (cut2 && G.speaker === P.who),
@@ -634,30 +643,14 @@ function syncThings(dt, night) {
     o.q[1].geometry.dispose();
   });
   // bullets
-  const lb = new Set(),
-    tr = FXP.tr.geometry.attributes.position.array;
-  let ti = 0;
+  const lb = new Set(); // plain bullets are drawn as tracers in gfx/combat-fx.js
   for (const b of BUL) {
-    if (b.hh === undefined) continue; // not moved yet, see bulUpd
-    const s = Math.hypot(b.vx, b.vy) || 1;
-    if (!b.k) {
-      if (ti < 200) {
-        tr[ti * 6] = b.x;
-        tr[ti * 6 + 1] = b.hh;
-        tr[ti * 6 + 2] = b.y;
-        tr[ti * 6 + 3] = b.x - (b.vx / s) * 20;
-        tr[ti * 6 + 4] = b.hh - (b.vh / s) * 20;
-        tr[ti * 6 + 5] = b.y - (b.vy / s) * 20;
-        ti++;
-      }
-      pxAdd(FXP.a, b.x, b.hh, b.y, 5, 1, 0.85, 0.5, 0.9);
-      continue;
-    }
+    if (b.hh === undefined || !b.k) continue;
     lb.add(b);
     let o = OB.bul.get(b);
     if (!o) {
       o = new THREE.Group();
-      const m = weaponMesh(b.k === 'rocket' ? 'pistol' : b.k);
+      let m;
       if (b.k === 'rocket') {
         const q = new GB();
         q.color(lin('#c62f2f')).loft(
@@ -670,8 +663,10 @@ function syncThings(dt, night) {
           { ax: 'x', cap: 1 },
         );
         for (let i = 0; i < 4; i++) q.with(M4.rx((i * PI) / 2), () => q.box(-6, 2.4, 0, 4, 3, 0.4));
-        m.geometry = q.geo();
+        if (!WMAT) WMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 });
+        m = new THREE.Mesh(q.geo(), WMAT);
       } else {
+        m = weaponMesh(b.k);
         m.position.set(0, 1, 0);
         m.scale.setScalar(1.3);
       }
@@ -679,16 +674,13 @@ function syncThings(dt, night) {
       SC.add(o);
       OB.bul.set(b, o);
     }
-    const arc = b.k === 'elote' || b.k === 'molotov' ? Math.sin(clamp(1 - b.l / b.l0, 0, 1) * PI) * 42 : 0;
+    const arc = b.k !== 'rocket' ? Math.sin(clamp(1 - b.l / b.l0, 0, 1) * PI) * 42 : 0;
     const gh = groundH(clamp(b.x, 1, W - 1), clamp(b.y, 1, H - 1));
-    b.sh =
-      b.k === 'elote' || b.k === 'molotov' ? lerp(gh + 2, b.hh, clamp(b.l / b.l0, 0, 1)) + arc : Math.max(gh + 4, b.hh);
+    b.sh = b.k !== 'rocket' ? lerp(gh + 2, b.hh, clamp(b.l / b.l0, 0, 1)) + arc : Math.max(gh + 4, b.hh);
     o.position.set(b.x, b.sh, b.y);
     if (b.k === 'rocket') o.rotation.set(0, -Math.atan2(b.vy, b.vx), 0);
     else o.rotation.set(G.t * 4, G.t * 9, G.t * 3);
   }
-  FXP.tr.geometry.setDrawRange(0, ti * 2);
-  FXP.tr.geometry.attributes.position.needsUpdate = true;
   sweep(OB.bul, lb, (o) => SC.remove(o));
 }
 function syncFx(dt, night) {
@@ -853,12 +845,8 @@ function syncFx(dt, night) {
     ly = f.y;
     lh = (f.gh || 0) + 26;
   }
-  if (k === 0 && P.muz > 0) {
-    k = 0.32;
-    lx = P.x + Math.cos(P.fa) * 20;
-    ly = P.y + Math.sin(P.fa) * 20;
-    lh = (P.gy || 0) + 22;
-  }
+  const mf = combatFx(dt); // tracers, flashes, brass, holes and blood; returns the flash to light the scene with
+  if (k === 0 && mf) [k, lx, lh, ly] = mf;
   W3.fl.intensity = k * 7;
   W3.fl.position.set(lx, lh, ly);
   const v = P.veh,

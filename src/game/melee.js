@@ -80,7 +80,8 @@ function npcSwing(p, t) {
   sfxAt('whoosh', p.x, p.y);
   return true;
 }
-const blowSound = (w, x, y, hard) => sfxAt(w === 'chancla' ? 'slap' : WPN[w].blade ? 'stab' : hard ? 'punchHard' : 'punch', x, y);
+const blowSound = (w, x, y, hard) =>
+  sfxAt(w === 'chancla' ? 'slap' : WPN[w].blade ? 'stab' : hard ? 'punchHard' : 'punch', x, y);
 function landPlayer(q) {
   const m = MOVES[q.k],
     W2 = WPN[q.w],
@@ -155,6 +156,7 @@ function bulletPed(p, dmg, ang, zone, b) {
   const was = p.dead,
     power = dmg * (b && b.pel ? 2 : 1);
   p.fall = fallFor(p, ang, zone, power);
+  p.hard = (b && b.pel) || power > 95; // thrown off their feet rather than crumpling
   hurt(p, dmg, 'p', ang, 0, zone);
   gore(p, zone, ang, dmg);
   sfxAt(zone === 'head' ? 'headshot' : 'flesh', p.x, p.y);
@@ -187,7 +189,8 @@ const openVeh = (v) => !!(VM[v.m].bike || VM[v.m].open);
 /* the driver's spot in the world, or null if there is nobody to hit */
 function driverAt(v) {
   const m = VM[v.m];
-  if (v.dead || m.rail || m.cannon || !(v === P.veh || (v.d && !v.drvDead)) || typeof vehGeo !== 'function') return null;
+  if (v.dead || m.rail || m.cannon || !(v === P.veh || (v.d && !v.drvDead)) || typeof vehGeo !== 'function')
+    return null;
   const S = vehGeo(v.m).seat;
   if (!S) return null;
   const c = Math.cos(v.a),

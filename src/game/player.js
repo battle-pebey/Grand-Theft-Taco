@@ -142,16 +142,16 @@ function playerUpd(dt) {
     if (P.limp > 0 || P.crouch || P.guard) P.sprint = false;
     const air = (P.jz || 0) > 0.5,
       sp =
-      (wet ? (P.sprint ? 104 : 62) : CAM.ads ? 80 : P.sprint ? 205 : 118) *
-      (wade ? 0.6 : 1) *
-      (P.crouch ? 0.5 : 1) *
-      (P.limp > 0 ? 0.62 : 1) *
-      (P.guard ? 0.7 : 1) *
-      (P.mv || P.stag > 0 ? 0.35 : 1) * // feet planted during a blow
-      (P.land > 0 ? 1 - 0.75 * (P.land / P.land0) : 1) * // knees bend after a jump
-      (P.jw > 0 ? 0.6 : 1) *
-      (P.special && P.who === 'cletus' ? 1.35 : 1) *
-      (SET.lowgrav ? 1.1 : 1);
+        (wet ? (P.sprint ? 104 : 62) : CAM.ads ? 80 : P.sprint ? 205 : 118) *
+        (wade ? 0.6 : 1) *
+        (P.crouch ? 0.5 : 1) *
+        (P.limp > 0 ? 0.62 : 1) *
+        (P.guard ? 0.7 : 1) *
+        (P.mv || P.stag > 0 ? 0.35 : 1) * // feet planted during a blow
+        (P.land > 0 ? 1 - 0.75 * (P.land / P.land0) : 1) * // knees bend after a jump
+        (P.jw > 0 ? 0.6 : 1) *
+        (P.special && P.who === 'cletus' ? 1.35 : 1) *
+        (SET.lowgrav ? 1.1 : 1);
     // in the air you keep the speed you left the ground with and can barely steer
     const grip = air ? (L ? 0.9 : 0.15) : wet ? 3.5 : 14;
     P.vx = lerp(P.vx, ix * sp, 1 - Math.exp(-dt * grip));

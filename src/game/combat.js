@@ -17,9 +17,28 @@ function addMark(k, x, y, h, nx, ny, nh, r, o = {}) {
   DEC.push(Object.assign({ k, x, y, h, nx, ny, nh, r, a: rnd(TAU), t: 0, l: 45 }, o));
 }
 function muzzle(who, x, y, h, a, w) {
-  MUZ.push({ who, x, y, h, a, t: 0, l: w.quiet ? 0.02 : 0.055, s: w.quiet ? 0.35 : w.n2 ? 1.6 : 1 + (w.rc || 1) * 0.12 });
+  MUZ.push({
+    who,
+    x,
+    y,
+    h,
+    a,
+    t: 0,
+    l: w.quiet ? 0.02 : 0.055,
+    s: w.quiet ? 0.35 : w.n2 ? 1.6 : 1 + (w.rc || 1) * 0.12,
+  });
   if (MUZ.length > 12) MUZ.shift();
-  if (w.smoke) burst(x + Math.cos(a) * 18, y + Math.sin(a) * 18, 10, { abs: h, s: 40, up: 30, r: 8, c: '#d8d4cc', l: 1.4, gr: 14, a: 0.5 });
+  if (w.smoke)
+    burst(x + Math.cos(a) * 18, y + Math.sin(a) * 18, 10, {
+      abs: h,
+      s: 40,
+      up: 30,
+      r: 8,
+      c: '#d8d4cc',
+      l: 1.4,
+      gr: 14,
+      a: 0.5,
+    });
   if (w.noshell || w.mel || w.thr) return;
   const s = a + PI / 2 + rnd(-0.35, 0.35),
     v = rnd(34, 62);
@@ -59,6 +78,7 @@ function fireBullet(x, y, a, w, own, o = {}) {
       l: w.life || 0.62,
       dmg: o.dmg || w.dmg,
       pen: w.pen || 0,
+      pel: n > 1,
       own,
     });
   }
@@ -69,7 +89,9 @@ function lob(k, x, y, a, own, o = {}) {
   const sp =
     k === 'rocket'
       ? 620
-      : o.sp || clamp(dist(x, y, o.tx || x + Math.cos(a) * 300, o.ty || y + Math.sin(a) * 300) / t, 80, 620) * (o.fast ? 1.5 : 1);
+      : o.sp ||
+        clamp(dist(x, y, o.tx || x + Math.cos(a) * 300, o.ty || y + Math.sin(a) * 300) / t, 80, 620) *
+          (o.fast ? 1.5 : 1);
   const h = o.h === undefined ? gunH(x, y) : o.h;
   BUL.push({
     k,
@@ -380,7 +402,16 @@ function gore(p, zone, ang, power, x = p.x, y = p.y, h) {
   }
   // a mist that hangs for a moment, and a little spray back towards the gun
   for (let i = 0; i < 3 * big; i++)
-    part(x + fx * rnd(5), y + fy * rnd(5), { abs: h, c: c[0], r: rnd(3, 6) * big, l: 0.35, gr: 16, a: 0.45, vx: fx * 30, vy: fy * 30 });
+    part(x + fx * rnd(5), y + fy * rnd(5), {
+      abs: h,
+      c: c[0],
+      r: rnd(3, 6) * big,
+      l: 0.35,
+      gr: 16,
+      a: 0.45,
+      vx: fx * 30,
+      vy: fy * 30,
+    });
   if (bone) return;
   // drops on the ground behind the body
   for (let i = 0; i < 2 + big * 2; i++) {
@@ -479,7 +510,8 @@ function bulUpd(dt) {
         mine = b.own === 'p';
       if (mine) {
         for (const p of PED) {
-          if (Math.abs(p.x - b.x) > 20 || Math.abs(p.y - b.y) > 20 || !canHit(p) || (b.hit && b.hit.includes(p))) continue;
+          if (Math.abs(p.x - b.x) > 20 || Math.abs(p.y - b.y) > 20 || !canHit(p) || (b.hit && b.hit.includes(p)))
+            continue;
           const z = bodyHit(p, ox, oy, oh, b.x, b.y, b.hh, fat);
           if (!z) continue;
           if (!rocket) {

@@ -331,6 +331,7 @@ function resetWorld() {
 }
 function startGame(m) {
   audioInit();
+  warmWeapons();
   if (!m) SAVE.char = SAVE.char || 'brad';
   resetWorld();
   G.state = 'play';
@@ -535,6 +536,7 @@ function bootSteps() {
     ['Laying out the map', 3, buildMap],
     ...BOOT3D,
     ['Getting everyone dressed', 8, (sub) => RB.load(sub)],
+    ['Getting everyone dressed', 1, loadActions],
     [
       'Filling the streets',
       2,

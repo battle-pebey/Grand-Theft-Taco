@@ -21,7 +21,7 @@ function shootAt(p, tx, ty, vx, vy) {
     'e',
     { dmg: FOE_DMG[w.cat] || 4, h: (p.gy || 0) + 20, to: playerTarget(), who: p },
   );
-  sfxAt(p.wp, p.x, p.y);
+  gunAt(p.wp, p.x, p.y);
   p.fired = 0.4;
   p.rec = 1;
 }
@@ -157,7 +157,7 @@ function pedUpd(p, dt) {
           h: (p.gy || 0) + 20,
           to: bodyTarget(t),
         });
-        sfxAt('pistol', p.x, p.y);
+        gunAt('pistol', p.x, p.y);
       }
       if (bd < 150) {
         mx = -Math.cos(a);
