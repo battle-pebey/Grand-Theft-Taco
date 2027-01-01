@@ -247,7 +247,7 @@ function groundSurface(map) {
         // cliffs: no soil or snow holds on a steep slope, so bare layered rock shows
         float up=dot(viewMatrix[1].xyz,normalize(vNormal)),cliff=smoothstep(.88,.72,up+(texture2D(uDet,vWP.xz/190.).r-.5)*.18)*step(8.,vWP.y);
         vec2 cq=vec2(vWP.x+vWP.z,vWP.y);
-        vec3 rk=mix(vec3(.17,.135,.10),vec3(.30,.245,.19),texture2D(uDet,vec2(cq.x/900.,(cq.y+texture2D(uDet,vWP.xz/600.).r*90.)/150.)).b)*(.55+.9*texture2D(uDet,cq/vec2(60.,130.)).r);
+        vec3 rk=mix(vec3(.17,.135,.10),vec3(.30,.245,.19),texture2D(uDet,vec2(cq.x/900.,(cq.y+texture2D(uDet,vWP.xz/600.).r*90.)/150.)).b)*(.30+.75*texture2D(uDet,cq/vec2(60.,130.)).r);
         float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.001),snow=smoothstep(.40,.52,mn)*smoothstep(1800.,1500.,vWP.z),paint=smoothstep(.20,.34,mn)*(1.-snow);
         gAsph=smoothstep(.34,.18,sat)*smoothstep(.20,.13,mx);
         vec2 p=vWP.xz;
@@ -327,6 +327,19 @@ function propSurface(m, key, o = {}) {
       ['normal_fragment_maps', `normal=normalize(normal+toView(pT*(pc.r-.5)+pB*(pc.g-.5))*${o.bump || '.55'});`],
     ],
   );
+}
+/* distant mountains: gullies and rock layers that the mesh is too coarse to hold */
+function rockSurface(m) {
+  return surfPatch(m, 'rock', {}, 'vec3 rN;', [
+    [
+      'color_fragment',
+      `#include <color_fragment>
+      {vec2 p=vec2(vWP.x+vWP.z*.35,vWP.y);
+      vec3 a=texture2D(uDet,p/vec2(1700.,5200.)).rgb,b=texture2D(uDet,p/vec2(420.,1300.)+.3).rgb,c=texture2D(uDet,vec2(p.x/3800.,(p.y+a.r*260.)/520.)).rgb;
+      diffuseColor.rgb*=(.45+.75*a.r)*(.55+.9*b.r)*(.72+.5*c.b);rN=vec3((a.b-.5)*1.1+(b.b-.5)*.9,(b.r-.5)*.7,0.);}`,
+    ],
+    ['normal_fragment_maps', 'normal=normalize(normal+toView(rN));'],
+  ]);
 }
 /* facades: weathered paint, plaster grain, and glass that mirrors the street with a furnished room behind it */
 function facadeSurface(m) {

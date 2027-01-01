@@ -445,7 +445,7 @@ function buildTerrain() {
         r = rows[Math.min(NZ, j + 1)][i],
         steep = Math.hypot((q[1] - p[1]) / Math.max(1, q[0] - p[0]), (r[1] - p[1]) / Math.max(1, Math.abs(r[2] - p[2]))),
         s = smooth(1350, 1900, p[1] + (h2(i, j, 4) - 0.5) * 300) * (1 - smooth(0.9, 1.9, steep)),
-        k = 0.75 + 0.5 * vn(i * 0.35, j * 0.7, 8),
+        k = 0.5 + 0.45 * vn(i * 0.35, j * 0.7, 8),
         g = (1 - smooth(300, 900, p[1])) * (1 - smooth(0.4, 1, steep));
       return [
         lerp(lerp(0.185, 0.12, g) * k, 0.66, s),
@@ -472,7 +472,9 @@ function buildTerrain() {
   b.color(lin('#6f5039')).grid(wr);
   const mm = new THREE.Mesh(
     b.geo(),
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.3, side: THREE.DoubleSide }),
+    rockSurface(
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0.3, side: THREE.DoubleSide }),
+    ),
   );
   SC.add(inRefl(mm));
 }
