@@ -1,0 +1,56 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-exe
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get the game files
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Install and build
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npm install --no-audit --no-fund && npm run build-win
+
+      - name: Check that both EXE files exist
+        shell: bash
+        run: |
+          ls -lh dist/*.exe
+          test -f dist/Chancla-Heat-Setup.exe
+          test -f dist/Chancla-Heat-Portable.exe
+
+      - name: Upload to Actions artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Chancla-Heat-Windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Publish to GitHub Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" \
+            dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe \
+            --title "Chancla Heat build ${{ github.run_number }}" \
+            --notes "Setup installs the game. Portable runs without installing."

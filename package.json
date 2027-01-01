@@ -1,4 +1,46 @@
-{"name":"papeles","productName":"Papeles","version":"1.9.0","description":"Papeles, a parody open-world game","author":"Arav","main":"app/main.js",
-"scripts":{"start":"electron .","dist":"electron-builder --win portable --publish never"},
-"devDependencies":{"electron":"33.4.11","electron-builder":"25.1.8"},
-"build":{"appId":"app.papeles.game","files":["app/**"],"win":{"target":"portable"},"portable":{"artifactName":"Papeles.exe"}}}
+{
+  "name": "chancla-heat",
+  "productName": "Chancla Heat",
+  "version": "2.0.0",
+  "description": "Chancla Heat: El Sueño Mexicano - an original 3D open-world crime comedy",
+  "author": "Chancla Heat",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build-win": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "electron": "42.4.0",
+    "electron-builder": "26.11.1"
+  },
+  "build": {
+    "appId": "com.chanclaheat.game",
+    "productName": "Chancla Heat",
+    "directories": { "output": "dist" },
+    "files": [
+      "index.html",
+      "main.js",
+      "package.json",
+      "node_modules/three/package.json",
+      "node_modules/three/LICENSE",
+      "node_modules/three/build/three.min.js",
+      "!node_modules/three/examples/**",
+      "!node_modules/three/src/**",
+      "!node_modules/three/build/three.js",
+      "!node_modules/three/build/three.module.js"
+    ],
+    "win": { "target": ["portable", "nsis"] },
+    "portable": { "artifactName": "Chancla-Heat-Portable.${ext}" },
+    "nsis": {
+      "artifactName": "Chancla-Heat-Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Chancla Heat"
+    }
+  }
+}
