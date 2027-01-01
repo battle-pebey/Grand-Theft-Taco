@@ -50,7 +50,7 @@ const checks = async () => {
   {
     const lost = {};
     for (const [z, h] of [
-      ['head', 23.5],
+      ['head', 0.93 * pedH({ look: 'civ1' })],
       ['chest', 17],
       ['leg', 6],
     ]) {
