@@ -99,7 +99,7 @@ const checks = () => {
         B = N[v.d.to];
       if (A.dk && B.dk) {
         dks++;
-        if (Math.abs(v.gy - lerp(A.z, B.z, 0.5)) > 30) ((fell++), (at = [v.x | 0, v.y | 0, v.gy | 0, A.z | 0, B.z | 0].join()));
+        if (v.gy < Math.min(A.z, B.z) - 15) ((fell++), (at = [v.x | 0, v.y | 0, v.gy | 0, A.z | 0, B.z | 0].join()));
       }
       G.t += 1 / 30;
     }
