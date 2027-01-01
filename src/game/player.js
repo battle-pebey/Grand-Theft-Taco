@@ -6,6 +6,7 @@ function playerUpd(dt) {
   if (P.fired > 0) P.fired -= dt;
   if (P.inv > 0) P.inv -= dt;
   // you catch your breath, but only back to half: the rest takes food, a medkit or a bed
+  if (P.hp >= 100 && P.wnd) P.wnd = null; // patched up
   if (P.hp < 50 && G.rt - (P.lh || 0) > 4) P.hp = Math.min(50, P.hp + G.rdt * 7);
   if (P.blind > 0) P.blind -= dt;
   let ix = (KEY.KeyD ? 1 : 0) - (KEY.KeyA ? 1 : 0),
@@ -304,11 +305,18 @@ function playerDown() {
     4,
   );
 }
+/* as good as new: no wounds, blood, limp, sore arm or red screen */
+function heal() {
+  P.hp = 100;
+  P.limp = P.armT = P.stag = P.land = P.stT = G.hurt = 0;
+  P.fl = P.fall = P.wnd = null;
+  P.hard = false;
+}
 function respawn() {
   P.dead = false;
-  P.hp = 100;
-  P.limp = P.armT = P.rl = P.jz = P.jv = 0;
-  P.mv = P.fl = P.fall = P.wnd = P.thr = null;
+  heal();
+  P.rl = P.jz = P.jv = P.jw = 0;
+  P.mv = P.thr = null;
   P.crouch = false;
   P.armor = 0;
   P.down = 0;

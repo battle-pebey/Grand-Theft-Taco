@@ -374,7 +374,8 @@ function bulletMark(k, x, y, h, nx, ny, nh, v) {
 }
 /* ---------- blood ----------
    Never for children, and the skeleton costume only loses dust. */
-function gore(p, zone, ang, power, x = p.x, y = p.y, h) {
+/* hit = { x, y, h, kind: 'shot' | 'cut' | 'bruise' }: a point on the line of the blow, for the wound it leaves */
+function gore(p, zone, ang, power, x = p.x, y = p.y, h, hit = {}) {
   if (p.kid || p.keepSafe) return;
   if (h === undefined) h = (p.gy || 0) + (zone === 'head' ? 24 : zone === 'leg' ? 7 : 17);
   const near = dist(x, y, CAM.x, CAM.y) < 900,
@@ -384,8 +385,20 @@ function gore(p, zone, ang, power, x = p.x, y = p.y, h) {
     n = Math.round(clamp(5 + power * 0.22, 5, 22) * big * Math.max(0.4, Q().part)),
     fx = Math.cos(ang),
     fy = Math.sin(ang);
-  (p.wnd = p.wnd || []).push({ zone, ang, h: h - (p.gy || 0) }); // the graphics stain the body here
-  if (!near) return;
+  const base = (p.gy || 0) + (p.jz || 0),
+    w = {
+      zone,
+      ang,
+      kind: hit.kind || 'shot',
+      big: power > 55,
+      dx: (hit.x === undefined ? x : hit.x) - p.x,
+      dy: (hit.y === undefined ? y : hit.y) - p.y,
+      h: (hit.h === undefined ? h : hit.h) - base,
+    };
+  (p.wnd = p.wnd || []).push(w); // gfx/wounds.js marks the body here
+  // a strong bullet comes out of the other side
+  if (w.kind === 'shot' && power >= 28 && zone !== 'head') p.wnd.push({ ...w, ang: ang + PI, big: true });
+  if (!near || (w.kind === 'bruise' && zone !== 'head')) return;
   for (let i = 0; i < n; i++) {
     const s = rnd(15, 60 + power * 1.6),
       w = rnd(-0.5, 0.5);
@@ -528,7 +541,7 @@ function bulUpd(dt) {
       } else {
         const z = !P.veh && !P.dead && bodyHit(P, ox, oy, oh, b.x, b.y, b.hh, fat);
         if (z) {
-          if (!rocket) hurtP(b.dmg, b.x0, b.y0, z);
+          if (!rocket) hurtP(b.dmg, b.x0, b.y0, z, { x: b.x, y: b.y, h: b.hh, kind: 'shot' });
           kill = true;
           break;
         }

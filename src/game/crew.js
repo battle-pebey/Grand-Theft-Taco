@@ -55,6 +55,7 @@ function setWho(w) {
   SAVE.char = w;
   const c = SAVE.chars[w];
   P.hp = c.hp;
+  P.wnd = P.fl = null;
   P.armor = c.armor;
   P.sp = c.sp;
   P.special = false;

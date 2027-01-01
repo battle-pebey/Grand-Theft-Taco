@@ -137,8 +137,9 @@ function strike(p, dm, own, q, rage) {
     p.kx = (p.kx || 0) + Math.cos(a) * 34 * m.k;
     p.ky = (p.ky || 0) + Math.sin(a) * 34 * m.k;
   }
-  if (WPN[q.w].blade) gore(p, m.at, a, dm);
-  else if (m.at === 'head' && (p.dead || p.hp < (p.mhp || 40) * 0.5)) gore(p, 'head', a, 4); // split lip
+  if (WPN[q.w].blade) gore(p, m.at, a, dm, p.x, p.y, undefined, { kind: 'cut' });
+  else if (m.at === 'head' && (p.dead || p.hp < (p.mhp || 40) * 0.5))
+    gore(p, 'head', a, 4, p.x, p.y, undefined, { kind: 'bruise' }); // split lip
   if (!p.dead) p.fall = null;
   if (own === 'p') hitMark(p.dead && !was, false);
 }
@@ -158,7 +159,7 @@ function bulletPed(p, dmg, ang, zone, b) {
   p.fall = fallFor(p, ang, zone, power);
   p.hard = (b && b.pel) || power > 95; // thrown off their feet rather than crumpling
   hurt(p, dmg, 'p', ang, 0, zone);
-  gore(p, zone, ang, dmg);
+  gore(p, zone, ang, dmg, p.x, p.y, undefined, b && { x: b.x, y: b.y, h: b.hh });
   sfxAt(zone === 'head' ? 'headshot' : 'flesh', p.x, p.y);
   if (p.dead) {
     const f = Math.min(260, 40 + power * 2);
@@ -176,15 +177,7 @@ function bulletPed(p, dmg, ang, zone, b) {
    hurt them, and put them into the world when they leave the vehicle. */
 const driverLook = (v) =>
   v.rider ||
-  (v.cop
-    ? v.m === 'police'
-      ? 'cop1'
-      : v.m === 'federal'
-        ? 'cop2'
-        : 'cop3'
-    : v.foe
-      ? 'thug2'
-      : driverOf(v).me.look);
+  (v.cop ? (v.m === 'police' ? 'cop1' : v.m === 'federal' ? 'cop2' : 'cop3') : v.foe ? 'thug2' : driverOf(v).me.look);
 const openVeh = (v) => !!(VM[v.m].bike || VM[v.m].open);
 /* the driver's spot in the world, or null if there is nobody to hit */
 function driverAt(v) {
@@ -452,7 +445,8 @@ function combatUpd(dt) {
     // blasts leave more behind
     if (p.dead && !p.gib && p.dt < 0.2 && RING.some((r) => r.t < 0.3 && dist(r.x, r.y, p.x, p.y) < r.r * 0.6)) {
       p.gib = 1;
-      for (let i = 0; i < 3; i++) gore(p, pick(['torso', 'leg', 'head']), rnd(TAU), 60);
+      for (let i = 0; i < 3; i++)
+        gore(p, pick(['torso', 'leg', 'head']), rnd(TAU), 60, p.x, p.y, undefined, { kind: 'cut' });
     }
   }
   for (let i = SHELL.length - 1; i >= 0; i--) {
