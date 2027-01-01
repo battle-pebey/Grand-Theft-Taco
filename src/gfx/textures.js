@@ -76,6 +76,14 @@ const TILE = {
   glass: 33,
   shopC: 34,
   mural: 35,
+  blueG: 36,
+  blueGL: 37,
+  bronzeG: 38,
+  bronzeGL: 39,
+  gridW: 40,
+  gridWL: 41,
+  band: 42,
+  bandL: 43,
 };
 function makeAtlas() {
   const S = 2048,
@@ -277,6 +285,71 @@ function makeAtlas() {
     tile(L ? 'balcL' : 'balc', (r) => {
       stucco(r);
       pane(48, 40, 160, 206, L, r, { ns: 1, f: '#d9d9d4' });
+    });
+  }
+  // tall buildings: four storeys to a tile. The red channel of o lets the wall colour tint the glass
+  for (const L of [0, 1]) {
+    const glassy = (k, top, bot, frame) =>
+      tile(k + (L ? 'L' : ''), (r) => {
+        R(c, frame, 0, 0, T, T);
+        R(o, 'rgb(90,80,150)', 0, 0, T, T);
+        R(h, '#909090', 0, 0, T, T);
+        for (let y = 0; y < 4; y++)
+          for (let x = 0; x < 4; x++) {
+            const X = x * 64 + 2,
+              Y = y * 64 + 2,
+              g = c.createLinearGradient(0, Y, 0, Y + 48);
+            g.addColorStop(0, shade(top, (r() - 0.5) * 0.24));
+            g.addColorStop(1, shade(bot, (r() - 0.5) * 0.2));
+            c.fillStyle = g;
+            c.fillRect(X, Y, 60, 48);
+            R(c, shade(bot, -0.25), X, Y + 50, 60, 11); // floor slab behind the glass
+            R(o, 'rgb(150,16,205)', X, Y, 60, 48);
+            R(o, 'rgb(150,50,190)', X, Y + 50, 60, 11);
+            R(h, '#707070', X, Y, 60, 60);
+            if (L && r() < 0.42) R(e, ['#ffd9a0', '#ffe9c8', '#cfe6ff'][(r() * 3) | 0], X + 1, Y + 4, 58, 42);
+          }
+      });
+    glassy('blueG', '#8fc0dd', '#3f6f92', '#c5ced3');
+    glassy('bronzeG', '#b98d5e', '#5c412c', '#3a2f28');
+    tile(L ? 'gridWL' : 'gridW', (r) => {
+      stucco(r, '#e6e3db');
+      for (let y = 0; y < 4; y++)
+        for (let x = 0; x < 4; x++) {
+          const X = x * 64 + 11,
+            Y = y * 64 + 10;
+          R(h, '#303030', X, Y, 42, 46);
+          const g = c.createLinearGradient(0, Y, 0, Y + 46);
+          g.addColorStop(0, '#1b252c');
+          g.addColorStop(0.3, '#56707f');
+          g.addColorStop(1, '#2b3a44');
+          c.fillStyle = g;
+          c.fillRect(X, Y, 42, 46);
+          R(c, 'rgba(0,0,0,.45)', X, Y, 42, 7);
+          R(c, 'rgba(0,0,0,.3)', X, Y, 5, 46);
+          R(c, '#9a968c', X + 20, Y, 2, 46);
+          if (r() < 0.35) R(c, 'rgba(226,218,200,.8)', X + 5, Y + 7, 37, 8 + r() * 22);
+          R(o, 'rgb(0,26,110)', X, Y, 42, 46);
+          if (L && r() < 0.45) R(e, ['#ffd9a0', '#ffe2b0', '#dfeaff'][(r() * 3) | 0], X + 5, Y + 7, 37, 38);
+        }
+    });
+    tile(L ? 'bandL' : 'band', (r) => {
+      stucco(r, '#eceae4');
+      for (let y = 0; y < 4; y++) {
+        const Y = y * 64 + 18,
+          g = c.createLinearGradient(0, Y, 0, Y + 42);
+        g.addColorStop(0, '#6f93a6');
+        g.addColorStop(1, '#22323d');
+        c.fillStyle = g;
+        c.fillRect(0, Y, T, 42);
+        R(h, '#404040', 0, Y, T, 42);
+        R(o, 'rgb(70,18,190)', 0, Y, T, 42);
+        R(c, 'rgba(0,0,0,.35)', 0, Y, T, 5);
+        for (let x = 0; x < 4; x++) {
+          R(c, '#c9ccca', x * 64, Y, 2, 42);
+          if (L && r() < 0.5) R(e, '#ffe2b0', x * 64 + 3, Y + 5, 60, 36);
+        }
+      }
     });
   }
   tile('door', (r) => {

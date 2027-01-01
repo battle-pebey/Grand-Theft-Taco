@@ -90,6 +90,7 @@ function skyUpd3() {
   wu.uFd.value.set(f.near, f.far);
   W3.bm.emissiveIntensity = smooth(0.05, 0.55, night) * 1.25;
   W3.sm.emissiveIntensity = 0.12 + night * 1.5;
+  W3.adm.emissiveIntensity = 0.06 + night * 0.7;
   const M2 = vmats();
   M2.lampF.emissiveIntensity = 0.12 + night * 3;
   M2.lampR.emissiveIntensity = 0.12 + night * 1.3;
@@ -205,6 +206,7 @@ function render() {
   syncPed(dt);
   syncThings(dt, NIGHT);
   syncFx(dt, NIGHT);
+  cityFx(NIGHT);
   pxEnd(FXP.a);
   pxEnd(FXP.n);
   FXP.pool.instanceMatrix.needsUpdate = true;

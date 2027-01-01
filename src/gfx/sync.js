@@ -184,10 +184,10 @@ function syncVeh(dt, night) {
     if (!m.fly && !m.boat && !(v.air > 0.05) && d < 1500) {
       const L = m.l * 0.36,
         Wd = m.w * 0.4;
-      const f = groundH(v.x + c * L, v.y + s * L),
-        b = groundH(v.x - c * L, v.y - s * L),
-        r = groundH(v.x - s * Wd, v.y + c * Wd),
-        l = groundH(v.x + s * Wd, v.y - c * Wd);
+      const f = groundH(v.x + c * L, v.y + s * L, v.gy),
+        b = groundH(v.x - c * L, v.y - s * L, v.gy),
+        r = groundH(v.x - s * Wd, v.y + c * Wd, v.gy),
+        l = groundH(v.x + s * Wd, v.y - c * Wd, v.gy);
       const mx = m.k === 'tank' ? 0.9 : 0.7;
       v.pt = lerp(v.pt || 0, clamp(Math.atan2(f - b, L * 2), -mx, mx), 1 - Math.exp(-dt * 13));
       v.rl = lerp(v.rl || 0, clamp(Math.atan2(r - l, Wd * 2), -0.5, 0.5), 1 - Math.exp(-dt * 13));

@@ -77,7 +77,7 @@ function groundPaint(g, X, Y, w, h, fine) {
       }
   }
   const l = E.filter((e) => {
-    if (e.dead) return false;
+    if (e.dead || e.dk) return false;
     const p = N[e.a],
       q = N[e.b],
       m = 130;
@@ -389,7 +389,7 @@ function terrGeo(x0, y0, w, h, step) {
 }
 const NEAR = new Map();
 function buildTerrain() {
-  const S = 2048,
+  const S = 3072,
     c = mk(S, Math.round((S * H) / W)),
     g = c.getContext('2d');
   g.scale(S / W, S / W);
@@ -596,7 +596,7 @@ function buildStreets() {
   const asph = lin('#48474a'),
     wood = lin('#8a6844');
   for (const e of E) {
-    if (e.dead) continue;
+    if (e.dead || e.dk) continue;
     const a = N[e.a],
       c = N[e.b],
       n = Math.ceil(e.len / 30),

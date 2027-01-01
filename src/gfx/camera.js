@@ -47,7 +47,7 @@ const roofAt = (x, y) => {
 };
 function vehAlt(v, dt) {
   const m = VM[v.m],
-    g = groundH(v.x, v.y);
+    g = groundH(v.x, v.y, v.gy);
   if (!Number.isFinite(v.gy)) restVeh(v);
   if (m.fly) {
     const up = v.z / 92,
@@ -69,7 +69,7 @@ function vehAlt(v, dt) {
     v.gy = lerp(v.gy, alt, 1 - Math.exp(-dt * (alt > v.gy ? 1.9 : 1.1)));
     return;
   }
-  if ((m.boat && rawWater(v.x, v.y) && !roadAt(v.x, v.y, 0)) || (m.boat && !m.amph)) {
+  if ((m.boat && rawWater(v.x, v.y) && !roadAt(v.x, v.y, 0, v.gy)) || (m.boat && !m.amph)) {
     v.gy = lerp(v.gy, -4.4 + Math.sin(G.t * 1.7 + v.x * 0.01) * 0.9, 1 - Math.exp(-dt * 8));
     return;
   }
