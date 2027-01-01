@@ -143,6 +143,27 @@ const open = require('./browser');
     step(300);
     return (on && $('#passed').classList.contains('hide')) || on;
   });
+  await g.run(() => UI.credits());
+  await g.page.waitForTimeout(500);
+  await check('the credits screen shows the whole credits file', async () => {
+    const t = await (await fetch('models/CREDITS.txt')).text(),
+      s = $('#panel .credits').textContent;
+    const miss = t.split('\n').filter((l) => l.trim() && !/^Show this text/.test(l) && !s.includes(l.trim()));
+    UI.closePanel();
+    return miss.length ? miss : true;
+  });
+  await g.run(() => {
+    audioInit();
+    UISND.ready();
+  });
+  await g.page.waitForTimeout(1500);
+  await check('the recorded sounds load and play', () => {
+    const all = Object.entries(UISND.buf),
+      no = all.filter(([, b]) => !b).map(([n]) => n);
+    const stop = UISND.play('ringback_loop', 0.1, true);
+    if (stop) stop();
+    return (all.length > 14 && !no.length && !!stop) || [all.length, no];
+  });
   if (g.errors.length) {
     bad++;
     console.log('FAIL console', g.errors.slice(0, 5));

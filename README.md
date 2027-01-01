@@ -49,6 +49,6 @@ node test/desktop.js     the desktop app captures the mouse again after menus
 
 ## Credits
 
-People are Microsoft Rocketbox avatars (MIT, `models/LICENSE-Rocketbox.txt`). Fonts are Passion One and Hanken Grotesk (SIL Open Font License, `fonts/LICENSE-PassionOne.txt` and `fonts/LICENSE-HankenGrotesk.txt`), icons are Material Design Icons by Pictogrammers (Apache 2.0, `fonts/LICENSE-icons.txt`). Graphics use Three.js (MIT).
+People are Microsoft Rocketbox avatars (MIT, `models/LICENSE-Rocketbox.txt`). Models and sounds are credited in `models/CREDITS.txt`, which the game shows under Credits. Fonts are Passion One and Hanken Grotesk (SIL Open Font License, `fonts/LICENSE-PassionOne.txt` and `fonts/LICENSE-HankenGrotesk.txt`), icons are Material Design Icons by Pictogrammers (Apache 2.0, `fonts/LICENSE-icons.txt`). Graphics use Three.js (MIT).
 
 The earlier Papeles game is kept in `app/` and `source/`.
