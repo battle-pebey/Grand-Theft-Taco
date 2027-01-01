@@ -1,33 +1,6 @@
 'use strict';
 /* ---------- props ---------- */
 const PRG = {};
-const cardTx = {};
-function cardMat(ic, col) {
-  const k = ic + col;
-  if (cardTx[k]) return cardTx[k];
-  const c = mk(192, 288),
-    g = c.getContext('2d');
-  g.fillStyle = '#fbf1d8';
-  g.fillRect(0, 0, 192, 288);
-  g.strokeStyle = '#241726';
-  g.lineWidth = 8;
-  g.strokeRect(6, 6, 180, 276);
-  g.strokeStyle = col;
-  g.lineWidth = 10;
-  g.strokeRect(18, 18, 156, 252);
-  g.font = '104px serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = '#241726';
-  g.fillText(ic, 96, 148);
-  return (cardTx[k] = new THREE.MeshStandardMaterial({
-    map: ctex(c),
-    emissiveMap: ctex(c),
-    emissive: new THREE.Color(0.45, 0.45, 0.45),
-    roughness: 0.4,
-    side: THREE.DoubleSide,
-  }));
-}
 function propGeo(k) {
   if (PRG[k]) return PRG[k];
   const b = new GB(),
@@ -460,7 +433,9 @@ function syncPed(dt) {
                   ? 'melee'
                   : P.moving && !cut2
                     ? 'walk'
-                    : 'idle',
+                    : P.act === 'dance' && !cut2
+                      ? 'dance'
+                      : 'idle',
         k: 1 - clamp(P.mel / 0.22, 0, 1),
         wk: P.wk * 0.72,
         sp: Math.hypot(P.vx, P.vy) * 1.15,
@@ -468,7 +443,7 @@ function syncPed(dt) {
         pitch: clamp(-CAM.pitch * 0.8, -0.7, 0.7),
         t: G.t,
         talk: (DLG.cur && DLG.cur.w === P.who) || (cut2 && G.speaker === P.who),
-        gest: cut2 && G.speaker === P.who,
+        gest: (cut2 && G.speaker === P.who) || P.act === 'talk',
       },
       dt,
     );
@@ -514,7 +489,7 @@ function syncThings(dt, night) {
     let o = OB.prop.get(t);
     if (!o) {
       if (t.k === 'card') {
-        o = new THREE.Mesh(W3.cg || (W3.cg = new THREE.PlaneGeometry(12, 18)), cardMat(t.ic || '🥑', t.c || '#ff2a85'));
+        o = missionPick(t.ic);
       } else {
         const G2 = propGeo(t.k);
         o = new THREE.Mesh(G2.g, G2.m);
@@ -528,13 +503,12 @@ function syncThings(dt, night) {
     const card = t.k === 'card';
     o.position.set(
       t.x,
-      t.gy + (card ? 20 + Math.sin(G.t * 2.6 + t.x) * 2 : t.k === 'pinata' ? 10 + Math.sin(G.t * 2 + t.x) * 3 : 0),
+      t.gy + (card ? 5 + Math.sin(G.t * 2.6 + t.x) * 1.5 : t.k === 'pinata' ? 10 + Math.sin(G.t * 2 + t.x) * 3 : 0),
       t.y,
     );
     if (card) {
-      o.rotation.y = G.t * 1.9;
-      pxAdd(FXP.a, t.x, t.gy + 20, t.y, 52, 1, 0.72, 0.2, 0.35);
-      poolAt(t.x, t.y, t.gy + 1, 60, 60, 0, 1, 0.7, 0.2, 0.4);
+      o.rotation.y = G.t * 1.2;
+      poolAt(t.x, t.y, t.gy + 1, 70, 70, 0, 0.3, 1, 0.35, 0.5);
     } else o.rotation.y = (t.x * 0.1) % 0.6;
     if (t.shot > 0) {
       t.shot -= dt;
@@ -562,63 +536,20 @@ function syncThings(dt, night) {
   const lm = new Set();
   if (G.state === 'play' && !DLG.cut)
     for (const m of G.marks || []) {
-      const key = Math.round(m.x) + '_' + Math.round(m.y) + m.ic;
+      const key = Math.round(m.x) + '_' + Math.round(m.y) + m.c;
       lm.add(key);
       let o = OB.mark.get(key);
       if (!o) {
-        o = new THREE.Group();
-        const card = new THREE.Mesh(W3.cg || (W3.cg = new THREE.PlaneGeometry(12, 18)), cardMat(m.ic || '★', m.c));
-        card.scale.setScalar(1.5);
-        const col = new THREE.Color(...lin(m.c));
-        const cy = new THREE.CylinderGeometry(1, 1, 1, 36, 1, true);
-        const beam = new THREE.Mesh(
-          cy,
-          new THREE.MeshBasicMaterial({
-            color: col,
-            transparent: true,
-            opacity: 0.22,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          }),
-        );
-        const tall = new THREE.Mesh(
-          cy,
-          new THREE.MeshBasicMaterial({
-            color: col,
-            transparent: true,
-            opacity: 0.1,
-            side: THREE.DoubleSide,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            fog: false,
-          }),
-        );
-        o.add(card);
-        o.add(beam);
-        o.add(tall);
-        o.q = [card, beam, tall];
+        o = ringMesh(m);
         SC.add(o);
         OB.mark.set(key, o);
       }
-      const wet = rawWater(m.x, m.y) && !roadAt(m.x, m.y, 4),
-        h = wet ? -4 : groundH(clamp(m.x, 1, W - 1), clamp(m.y, 1, H - 1));
-      const v = P.veh && VM[P.veh.m].fly ? P.veh.gy - 20 : h;
-      o.position.set(m.x, h, m.y);
-      const [c, b, t] = o.q;
-      const far = clamp(dist(m.x, m.y, CAM.px, CAM.pz) / 260, 1, 7);
-      c.position.y = Math.max(46, v - h + 46) + Math.sin(G.t * 2) * 3;
-      c.rotation.y = G.t * 1.4;
-      c.scale.setScalar(1.5 * far);
-      b.scale.set(m.r * 0.8, 14, m.r * 0.8);
-      b.position.y = 7;
-      t.scale.set(5 * Math.sqrt(far), 700, 5 * Math.sqrt(far));
-      t.position.y = 350;
-      poolAt(m.x, m.y, h + 1, m.r * 3, m.r * 3, 0, ...lin(m.c), 0.55);
+      const wet = rawWater(m.x, m.y) && !roadAt(m.x, m.y, 4);
+      ringUpd(o, m, wet ? -4 : groundH(clamp(m.x, 1, W - 1), clamp(m.y, 1, H - 1)));
     }
   sweep(OB.mark, lm, (o) => {
     SC.remove(o);
-    o.q[1].geometry.dispose();
+    for (const q of o.children) q.material.dispose();
   });
   // bullets
   const lb = new Set(),

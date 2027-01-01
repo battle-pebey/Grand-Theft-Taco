@@ -93,11 +93,11 @@ const SETDEF = [
         'Voice engine',
         'seg',
         [
-          [1, 'System'],
+          [1, 'Recorded'],
           [2, 'Neural'],
           [3, 'Retro'],
         ],
-        'System uses the voices on this computer. Neural needs a local server you run. Any failure falls back automatically',
+        'Recorded is the real cast. Neural needs a local server you run. Any failure falls back automatically',
       ],
       [
         'neuralKind',
@@ -114,7 +114,7 @@ const SETDEF = [
   [
     'Cheats',
     [
-      ['god', 'Gringo Tourist Immunity', 'tog', null, 'God mode'],
+      ['god', 'Tourist Immunity', 'tog', null, 'God mode'],
       ['ammo', 'Infinite ammo', 'tog'],
       ['heat5', 'Instant five-star wanted level', 'tog'],
       ['lowgrav', 'Low-Gravity Tijuana Mode', 'tog'],
@@ -241,7 +241,7 @@ const UI = {
       };
       m.appendChild(b);
     }
-    $('#tfoot').textContent = 'An original comedy. Every gringo in it had it coming.';
+    $('#tfoot').textContent = 'An original comedy. Everyone in it had it coming.';
   },
   panel(t, fill) {
     const p = $('#panel');
@@ -301,7 +301,13 @@ const UI = {
   },
   /* finished missions can be replayed here; new ones start by travelling to their letter on the map */
   missionList(el, launch) {
-    const live = new Map(M.a ? [] : blips().filter((b) => b.m).map((b) => [b.m, b]));
+    const live = new Map(
+      M.a
+        ? []
+        : blips()
+            .filter((b) => b.m)
+            .map((b) => [b.m, b]),
+    );
     let f = String((M.next() || { act: 1 }).act);
     const draw = () => {
       const L =
@@ -570,14 +576,12 @@ Icons: Material Design Icons by Pictogrammers (Apache License 2.0).
   },
   tRadio(b) {
     this.tune = true;
-    b.innerHTML = `<div class="scroll"><div class="card" style="margin-bottom:14px"><h3>Car radio</h3><div class="mbtns">${STN.filter(
-      (s) => !s.hidden,
-    )
-      .map((s, i) => `<button class="btn ${SET.station === i ? '' : 'alt'}" data-st="${i}">${s.n}</button>`)
-      .join('')}</div><p id="stl" style="margin-top:10px;font-size:15px"></p></div><div id="ra"></div></div>`;
+    b.innerHTML = `<div class="scroll"><div class="card" style="margin-bottom:14px"><h3>Car radio</h3><div class="mbtns">${STN.map(
+      (s, i) => `<button class="btn ${SET.station === i ? '' : 'alt'}" data-st="${i}">${s.n}</button>`,
+    ).join('')}</div><p id="stl" style="margin-top:10px;font-size:15px"></p></div><div id="ra"></div></div>`;
     const sl = () => {
       const l = Radio.line();
-      $('#stl').textContent = l ? `${l[0]}: “${l[1]}”` : STN[0].tag;
+      $('#stl').textContent = l ? `${VOX[l[0]].n}: “${l[1]}”` : STN[0].tag;
     };
     sl();
     $$('[data-st]', b).forEach(
@@ -636,7 +640,7 @@ Icons: Material Design Icons by Pictogrammers (Apache License 2.0).
     this.failOpen = true;
     WHEEL.close(false);
     PHONE.close();
-    const x = modal('mission failed', `<b>${esc(t)}</b><br>${esc(why || '')}`, [
+    const x = modal('Mission failed', `<b>${esc(t)}</b><br>${esc(why || '')}`, [
       ['Retry from checkpoint', () => M.retry()],
       ['Give up', () => M.abandon(), 'alt'],
     ]);
@@ -649,7 +653,7 @@ Icons: Material Design Icons by Pictogrammers (Apache License 2.0).
     m.innerHTML = `<div class="mbox" style="width:min(860px,97vw)"><h2>Three phones. One Kyle.</h2><p>Pick how it ends. You can replay the other two from Missions.</p><div class="endo">${[
       ['A', 'sign', 'Sign with Don Chente', 'Adiós, Cletus. Dental is included.'],
       ['B', 'sunset', 'Testify for Morales', 'Sunset on the Pyramid. Bring a net.'],
-      ['C', 'bell', "Ring Don Beto's bell", '¡Viva la Fiesta! Everybody in the ring.'],
+      ['C', 'bell', "Ring Don Beto's bell", 'Everybody in the ring. Everybody.'],
     ]
       .map(
         ([k, i, t, d]) =>
@@ -674,21 +678,6 @@ Icons: Material Design Icons by Pictogrammers (Apache License 2.0).
           ['Startup menu', () => toTitle(), 'alt'],
         ]),
       1500,
-    );
-  },
-  quiz(q, o, a, cb) {
-    const m = $('#modal');
-    G.modal = true;
-    freeMouse();
-    m.innerHTML = `<div class="mbox"><h2>${esc(q)}</h2><p>What did they mean?</p>${o.map((t, i) => `<button class="opt" data-q="${i}"><span>${i + 1}. ${esc(t)}</span></button>`).join('')}</div>`;
-    m.classList.remove('hide');
-    Voice.say('extra', q);
-    $$('[data-q]', m).forEach(
-      (b) =>
-        (b.onclick = () => {
-          closeModal();
-          cb(o[b.dataset.q] === a);
-        }),
     );
   },
   shop(s) {
@@ -764,10 +753,10 @@ Icons: Material Design Icons by Pictogrammers (Apache License 2.0).
       ];
     const say =
       SAVE.spanish < 3
-        ? '“Gringo price. Very special. Only double.”'
+        ? '“Tourist price. Very special. Only double.”'
         : SAVE.spanish < 7
           ? '“Your accent hurts, but I admire it.”'
-          : '“¡Pásale, vecino! Friend price.”';
+          : '“Come in, neighbor! Friend price.”';
     let top = 0;
     const draw = () => {
       m.innerHTML = `<div class="mbox shop"><div class="shead"><h2>${esc(s.name)}</h2><b>$${fmt(SAVE.cash)}</b></div><p>${say}</p><div class="slist scroll">${L.map(

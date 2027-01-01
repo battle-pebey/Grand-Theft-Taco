@@ -7,8 +7,8 @@ function playerUpd(dt) {
   if (P.inv > 0) P.inv -= dt;
   if (P.hp < 80 && G.rt - (P.lh || 0) > 2.8) P.hp = Math.min(75, P.hp + G.rdt * 11);
   if (P.blind > 0) P.blind -= dt;
-  let ix = (KEY.KeyD || KEY.ArrowRight ? 1 : 0) - (KEY.KeyA || KEY.ArrowLeft ? 1 : 0),
-    iy = (KEY.KeyS || KEY.ArrowDown ? 1 : 0) - (KEY.KeyW || KEY.ArrowUp ? 1 : 0);
+  let ix = (KEY.KeyD ? 1 : 0) - (KEY.KeyA ? 1 : 0),
+    iy = (KEY.KeyS ? 1 : 0) - (KEY.KeyW ? 1 : 0);
   if (TOUCH.on && (TOUCH.mx || TOUCH.my)) {
     ix = TOUCH.mx;
     iy = TOUCH.my;
@@ -24,8 +24,9 @@ function playerUpd(dt) {
   const rix = ix,
     riy = iy;
   if (!TOUCH.abs && (!P.veh || VM[P.veh.m].heli)) {
-    const c = Math.cos(CAM.yaw),
-      s = Math.sin(CAM.yaw),
+    const cy = CAM.yaw - (CAM.bh ? PI : 0), // looking behind does not turn you around
+      c = Math.cos(cy),
+      s = Math.sin(cy),
       fx = -iy,
       rx = ix;
     ix = c * fx - s * rx;
@@ -221,43 +222,11 @@ function toggleSpecial() {
   SFX.special();
   G.flash = 0.3;
   G.flashCol = CH[P.who].c;
-  bark(P.who, pick(BARK[P.who].special));
+  chat('special', true);
   if (P.who === 'cletus') {
     P.hp = Math.min(100, P.hp + 30);
   }
   hudDirty = true;
-}
-function switchChar(w, quiet) {
-  if (P.who === w || P.dead) return;
-  if (M.a && M.a.solo) {
-    toast('This one is solo. No tagging in.');
-    SFX.bad();
-    return;
-  }
-  stowChar();
-  P.who = w;
-  SAVE.char = w;
-  const c = SAVE.chars[w];
-  P.hp = c.hp;
-  P.armor = c.armor;
-  P.sp = c.sp;
-  P.special = false;
-  if (!curList().includes(P.wp)) P.wp = 'fists';
-  P.inv = 0.8;
-  hudDirty = true;
-  for (const p of PED)
-    if (p.kind === 'ally') {
-      if (p.look === w) p.look = G.lastWho || 'brad';
-    }
-  G.lastWho = w;
-  if (!quiet) {
-    SFX.tag();
-    G.flash = 0.35;
-    G.flashCol = CH[w].c;
-    burst(P.x, P.y - 20, 26, { s: 220, up: 160, r: 4, c: CONF, l: 0.9, g: 200 });
-    banner(CH[w].s.toUpperCase(), 'tags in', CH[w].c);
-    bark(w, pick(BARK[w].tag));
-  }
 }
 function stowChar() {
   const c = SAVE.chars[P.who];

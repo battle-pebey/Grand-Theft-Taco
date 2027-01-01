@@ -5,67 +5,70 @@
 function near2(o, r) {
   return dist(P.x, P.y, o.x, o.y) < r;
 }
+/* What a key press would do right now: {t: the words on the prompt, f: what happens, k: which key}.
+   Missions are not here: they start when you step into their ring (M.idle). */
 function context() {
-  // what E does right now
-  if (DLG.cut || MINI.on || G.modal || P.dead) return null;
+  if (DLG.cut || MINI.on || G.modal || P.dead || G.sw) return null;
   if (!M.a)
     for (const b of blips()) {
-      if (!near2(b, P.veh ? 90 : 54)) continue;
-      if (b.m) {
-        if ((P.veh && !VM[P.veh.m].boat) || !P.veh)
-          return {
-            t: `Start <b>${esc(b.m.t)}</b> as ${CH[b.m.who].s}`,
-            f: () => {
-              if (HEAT.lv) {
-                toast('Lose the heat before starting a mission.');
-                SFX.bad();
-                return;
-              }
-              if (P.veh) exitVeh(true);
-              M.start(b.m);
-            },
-          };
-      }
-      if (b.pr)
-        return {
-          t: `Buy <b>${esc(b.pr.t)}</b> for $${fmt(b.pr.price)} (earns $${b.pr.inc} a minute)`,
-          f: () => {
-            if (SAVE.cash < b.pr.price) {
-              toast('You cannot afford it. The realtor is trying not to laugh.');
-              SFX.bad();
-              return;
-            }
-            SAVE.cash -= b.pr.price;
-            SAVE.props[b.pr.id] = 1;
-            SFX.pass();
-            banner('VENDIDO', b.pr.t + ' is yours', CH[P.who].c, 3.4, 'PROPERTY');
-            saveGame(true);
-          },
-        };
+      if (!b.pr || !near2(b, P.veh ? 90 : 54)) continue;
+      return {
+        k: 'E',
+        t: `Buy <b>${esc(b.pr.t)}</b> for $${fmt(b.pr.price)} (earns $${b.pr.inc} a minute)`,
+        f: () => {
+          if (SAVE.cash < b.pr.price) {
+            toast('You cannot afford it. The realtor is trying not to laugh.');
+            SFX.bad();
+            return;
+          }
+          SAVE.cash -= b.pr.price;
+          SAVE.props[b.pr.id] = 1;
+          SFX.pass();
+          banner('SOLD', b.pr.t + ' is yours', CH[P.who].c, 3.4, 'PROPERTY');
+          saveGame(true);
+        },
+      };
     }
-  if (P.veh) return Math.hypot(P.vx, P.vy) < 40 && !M.a ? null : null;
+  if (P.veh) return null;
   for (const s of SHOPLIST)
     if (dist(P.x, P.y, s.x, s.y + 10) < 58)
       return {
+        k: 'E',
         t: `${s.t === 'taco' ? 'Eat at' : s.t === 'cantina' ? 'Rest at' : 'Browse'} <b>${esc(s.name)}</b>`,
         f: () => UI.shop(s),
       };
-  const v = nearVeh();
-  if (v) return { t: `${v.d ? 'Borrow' : 'Take'} <b>${esc(VM[v.m].n)}</b>`, f: () => enterVeh(v) };
-  if (!M.a || (M.st && M.st.k === 'go')) {
-    let b = null,
-      d = 50;
-    for (const p of PED)
-      if (p.kind === 'ped' && !p.dead && !p.keep && p.st === 'walk') {
-        const q = dist(p.x, p.y, P.x, P.y);
-        if (q < d) {
-          d = q;
-          b = p;
-        }
-      }
-    if (b && HEAT.lv === 0) return { t: 'Practice your Spanish', f: () => talk(b) };
+  for (const w in Crew.body) {
+    const b = Crew.body[w];
+    if (!b.gone && near2(b, 46))
+      return {
+        k: 'E',
+        t: `Hang out with <b>${CH[w].s}</b>`,
+        f: () => {
+          Crew.join(w, b.x, b.y);
+          DLG.say([w + '|' + lineFor(w, 'arrive')]);
+        },
+      };
   }
+  const v = nearVeh();
+  if (v) return { k: 'F', t: `${v.d ? 'Steal' : 'Take'} <b>${esc(VM[v.m].n)}</b>`, f: () => enterVeh(v) };
+  const b = chatty();
+  if (b) return { k: 'E', t: 'Practice your Spanish', f: () => talk(b) };
   return null;
+}
+/* somebody close enough, and calm enough, to talk to */
+function chatty() {
+  if (P.veh || HEAT.lv || (M.a && !(M.st && M.st.k === 'go'))) return null;
+  let b = null,
+    d = 50;
+  for (const p of PED)
+    if (p.kind === 'ped' && !p.dead && !p.keep && p.st === 'walk') {
+      const q = dist(p.x, p.y, P.x, P.y);
+      if (q < d) {
+        d = q;
+        b = p;
+      }
+    }
+  return b;
 }
 function nearVeh() {
   let b = null,
@@ -80,16 +83,37 @@ function nearVeh() {
   }
   return b;
 }
+/* E: talk, buy, shop. In a car it is the horn. */
 function interact() {
-  if (P.veh) {
-    const c = context();
-    if (c) c.f();
-    else exitVeh();
-    return;
-  }
   const c = context();
-  if (c) c.f();
+  if (c && c.k !== 'F') c.f();
+  else if (P.veh) horn();
+  else {
+    const b = chatty();
+    if (b) talk(b);
+  }
 }
+/* F: in and out of vehicles */
+function vehKey() {
+  if (P.ent && window.cancelEnter) return window.cancelEnter();
+  if (P.veh) return exitVeh();
+  const v = nearVeh();
+  if (v) enterVeh(v);
+  else if (TOUCH.on) interact();
+}
+function horn() {
+  SFX.horn();
+  if (P.veh.m === 'tacotruck') SFX.jingle();
+  panic(P.x, P.y, 120);
+}
+/* keys whose work belongs to other files; they do nothing until that file defines the function */
+const HOOK = {
+  KeyR: 'reloadWeapon',
+  KeyG: 'throwGrenade',
+  ControlLeft: 'toggleCrouch',
+  KeyH: 'toggleLights',
+  KeyK: 'toggleTrunk',
+};
 function vehSpecial() {
   const v = P.veh;
   if (!v) return;
@@ -118,6 +142,7 @@ function onKey(e) {
     toggleFullscreen();
     return;
   }
+  if (/^F[567]$/.test(c)) e.preventDefault(); // F5 would reload the page
   if (G.state === 'loading') {
     if (c === 'Space' || c === 'Enter' || c === 'Escape') LOAD.skip = true;
     return;
@@ -160,13 +185,26 @@ function onKey(e) {
     else if (c === 'KeyE' || (c === 'ArrowRight' && e.target.type !== 'range')) (UI.go(UI.tab + 1), SFX.hover());
     return;
   }
-  if (e.repeat && !(PHONE.on && /^Arrow/.test(c))) return;
+  if (G.sw || (e.repeat && !(PHONE.on && /^Arrow/.test(c)))) return;
   if (DLG.cut) {
     if (c === 'Escape') DLG.skip();
     else if (['Space', 'Enter', 'KeyE'].includes(c)) DLG.tap();
     return;
   }
   if (UIK.key(e)) return;
+  if (HOOK[c]) return void (window[HOOK[c]] && window[HOOK[c]]());
+  const n = c.match(/^Digit([1-9])$/);
+  if (n) {
+    const w = curList()[n[1] - 1];
+    if (window.selectSlot) window.selectSlot(+n[1]);
+    else if (w) {
+      P.wp = w;
+      SFX.tick();
+      hudDirty = true;
+    }
+    return;
+  }
+  // the same keys as GTA V on a PC
   switch (c) {
     case 'Escape':
     case 'KeyP':
@@ -175,16 +213,16 @@ function onKey(e) {
     case 'KeyM':
       UI.pause(0);
       break;
-    case 'Digit1':
+    case 'F5':
       switchChar('brad');
       break;
-    case 'Digit2':
+    case 'F6':
       switchChar('kyle');
       break;
-    case 'Digit3':
+    case 'F7':
       switchChar('cletus');
       break;
-    case 'KeyF':
+    case 'CapsLock':
       toggleSpecial();
       break;
     case 'KeyV':
@@ -198,28 +236,27 @@ function onKey(e) {
     case 'Enter':
       interact();
       break;
-    case 'KeyZ':
+    case 'KeyF':
+      vehKey();
+      break;
     case 'KeyQ':
-      cycleWeapon(-1);
+      if (P.veh) Radio.tune(1);
+      else if (window.takeCover) window.takeCover();
+      break;
+    case 'Period':
+      if (P.veh) Radio.tune(1);
+      break;
+    case 'Comma':
+      if (P.veh) Radio.tune(-1);
       break;
     case 'KeyX':
-      cycleWeapon(1);
-      break;
-    case 'KeyC':
       vehSpecial();
       break;
     case 'KeyT':
       intimidate();
       break;
-    case 'KeyR':
-      if (P.veh) Radio.tune(1);
-      break;
-    case 'KeyH':
-      if (P.veh) {
-        SFX.horn();
-        if (P.veh.m === 'tacotruck') SFX.jingle();
-        panic(P.x, P.y, 120);
-      }
+    case 'Digit0':
+      cycleWeapon(1);
       break;
   }
 }
@@ -315,7 +352,7 @@ function touchSetup() {
     });
   });
 }
-$('#dbox').addEventListener('click', () => DLG.tap());
+$('#dlg').addEventListener('click', () => DLG.tap());
 $('#dskip').addEventListener('click', (e) => {
   e.stopPropagation();
   DLG.skip();
@@ -328,11 +365,14 @@ function resetWorld() {
   P.dead = false;
   P.down = 0;
   P.special = false;
+  P.act = null;
+  DLG.lock = false;
+  Crew.reset();
   for (const q of PARK) ((q.v = null), (q.once = 0));
 }
 function startGame(m) {
   audioInit();
-  if (!m) SAVE.char = SAVE.char || 'brad';
+  if (!m) SAVE.char = CH[SAVE.char] ? SAVE.char : 'brad';
   resetWorld();
   G.state = 'play';
   G.started = true;
@@ -374,7 +414,7 @@ function startGame(m) {
     const n = M.next();
     banner(
       'WELCOME BACK',
-      n ? `Next: ${n.t}, at ${pl(n.at).name}` : 'The story is done. The beach is not.',
+      n ? `${CH[n.who].s} has a job at ${pl(n.at).name}` : 'The story is done. The beach is not.',
       CH[P.who].c,
       4,
     );
@@ -413,16 +453,17 @@ function tickGame(rdt) {
   G.dt = dt;
   G.t += dt;
   worldUpd(dt, pdt);
-  if (play) M.upd(dt);
-  else if (G.state === 'title') trainUpd(dt);
+  if (play) {
+    M.upd(dt);
+    Crew.upd(rdt);
+  } else if (G.state === 'title') trainUpd(dt);
   DLG.upd(rdt);
   weatherUpd(rdt);
   fxUpd(dt);
   camUpd(rdt);
   if (play) {
-    Radio.upd(rdt);
     const c = context();
-    G.prompt = c ? `<kbd>E</kbd>${c.t}` : DLG.cut ? '' : '';
+    G.prompt = c ? `<kbd>${c.k || 'E'}</kbd>${c.t}` : '';
     hudUpd(rdt);
     if (G.trip > 0 && !M.a) G.trip -= rdt;
   }
@@ -436,6 +477,7 @@ function frame(ts) {
   last = ts;
   G.fa = lerp(G.fa, raw, 0.06);
   const dt = Math.min(raw, 1 / 24);
+  Radio.upd(raw);
   if (G.state === 'loading') {
     loadDraw(raw);
     G.rt += raw;

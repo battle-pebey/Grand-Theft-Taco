@@ -22,6 +22,12 @@ const RB = {
     mariachi: 'Business_Male_01',
     investor: 'Business_Male_06',
     tanner: 'Male_Adult_10',
+    mayor: 'Business_Male_01',
+    luthier: 'Male_Adult_14',
+    hunter: 'Male_Adult_13',
+    flor: 'Female_Adult_17',
+    manager: 'Female_Adult_08',
+    angry: 'Business_Male_06',
     civ0: 'Male_Adult_02',
     civ1: 'Female_Adult_01',
     civ2: 'Male_Adult_08',
@@ -36,6 +42,16 @@ const RB = {
     civ11: 'Female_Adult_08',
     civ12: 'Male_Adult_02',
     civ13: 'Female_Adult_17',
+  },
+  files: {
+    brad: 'Jose',
+    abuela: 'Lupe',
+    mayor: 'Male_Adult_03',
+    luthier: 'Gardener_Male_01',
+    hunter: 'Male_Adult_05',
+    flor: 'Female_Adult_09',
+    manager: 'Business_Female_01',
+    angry: 'Business_Male_05',
   },
   has(L) {
     return this.ready && !!this.models[this.map[L]];
@@ -59,6 +75,26 @@ const RB = {
         list.push(await one(n));
         progress(list.length / names.length);
       }
+      // José, Abuela Lupe and people with one big scene are separate files; map names the stand-in if one is missing
+      await Promise.all(
+        Object.entries(this.files).map(
+          ([w, n]) =>
+            new Promise((ok) =>
+              loader.load(
+                `models/people/${n}.glb`,
+                (g) => {
+                  this.map[w] = n;
+                  ok(list.push([n, g]));
+                },
+                undefined,
+                (e) => {
+                  console.error(n + ' is missing, a stand-in takes their place', e);
+                  ok();
+                },
+              ),
+            ),
+        ),
+      );
       return list;
     })()
       .then((list) => {
@@ -315,6 +351,8 @@ class RChar {
     }
   }
   mouth(talk, dt) {
+    // a recorded line brings its own mouth shapes; otherwise make some up
+    const now = talk && Voice.mouth();
     const c = this.clock,
       seq = ['aa', 'ee', 'pp', 'oh', 'aa', 'oh', 'ee', 'aa', 'pp'],
       i = Math.floor(c * 9),
@@ -325,7 +363,7 @@ class RChar {
       const d = o.morphTargetDictionary,
         f = o.morphTargetInfluences;
       for (const n of ['aa', 'ee', 'oh', 'pp'])
-        if (n in d) f[d[n]] = lerp(f[d[n]], talk && n === cur ? (n === 'pp' ? 0.6 : 0.65) : 0, k);
+        if (n in d) f[d[n]] = lerp(f[d[n]], now ? (n === now[0] ? now[1] : 0) : talk && n === cur ? 0.6 : 0, k);
       for (const n of ['blinkL', 'blinkR']) if (n in d) f[d[n]] = blink;
     }
   }

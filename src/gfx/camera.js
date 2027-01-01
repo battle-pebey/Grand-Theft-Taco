@@ -88,7 +88,7 @@ function vehAlt(v, dt) {
       if (v === P.veh && v.air > 0.55) {
         SFX.thud();
         shake(5);
-        txtPop(v.x, v.y, v.air > 1.1 ? '¡SALTO MORTAL!' : '¡Vuela!', '#ffb800');
+        txtPop(v.x, v.y, v.air > 1.1 ? 'INSANE JUMP!' : 'Big air!', '#ffb800');
       }
       v.vh = 0;
       v.air = 0;
@@ -148,8 +148,7 @@ addEventListener('mousemove', (e) => {
 addEventListener(
   'wheel',
   (e) => {
-    if (G.state === 'play' && !G.paused && !DLG.cut && !MINI.on && !G.modal)
-      CAM.zoom = clamp(CAM.zoom * (e.deltaY > 0 ? 1.1 : 1 / 1.1), 0.55, 2.4);
+    if (G.state === 'play' && !G.paused && !DLG.cut && !MINI.on && !G.modal) cycleWeapon(e.deltaY > 0 ? 1 : -1);
   },
   { passive: true },
 );
@@ -235,8 +234,21 @@ function camUpd(dt) {
     CAM.fov = 54;
     return;
   }
+  if (G.sw) {
+    // flying from one character to another
+    CAM.x = CAM.px = G.sw.cx;
+    CAM.y = CAM.pz = G.sw.cy;
+    CAM.py = G.sw.h;
+    CAM.pitch = 1.5;
+    CAM.fov = 55;
+    return;
+  }
   const v = P.veh,
     m = v && VM[v.m];
+  // C looks behind for as long as it is held
+  const bh = !!KEY.KeyC && !DLG.cut;
+  if (bh !== !!CAM.bh) CAM.yaw += bh ? PI : -PI;
+  CAM.bh = bh;
   CAM.idle += dt;
   CAM.x = P.x;
   CAM.y = P.y;
@@ -255,7 +267,7 @@ function camUpd(dt) {
   const sp = Math.hypot(P.vx, P.vy);
   CAM.ads = !v && (MOUSE.rdown || (P.fired > 0 && !WPN[P.wp].mel));
   if (v && (CAM.idle > 1.1 || (TOUCH.on && CAM.idle > 0.6)) && sp > 40) {
-    const rev = (v.f || 0) < -30 ? PI : 0;
+    const rev = ((v.f || 0) < -30 ? PI : 0) + (bh ? PI : 0);
     CAM.yaw += angDiff(CAM.yaw, v.a + rev) * (1 - Math.exp(-dt * 3.2));
     CAM.pitch = lerp(CAM.pitch, m.fly ? 0.3 : 0.17, 1 - Math.exp(-dt * 2));
   }
@@ -282,7 +294,7 @@ function camUpd(dt) {
                 ? 32
                 : 21.5);
       if (CAM.idle > 0.8) {
-        CAM.yaw += angDiff(CAM.yaw, a) * (1 - Math.exp(-dt * 9));
+        CAM.yaw += angDiff(CAM.yaw, a + (bh ? PI : 0)) * (1 - Math.exp(-dt * 9));
         CAM.pitch = lerp(CAM.pitch, 0.06, 1 - Math.exp(-dt * 4));
       }
     } else {

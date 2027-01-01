@@ -71,6 +71,21 @@ const path = require('path');
   await page.evaluate(() => closeModal());
   await check('captured again after the shop', locked);
   await page.evaluate(() => PHONE.open());
+  await check(
+    'José and Abuela Lupe load from the installed files',
+    "RB.map.brad === 'Jose' && RB.map.abuela === 'Lupe'",
+  );
+  await page.evaluate(() => {
+    DLG.clear();
+    Voice.say('brad', BARK.brad.steal[0]);
+  });
+  await check('a recorded line plays', 'Voice.el && Voice.now && Voice.el.currentTime > 0.2');
+  await page.evaluate(() => {
+    SET.station = 1;
+    P.veh = VEH[0];
+  });
+  await check('the car radio plays a song', 'Radio.song && Radio.song.a.duration > 30 && !Radio.song.a.paused');
+  await page.evaluate(() => (P.veh = null));
   await check('the phone model loads from the installed files', '$("#phone").classList.contains("real")');
   await page.evaluate(() => (PHONE.close(), UI.credits()));
   await check('the credits load from the installed files', '/CC BY 4.0/.test($("#panel").textContent)');

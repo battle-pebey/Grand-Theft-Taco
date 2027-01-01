@@ -1315,15 +1315,13 @@ for (const k in VM) {
 const SK = ['#f6c9a4', '#e8ab7c', '#c98556', '#a9683d', '#8a5230'];
 const LOOKS = {
   brad: {
-    skin: '#f39a7c',
-    hair: '#e8c36a',
-    hs: 'slick',
-    shirt: '#00a8ff',
-    pat: 'hawaii',
-    pants: '#f4ead2',
-    shorts: 1,
-    shades: 1,
-    burn: 1,
+    skin: '#c98556',
+    hair: '#241a1c',
+    hs: 'short',
+    shirt: '#f1e6cf',
+    pants: '#40507a',
+    hat: 'sombrero',
+    stache: '#241a1c',
   },
   kyle: {
     skin: '#f3c6a0',
@@ -1462,6 +1460,15 @@ const LOOKS = {
   },
   tanner: { skin: '#f3b08a', hair: '#f1dc8a', hs: 'mop', shirt: '#ff9f1c', pants: '#00b4d8', shorts: 1, shades: 1 },
 };
+// people with one scene; only seen like this if their real model is missing
+Object.assign(LOOKS, {
+  mayor: LOOKS.mariachi,
+  angry: LOOKS.investor,
+  manager: LOOKS.investor,
+  luthier: { skin: '#b8764a', hair: '#8f8a86', hs: 'short', shirt: '#5c4a3a', pants: '#4a3c30', stache: '#8f8a86' },
+  hunter: { skin: '#e0a27a', hair: '#6b5a4a', hs: 'short', shirt: '#4f5d3a', vest: '#c9a66b', pants: '#5c4a3a' },
+  flor: { skin: '#b8764a', hair: '#6b5a4a', hs: 'bun', shirt: '#8a7a68', pants: '#2a2a2e' },
+});
 for (let i = 0; i < 14; i++) {
   const f = i % 2;
   LOOKS['civ' + i] = {

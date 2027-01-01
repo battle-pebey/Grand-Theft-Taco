@@ -1,5 +1,7 @@
 'use strict';
-/* ---------- dialogue ---------- */
+/* ---------- dialogue ----------
+   say: lines over the game, as subtitles. A line is "speaker|words".
+   scene: a cutscene. It plays by itself; Space or a click goes to the next line, Escape skips it. */
 const DLG = {
   cut: false,
   lock: false,
@@ -29,7 +31,7 @@ const DLG = {
       w = s.slice(0, i),
       t = s.slice(i + 1),
       v = VOX[w] || VOX.extra;
-    this.cur = { w, t, l: Math.max(2, t.length * 0.062 + 0.9) };
+    this.cur = { w, t, l: Math.max(1.6, Voice.len(w, t) + 0.4) };
     if (SET.subtitles) $('#subs').innerHTML = `<span style="color:${v.c}">${esc(v.n)}:</span> ${esc(t)}`;
     $('#subs').className = SET.subSize;
     logLine(v.n, t, v.c);
@@ -61,23 +63,16 @@ const DLG = {
       w = s.slice(0, i),
       t = s.slice(i + 1),
       v = VOX[w] || VOX.extra;
-    this.s = { w, t, n: 0, v };
+    this.s = { w, t, v, left: Voice.len(w, t) + (this.lines.length ? 0.45 : 0.9) };
     G.speaker = w;
-    $('#dname').textContent = v.n;
-    $('#dname').style.display = v.n ? '' : 'none';
-    $('#dname').style.setProperty('--dc', v.c);
-    $('#dport').style.display = w === 'narr' ? 'none' : '';
-    $('#dtext').textContent = '';
+    $('#dtext').className = SET.subSize;
+    $('#dtext').innerHTML = (v.n ? `<b style="color:${v.c}">${esc(v.n)}:</b> ` : '') + esc(t);
     logLine(v.n || 'Narrator', t, v.c);
     Voice.say(w, t);
-    if (w === 'chente' || w === 'morales') SFX.pluck();
   },
   tap() {
     if (!this.cut || !this.s) return;
-    if (this.s.n < this.s.t.length) {
-      this.s.n = this.s.t.length;
-      $('#dtext').textContent = this.s.t;
-    } else this.adv();
+    this.adv();
   },
   skip() {
     while (this.lines.length) {
@@ -170,33 +165,12 @@ const DLG = {
   },
   upd(dt) {
     if (this.cut && this.s) {
-      const s = this.s;
-      if (s.n < s.t.length) {
-        s.n = Math.min(s.t.length, s.n + dt * 46);
-        $('#dtext').textContent = s.t.slice(0, Math.ceil(s.n));
-      }
-      if (s.w !== 'narr')
-        portrait(
-          $('#dport'),
-          LOOKS[s.w] ? s.w : LOOKOF[s.w] || 'civ5',
-          G.rt,
-          s.n < s.t.length || this.voiceOn(),
-          shade(s.v.c, 0.35),
-        );
+      this.s.left -= dt;
+      if (this.s.left <= 0) return this.adv();
       for (const p of PED) if (p.cast) p.shown = 1;
     } else if (this.cur) {
       this.cur.l -= dt;
       if (this.cur.l <= 0) this.next();
     }
   },
-  voiceOn() {
-    try {
-      return speechSynthesis.speaking;
-    } catch (e) {
-      return false;
-    }
-  },
 };
-function bark(w, t) {
-  if (!DLG.cur && !DLG.cut) DLG.say([w + '|' + t]);
-}
