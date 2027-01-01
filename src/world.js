@@ -1135,7 +1135,7 @@ function buildDecor() {
       const s = t < 0.5 ? 1 : -1,
         x = lerp(a.x, b.x, t) + nx * o * s,
         y = lerp(a.y, b.y, t) + ny * o * s;
-      if (rawWater(x, y)) continue;
+      if (rawWater(x, y) || roadAt(x, y, -4)) continue; // not in the middle of a street that crosses here
       addD('lamp', x, y);
       LAMPS.push({ x, y });
     }

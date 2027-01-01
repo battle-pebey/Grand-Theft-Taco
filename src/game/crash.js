@@ -35,6 +35,8 @@ function hitWall(v, h, r) {
     v.vx -= left * h.nx;
     v.vy -= left * h.ny;
   }
+  // sideways into something solid trips the car over
+  rollKick(v, (h.nx * Math.sin(v.a) - h.ny * Math.cos(v.a)) * -vn);
   if (!m.boat) v.av = clamp((v.av || 0) + ((rn * J + (rx * ty - ry * tx) * Jt) / I) * 0.55, -5, 5);
   if (-vn > 130) impact(v, -vn, { x: px, y: py, nx: h.nx, ny: h.ny });
   else if (Math.abs(vt) > 120 && rnd() < 0.35) scrape(v, px, py);
@@ -52,9 +54,15 @@ function scrape(v, x, y) {
 function impact(v, s, c) {
   const near = nearCam(v.x, v.y, 800),
     mine = v === P.veh;
-  if (near) SFX.crash(clamp(s / 500, 0.15, 1));
+  if (near) mine ? SFX.crash(clamp(s / 500, 0.15, 1)) : sfxAt('crash', v.x, v.y, clamp(s / 480, 0.15, 1));
+  if (c) noseKick(v, s * clamp(-(c.nx * Math.cos(v.a) + c.ny * Math.sin(v.a)), 0, 1));
+  if (near && s > 170) bits(v, s, c);
   if (mine) {
-    shake(s / 45);
+    shake(s / 38);
+    if (s > 430 && !(G.crashN > G.t) && !v.mission) {
+      G.crashT = 0.9;
+      G.crashN = G.t + 7;
+    }
     if (s > 420) Radio.crime('crash');
     if (M.a && M.a.fragile && s > 190) {
       M.a.frag = (M.a.frag || 0) + s / 16;
@@ -63,11 +71,23 @@ function impact(v, s, c) {
   if (v.parked && !v.taken && hasDoors(v.m) && s > 60) alarmOn(v);
   hurtVeh(v, Math.max(0, s - (mine ? 260 : 150)) * (mine ? 0.05 : 0.09), 'e');
   if (near) burst(c ? c.x : v.x, c ? c.y : v.y, 5 + s / 60, { s: 110 + s * 0.3, up: 90, r: 2.6, c: ['#ffd166', '#fff', '#c0c7cf'], l: 0.35, z: 8 });
-  if (c) dent(v, c.x, c.y, c.nx, c.ny, clamp((s - 90) / 560, 0.06, 1));
+  if (c) {
+    const k = clamp((s - 90) / 560, 0.06, 1);
+    dent(v, c.x, c.y, c.nx, c.ny, k);
+    if (s > 300) {
+      // a big one folds the whole end, not just one spot
+      const w = VM[v.m].w * 0.36;
+      for (const q of [-w, w]) dent(v, c.x - c.ny * q, c.y + c.nx * q, c.nx, c.ny, k * rnd(0.55, 0.95));
+    }
+    if (s > 470 && rnd() < 0.3 && hasDoors(v.m) && !v.mission) loseWheel(v, c);
+    // steam from a broken radiator
+    if (s > 260 && !v.dead && !VM[v.m].ev && c.nx * Math.cos(v.a) + c.ny * Math.sin(v.a) < -0.6) v.steam = Math.max(v.steam || 0, rnd(12, 25));
+  }
   // the driver of an ordinary car needs a moment after a big one
   if (s > 300 && v.d && v.d.t === 'traffic' && !v.stall) {
     v.stall = rnd(2.5, 6);
     if (rnd() < 0.18) v.hornT = rnd(2, 5); // head on the horn
+    if (s > 560 && !v.keep && !v.tgt && rnd() < 0.4 && hurtDriver(v, 200, v.a, 'e')) v.hornT = rnd(4, 9); // did not survive it
   }
   if (mine && !v.dead) {
     const front = c ? -(c.nx * Math.cos(v.a) + c.ny * Math.sin(v.a)) : 0,
@@ -77,6 +97,35 @@ function impact(v, s, c) {
       if ((m.bike && s > 250) || (hasDoors(v.m) && !m.heavy && s > 590)) thrownOut(v, s);
     }
   }
+}
+/* bits of bumper, plastic and lamp glass */
+const BITCOL = ['#15171a', '#22252a', '#8d9298', '#b9361f'];
+function bits(v, s, c) {
+  const n = Math.min(9, 1 + s / 75) * Math.min(1, Q().part),
+    x = c ? c.x : v.x,
+    y = c ? c.y : v.y;
+  for (let i = 0; i < n; i++)
+    addDeb({
+      n: 'scrap',
+      bit: rnd() < 0.5 && typeof v.col === 'string' ? v.col : pick(BITCOL),
+      x: x + rnd(-5, 5),
+      y: y + rnd(-5, 5),
+      h: (v.gy || 0) + rnd(4, 11),
+      vx: v.vx * 0.5 + rnd(-1, 1) * (60 + s * 0.35),
+      vy: v.vy * 0.5 + rnd(-1, 1) * (60 + s * 0.35),
+      vh: rnd(40, 90 + s * 0.25),
+      z: rnd(0.16, 0.5),
+    });
+}
+function loseWheel(v, c) {
+  const a = Math.cos(v.a),
+    s = Math.sin(v.a),
+    dx = c.x - v.x,
+    dy = c.y - v.y,
+    n = (dx * a + dy * s > 0 ? 'f' : 'r') + (-dx * s + dy * a > 0 ? 'r' : 'l');
+  dropPart(v, 'wheel_' + n, 0, 0, 1.3);
+  v.flat = Math.max(1, v.flat || 0);
+  v.flatSide = n[1] === 'r' ? 1 : -1;
 }
 /* over the handlebars, or through the windscreen */
 function thrownOut(v, s) {
@@ -120,10 +169,10 @@ function dent(v, x, y, nx, ny, k) {
     old = L.find((d) => Math.hypot(d.x - q, d.z - z) < 0.45);
   v.dn = (v.dn || 0) + 1;
   if (old) {
-    old.d = Math.min(0.42, old.d + k * 0.14);
-    old.r = Math.min(1.15, old.r + k * 0.12);
+    old.d = Math.min(0.56, old.d + k * 0.18);
+    old.r = Math.min(1.3, old.r + k * 0.14);
   } else {
-    L.push({ x: q, y: rnd(0.45, 0.8) * (m.top > 24 ? 1.15 : 1), z, nx: nq, nz, r: 0.42 + k * 0.6, d: 0.03 + k * 0.3 });
+    L.push({ x: q, y: rnd(0.45, 0.8) * (m.top > 24 ? 1.15 : 1), z, nx: nq, nz, r: 0.42 + k * 0.72, d: 0.03 + k * 0.4 });
     if (L.length > 14) L.shift();
   }
   if (!hasDoors(v.m)) return;
@@ -338,6 +387,10 @@ function carFx(v, dt) {
     return;
   }
   const hp = v.hp / maxHp(v);
+  if (v.steam > 0) {
+    v.steam -= dt;
+    if (show && rnd() < 0.5) part(ex + rnd(-7, 7), ey + rnd(-7, 7), { z: top, vz: rnd(40, 75), vx: v.vx * 0.2, vy: v.vy * 0.2, c: pick(['#f3f6f7', '#dfe6e8']), r: 4, l: 1.2, gr: 15, a: 0.34 });
+  }
   if (show && hp < 0.6) {
     // white steam, then grey, then black
     const k = hp < 0.18 ? 0.75 : hp < 0.38 ? 0.45 : 0.16;
@@ -389,7 +442,7 @@ function carFx(v, dt) {
 /* skid marks and tyre smoke: c, s = heading, sp = speed */
 function tyreFx(v, c, s, sp, dt) {
   const m = VM[v.m],
-    lock = !v.dead && ((v.hb && Math.abs(v.f) > 90) || (v.thr < -0.9 && v.f > 190 && v === P.veh)),
+    lock = !v.dead && ((v.hb && Math.abs(v.f) > 90) || (v.thr < -0.9 && v.f > 190 && v === P.veh) || (v.lock > 0 && v.f > 60)),
     spin = (v.wspin || 0) > 0.3,
     slide = v.slip > 62;
   v.skid = lerp(v.skid || 0, slide ? clamp(v.slip / 220, 0.35, 1) : spin ? 0.7 : lock ? 0.5 : 0, 1 - Math.exp(-dt * 12));
@@ -400,11 +453,15 @@ function tyreFx(v, c, s, sp, dt) {
       // one mark every few units travelled, front wheels too when everything is sliding
       v.skd = (v.skd || 0) + Math.max(sp, spin ? 60 : 0) * dt;
       if (v.skd > 8) {
+        const back = Math.min(8, Math.floor(v.skd / 9)), // a fast car covers several marks in one step
+          ux = sp > 30 ? v.vx / sp : 0,
+          uy = sp > 30 ? v.vy / sp : 0;
         v.skd = 0;
         const dir = sp > 30 ? Math.atan2(v.vy, v.vx) : v.a;
         for (const e of slide && v.slip > 130 ? [-0.3, 0.3] : [-0.3])
           for (const k of m.bike ? [0] : [-1, 1])
-            SKID.push({ x: v.x + c * m.l * e - s * k * m.w * 0.4, y: v.y + s * m.l * e + c * k * m.w * 0.4, a: dir, t: 22 });
+            for (let b = 0; b <= back; b++)
+              SKID.push({ x: v.x + c * m.l * e - s * k * m.w * 0.4 - ux * b * 9, y: v.y + s * m.l * e + c * k * m.w * 0.4 - uy * b * 9, a: dir, t: 22 });
         if (SKID.length > 520) SKID.splice(0, SKID.length - 520);
       }
     }
@@ -447,6 +504,29 @@ function looseUpd(dt) {
   };
   for (let i = DEB.length - 1; i >= 0; i--) {
     const q = DEB[i];
+    if (q.tall) {
+      // a post goes over like a tree, sliding a little on its foot
+      q.t += dt;
+      if (!q.flat) {
+        q.om += 2.6 * Math.sin(Math.max(0.1, q.th)) * dt;
+        q.th += q.om * dt;
+        if (q.th > PI / 2 - 0.03) {
+          q.th = PI / 2 - 0.03;
+          if (q.om > 0.7) {
+            sfxAt('clank', q.x, q.y);
+            q.om *= -0.22;
+          } else q.flat = 1;
+        }
+      }
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vx *= Math.exp(-dt * 3);
+      q.vy *= Math.exp(-dt * 3);
+      q.ry = -q.dir;
+      q.rz = -q.th;
+      if (q.t > 40 || (q.t > 6 && !nearCam(q.x, q.y, 1500))) DEB.splice(i, 1);
+      continue;
+    }
     const hit1 = fall(q, 300, 0.34);
     if (hit1 > 0) {
       q.wx *= 0.5;
@@ -543,6 +623,17 @@ function obbHit(a, b) {
   }
   return { nx, ny, o: best, x: px / n, y: py / n };
 }
+/* how far two cars overlap along one direction */
+function deep(a, b, nx, ny) {
+  let r = -((b.x - a.x) * nx + (b.y - a.y) * ny);
+  for (const v of [a, b]) {
+    const B = vehBox(v.m),
+      c = Math.cos(v.a),
+      s = Math.sin(v.a);
+    r += (Math.abs(nx * c + ny * s) * B.l + Math.abs(-nx * s + ny * c) * B.w) / 2;
+  }
+  return r;
+}
 function vehPairs() {
   for (let i = 0; i < VEH.length; i++) {
     const a = VEH[i],
@@ -557,6 +648,16 @@ function vehPairs() {
       if (Math.abs((a.gy || 0) - (b.gy || 0)) > 30 || (A.rail && B.rail)) continue;
       const k = obbHit(a, b);
       if (!k) continue;
+      // at speed the cars are deep inside each other by now: step back to where they first touched
+      if (k.o > 4)
+        for (const u of [1, 0.8, 0.6, 0.4, 0.2]) {
+          const t = (G.dt || 0) * u,
+            q = obbHit(a, { m: b.m, a: b.a, x: b.x - (b.vx - a.vx) * t, y: b.y - (b.vy - a.vy) * t });
+          if (!q) continue;
+          const o = deep(a, b, q.nx, q.ny);
+          if (o > 0 && o < 60) Object.assign(k, q, { o });
+          break;
+        }
       const { nx, ny } = k,
         ma = massOf(a),
         mb = massOf(b),
@@ -598,6 +699,9 @@ function vehPairs() {
         b.vy += jy / mb;
         b.av = clamp((b.av || 0) + ((rbx * jy - rby * jx) / Ib) * 0.7, -6, 6);
       }
+      // hit from the side, or hitting sideways: it may go over
+      rollKick(a, (jx * Math.sin(a.a) - jy * Math.cos(a.a)) / ma);
+      rollKick(b, (-jx * Math.sin(b.a) + jy * Math.cos(b.a)) / mb);
       const s = -rv;
       if (s <= 120) {
         if (Math.abs(rt) > 90 && rnd() < 0.3) scrape(a, k.x, k.y);
@@ -639,6 +743,8 @@ function carsUpd(dt) {
       }
     }
     if (v.alarm > 0) v.alarm -= dt;
+    if (canRoll(v)) rollUpd(v, dt);
+    if (v.lock > 0) v.lock -= dt;
     carFx(v, dt);
     if (v.tumP && !(v.air > 0.05)) {
       // landed after being blown up
@@ -649,6 +755,7 @@ function carsUpd(dt) {
     }
   }
   boomUpd(dt);
+  brokenUpd(dt);
   looseUpd(dt);
   theftUpd(dt);
 }

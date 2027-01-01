@@ -105,6 +105,98 @@ const checks = () => {
   ok('the wreck comes back to earth', v.dead && Math.abs(v.gy - groundH(v.x, v.y, v.gy)) < 6, String(v.gy));
   ok('children are never hurt by it', kid.hp === hp && !kid.dead);
 
+  /* rolling over, breaking things */
+  const ram = (V) => {
+    clear();
+    P.x = r.x - 500;
+    const q = put('suv', 300),
+      w2 = mkVeh('sedan', q.x - Math.sin(r.a) * 90, q.y + Math.cos(r.a) * 90, r.a - PI / 2);
+    w2.vx = Math.sin(r.a) * V;
+    w2.vy = -Math.cos(r.a) * V;
+    w2.f = V;
+    let most = 0;
+    tick(170, () => void (most = Math.max(most, Math.abs(q.ra || 0))));
+    return [q, most];
+  };
+  ok('a nudge from the side does not tip a car', ram(250)[1] < 0.3);
+  const [tip, most] = ram(900);
+  ok('a violent hit from the side rolls it over', most > 1.2, most.toFixed(2));
+  ok('it comes to rest on a flat face', !tip.rw && Math.abs(tip.ra / (PI / 2) - Math.round(tip.ra / (PI / 2))) < 0.02, String(tip.ra));
+  clear();
+  v = put('sedan', 300);
+  sit(v);
+  v.ra = PI;
+  tick(420, () => !v.ra && !v.rw);
+  ok('the player always gets back on the wheels', !v.ra && !v.rw, String(v.ra));
+  clear();
+  const lamp = DECOR.find((d) => d.t === 'lamp' && [-90, -60, -30, 30].every((u) => !solidAt(d.x + u, d.y, 14)));
+  v = mkVeh('sedan', lamp.x - 90, lamp.y, 0);
+  v.vx = v.f = 420;
+  P.x = lamp.x - 300;
+  P.y = lamp.y;
+  tick(12);
+  ok('a lamp post falls over when hit', lamp.gone === 1 && DEB.some((q) => q.tall));
+  ok('and the car drives through it', v.x > lamp.x && v.dents);
+  lamp.gone = 0;
+  BROKEN.length = 0;
+
+  /* parts that move */
+  for (const k in REAL) {
+    const o = new RealCar({ m: k, col: VM[k].cols[0] }),
+      q = new THREE.Box3(),
+      wide = (n) => {
+        o.g.updateMatrixWorld(true);
+        q.setFromObject(o.n[n]);
+        return n.endsWith('l') ? -q.min.z : q.max.z;
+      };
+    for (const n of CAR_PARTS) {
+      if (!n.startsWith('door') || !o.n[n]) continue;
+      moveParts({ m: k, op: {} }, o);
+      const shut = wide(n);
+      moveParts({ m: k, op: { [n]: 0.7 } }, o);
+      if (wide(n) < shut + 1) ok(`${k}: ${n} opens outwards`, 0, `${shut.toFixed(1)} to ${wide(n).toFixed(1)}`);
+    }
+    const sw = o.n.steering_wheel;
+    if (!sw) continue;
+    const A = swAxis(o),
+      at = (x) => {
+        // a point on the left of the rim, carried along by the wheel
+        sw.updateMatrix();
+        return x.clone().applyMatrix4(sw.matrix);
+      };
+    moveParts({ m: k, st: 0 }, o);
+    sw.updateMatrix();
+    const left = A.c.clone().add(new THREE.Vector3(A.r, 0, 0)).applyMatrix4(sw.matrix.clone().invert());
+    for (let i = 0; i < 40; i++) moveParts({ m: k, st: 0.5 }, o);
+    const p = at(left);
+    if (!(p.y > A.c.y + A.r * 0.4)) ok(k + ': steering right turns the wheel clockwise', 0);
+    if (Math.abs(p.distanceTo(A.c) - A.r) > 0.01 || Math.abs(p.clone().sub(A.c).dot(A.ax)) > 0.01) ok(k + ': the wheel turns on its own column', 0);
+  }
+
+  /* level with the road */
+  clear();
+  v = put('sedan', 200);
+  const g0 = groundH;
+  window.groundH = (x, y, h) => g0(x, y, h) + ((x - v.x) * -Math.sin(r.a) + (y - v.y) * Math.cos(r.a)) * 0.2; // higher on the right
+  CAM.px = v.x;
+  CAM.pz = v.y;
+  const ob = newVeh3(v);
+  for (let i = 0; i < 60; i++) placeVeh(v, ob, 10, 1 / 30);
+  window.groundH = g0;
+  ok('a car leans with a road that slopes sideways', v.rl < -0.1, String(v.rl));
+
+  /* how people drive */
+  clear();
+  let wild = 0;
+  for (let i = 0; i < 2000; i++) wild += styleOf({ m: 'sedan', x: r.x, y: r.y }).wild;
+  ok('fewer than one driver in ten is a maniac', wild > 60 && wild < 200, String(wild));
+  clear();
+  P.x = r.x - 400;
+  v = put('hatch', 60, { d: { t: 'traffic' }, wild: false });
+  const still = put('bus', 400, { d: { t: 'wait' } });
+  tick(190);
+  ok('a normal driver stops behind a stopped bus', !v.dents && Math.hypot(v.vx, v.vy) < 30 && v.d, `${v.f} ${dist(v.x, v.y, still.x, still.y)}`);
+
   /* stealing */
   clear();
   v = put('hatch', 200, { parked: 1 });

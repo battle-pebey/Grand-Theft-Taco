@@ -319,8 +319,8 @@ function populate() {
         on = n.sig ? Math.min(170, e.len * 0.5) : 0, // never in the middle of a junction with lights
         x = n.x + Math.cos(a) * on,
         y = n.y + Math.sin(a) * on;
-      mkVeh(m, x - Math.sin(a) * e.hw * 0.46, y + Math.cos(a) * e.hw * 0.46, a, {
-        gy: n.z,
+      mkVeh(m, x - Math.sin(a) * laneOf({}, e), y + Math.cos(a) * laneOf({}, e), a, {
+        gy: n.dk ? n.z : groundH(x, y, fs(F.h, x, y) + 4), // under a freeway means under it
         d: { t: 'traffic', from: n.id, to: o },
         vx: Math.cos(a) * 120,
         vy: Math.sin(a) * 120,

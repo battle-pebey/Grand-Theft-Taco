@@ -524,7 +524,7 @@ function syncFx(dt, night) {
       cz = CAM.pz;
     for (const l of LAMPS) {
       const d = dist(l.x, l.y, cx, cz);
-      if (d > 1500) continue;
+      if (d > 1500 || l.gone) continue;
       if (l.gy === undefined) {
         l.gy = groundH(l.x, l.y);
         const i = roadInfo(l.x, l.y);

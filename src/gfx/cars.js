@@ -75,6 +75,16 @@ class RealCar {
       } else this.m.add(o);
       this.n[n] = o;
     }
+    // the stalks beside the supercar's wheel stay where they are when it turns
+    const st = this.n.steering_wheel && this.n.steering_wheel.children.filter((m) => m.src.name === 'Hardware');
+    if (st && st.length) {
+      const g = new THREE.Group();
+      g.position.copy(this.n.steering_wheel.position);
+      g.quaternion.copy(this.n.steering_wheel.quaternion);
+      for (const m of st) g.add(m);
+      this.m.add(g);
+      this.n.stalks = g;
+    }
     this.p = {};
     // the far copy
     this.far = new THREE.Group();
@@ -267,7 +277,8 @@ function placeVeh(v, o, d, dt) {
       l = gh(v.x + s * Wd, v.y - c * Wd),
       mx = m.k === 'tank' ? 0.9 : 0.7;
     v.pt = lerp(v.pt || 0, clamp(Math.atan2(f - b, L * 2), -mx, mx), 1 - Math.exp(-dt * 13));
-    v.rl = lerp(v.rl || 0, clamp(Math.atan2(r - l, Wd * 2), -0.5, 0.5), 1 - Math.exp(-dt * 13));
+    // positive roll puts the right side down
+    v.rl = lerp(v.rl || 0, clamp(Math.atan2(l - r, Wd * 2), -0.5, 0.5), 1 - Math.exp(-dt * 13));
     if (Math.abs(f - b) < 30) g.position.y = Math.max(g.position.y, (f + b) / 2);
   } else if (air) {
     if (v.tumP || v.tumR) {
@@ -294,7 +305,9 @@ function placeVeh(v, o, d, dt) {
     v.rl = lerp(v.rl || 0, m.heli ? clamp((-v.vx * s + v.vy * c) / 900, -0.35, 0.35) : (v.st || 0) * 0.75, 0.07);
   }
   g.rotation.order = 'YZX';
-  g.rotation.set(v.rl || 0, -v.a, v.pt || 0);
+  g.rotation.set((v.rl || 0) + (v.ra || 0), -v.a, (v.pt || 0) - (v.pa || 0));
+  if (v.ra) g.position.y += rollLift(m, v.ra); // rolled over: rests on its side or roof
+  if (v.pa) g.position.y += Math.sin(v.pa) * m.l * 0.36; // tail up, front wheels still on the road
   // springs: squat, dive, body roll and bouncing over kerbs
   if (!m.bike && !m.boat && !m.fly && !m.rail) {
     const H = HND[v.m],
@@ -337,6 +350,43 @@ function spinWheels(v, o, dt) {
     }
   }
 }
+/* Where a car's steering wheel really is: the middle of the rim, its radius and the column's direction, pointing away
+   from the driver. Measured from the rim itself, because the models do not agree on how their wheel is turned. */
+function swAxis(o) {
+  if (o.swA) return o.swA;
+  const sw = o.n.steering_wheel,
+    P = [],
+    v = new THREE.Vector3(),
+    M = new THREE.Matrix4().compose(sw.position, sw.quaternion, sw.scale);
+  sw.p0 = sw.position.clone();
+  sw.q0 = sw.quaternion.clone();
+  const all = sw.geometry ? [sw] : sw.children;
+  let X = 0;
+  for (const m of all) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      X = Math.max(X, Math.abs(v.x));
+      P.push(v.clone().applyMatrix4(M));
+    }
+  }
+  // the two sides of the rim lie in its plane: the line through them, seen from the side, gives the tilt
+  const S = P.filter((q) => Math.abs(q.x - sw.p0.x) > X * 0.72),
+    a = S.reduce((t, q) => t.add(q), new THREE.Vector3()).divideScalar(S.length || 1);
+  let yy = 0,
+    zz = 0,
+    yz = 0;
+  for (const q of S) {
+    yy += (q.y - a.y) ** 2;
+    zz += (q.z - a.z) ** 2;
+    yz += (q.y - a.y) * (q.z - a.z);
+  }
+  const t = 0.5 * Math.atan2(2 * yz, yy - zz), // direction of the rim in the y-z plane
+    ax = new THREE.Vector3(0, -Math.sin(t), Math.cos(t));
+  if (ax.z < 0) ax.negate();
+  a.x = sw.p0.x;
+  return (o.swA = { ax, c: a, r: X - 0.014, up: new THREE.Vector3(0, ax.z, -ax.y) });
+}
 /* doors, hood, trunk, steering wheel, missing parts */
 function moveParts(v, o) {
   const op = v.op || {},
@@ -355,18 +405,22 @@ function moveParts(v, o) {
     if (n === 'hood') x = -0.85 * k;
     else if (n === 'trunk') {
       if (how === 'down') x = -1.5 * k;
-      else if (how === 'side') y = -1.5 * k;
+      else if (how === 'side') y = 1.5 * k;
       else x = 1.15 * k;
     } else if (v.m === 'minivan' && n[5] === 'r') {
       q.position.z -= 0.85 * k;
       q.position.x += (n[6] === 'l' ? 1 : -1) * Math.min(0.12, k);
-    } else y = (n[6] === 'l' ? 1 : -1) * 1.1 * k;
+    } else y = (n[6] === 'l' ? -1 : 1) * 1.1 * k; // hinged at the front, so the back edge swings out
     q.quaternion.copy(q.q0).multiply(_q1.setFromEuler(_e1.set(x, y, 0, 'XYZ')));
   }
   const sw = o.n.steering_wheel;
   if (sw) {
     o.sa = lerp(o.sa || 0, (v.st || 0) * 1.9, 0.25);
-    sw.quaternion.copy(sw.q0).multiply(_q1.setFromAxisAngle(_v1.set(0, 0, 1), -o.sa));
+    const A = swAxis(o),
+      q = _q1.setFromAxisAngle(A.ax, o.sa);
+    // turn about the middle of the rim, along the column, whichever way the model was built
+    sw.quaternion.copy(q).multiply(sw.q0);
+    sw.position.copy(sw.p0).sub(A.c).applyQuaternion(q).add(A.c);
   }
 }
 
@@ -500,7 +554,7 @@ function driverUpd(v, o, d, dt) {
       if (s === 'R' && aiming) continue;
       const q = s === 'L' ? 1 : -1,
         a = (v.hotw > 0 ? -0.9 : 0.35) + 0.0,
-        turn = clamp(o.sa || 0, -0.8, 0.8);
+        turn = clamp(o.sa || 0, -1.15, 1.15); // past this the hands slide on the rim
       let x, y, z;
       if (v.hotw > 0) {
         // digging under the steering column
@@ -508,20 +562,37 @@ function driverUpd(v, o, d, dt) {
         y = (0.74 + Math.sin(G.t * 13 + q * 2) * 0.02) * U;
         z = 0.44 * U;
       } else if (sw) {
-        const an = (q > 0 ? a : PI - a) - turn;
-        _v3.set(Math.cos(an) * 0.185, Math.sin(an) * 0.185, -0.03);
+        // the hand closes round the rim: fingers point away from the driver, thumb along the rim
+        const A = swAxis(o),
+          an = (q > 0 ? a : PI - a) + turn,
+          cs = Math.cos(an),
+          sn = Math.sin(an),
+          dir = (x, y, z) => {
+            _v2.set(x, y, z).applyQuaternion(sw.parent.getWorldQuaternion(_q2)).applyQuaternion(ch.g.getWorldQuaternion(_q2).invert());
+            return [_v2.x, _v2.y, _v2.z];
+          };
         sw.parent.updateWorldMatrix(true, false);
-        _q2.copy(sw.q0);
-        _v3.applyQuaternion(_q2).add(sw.position);
+        _v3.copy(A.c).addScaledVector(A.up, sn * A.r);
+        _v3.x += cs * A.r;
+        // wrist behind the rim and a little outside it
+        _v3.addScaledVector(A.ax, -0.072).addScaledVector(A.up, sn * 0.022);
+        _v3.x += cs * 0.022;
+        const F = dir(A.ax.x - cs * 0.25, A.ax.y - sn * 0.25 * A.up.y, A.ax.z - sn * 0.25 * A.up.z),
+          Th = dir(-sn * q, cs * q * A.up.y, cs * q * A.up.z);
         sw.parent.localToWorld(_v3);
         ch.g.worldToLocal(_v3);
-        // the wrist sits just behind the rim
+        if (ch.palm) {
+          ch.reach(s, _v3.x / U, _v3.y / U, _v3.z / U, q * 0.45, -1, -0.1);
+          ch.palm(s, F, Th);
+          ch.grip(s, 0.88);
+          continue;
+        }
         x = _v3.x;
-        y = _v3.y - 0.02 * U;
-        z = _v3.z - 0.075 * U;
+        y = _v3.y;
+        z = _v3.z;
       } else {
         x = q * 0.17 * U;
-        y = (0.98 - turn * q * 0.08) * U;
+        y = (0.98 + turn * q * 0.08) * U;
         z = 0.42 * U;
       }
       reach(ch, s, x, y, z);
@@ -604,8 +675,9 @@ function carLights(v, o, d, night) {
     }
     if (on > 0 && night > 0.15 && !m.boat && !m.fly && d < 1200)
       poolAt(v.x + c * (L + 76), v.y + s * (L + 76), v.gy + 0.9, 230, 130, -v.a, 1, 0.9, 0.68, 0.4 * on * night);
-    if (blink)
-      for (const q of [-1, 1])
+    const ind = v.ind && v.d && !v.dead && !blink && G.t % 0.8 < 0.45 ? v.ind : 0;
+    if (blink || ind)
+      for (const q of ind ? [ind] : [-1, 1])
         for (const e of [-1, 1])
           pxAdd(FXP.a, v.x + c * L * 0.97 * e - s * m.w * 0.42 * q, h0 + hy, v.y + s * L * 0.97 * e + c * m.w * 0.42 * q, 16, 1, 0.45, 0.05, 0.9);
   }
@@ -724,7 +796,8 @@ function seatCam(v) {
   const S = o.G.seat,
     m = VM[v.m];
   if (m.fly && !m.heli) return;
-  const up = m.bike ? 0.7 : o.G.stand ? 0.78 : 0.68,
+  // sit as high as the roof allows, so the road shows over the dashboard
+  const up = m.bike ? 0.7 : o.G.stand ? 0.78 : REAL[v.m] && o.real ? clamp(REAL[v.m].h - 0.2 - S[1], 0.74, 0.86) : 0.78,
     fwd = m.bike ? 0.2 : 0.06;
   o.g.updateMatrixWorld(true);
   _v1.set((S[0] + fwd) * U, (S[1] + up) * U, S[2] * U);
@@ -778,8 +851,29 @@ function syncLoose() {
         }
         for (const c of in2.children) c.position.copy(N2.mid).negate();
         o.add(in2);
+      } else if (q.pk || q.pl) {
+        // a lamp post, bin or hydrant knocked off its foot
+        const in2 = new THREE.Group();
+        in2.rotation.y = q.tall ? q.turn : 0;
+        in2.scale.setScalar(q.sc || 1);
+        if (q.pk)
+          for (const s of PROPK[q.pk].parts || []) {
+            const c = new THREE.Mesh(s.g, s.m);
+            c.matrixAutoUpdate = false;
+            c.matrix.copy(s.pre);
+            c.castShadow = true;
+            in2.add(c);
+          }
+        else
+          for (const s of PLANT[q.pl]) {
+            if (s.far === 1) continue;
+            const c = new THREE.Mesh(s.g, s.im.material);
+            c.castShadow = true;
+            in2.add(c);
+          }
+        o.add(in2);
       } else {
-        const c = new THREE.Mesh(scrapGeo(q.n === 'wheel' ? 'wheel' : q.s % 4), q.n === 'wheel' ? vmats().trim : charMat());
+        const c = new THREE.Mesh(scrapGeo(q.n === 'wheel' ? 'wheel' : q.s % 4), q.n === 'wheel' ? vmats().trim : q.bit ? bitMat(q.bit) : charMat());
         c.scale.setScalar(q.n === 'wheel' ? 1 : q.z);
         c.castShadow = true;
         o.add(c);
@@ -847,6 +941,8 @@ function syncLoose() {
   SHARD.instanceMatrix.needsUpdate = true;
 }
 const _scr = {};
+const _bit = {};
+const bitMat = (c) => (_bit[c] = _bit[c] || new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }));
 function scrapGeo(k) {
   if (_scr[k]) return _scr[k];
   const b = new GB();

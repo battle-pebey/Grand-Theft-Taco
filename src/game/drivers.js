@@ -186,7 +186,7 @@ function pedAhead(v, want, sp) {
     const f = (l.x - v.x) * c + (l.y - v.y) * s,
       w = Math.abs(-(l.x - v.x) * s + (l.y - v.y) * c);
     if (f < half + 6 || f > look + half || w > l.hw * 0.75 || Math.abs(c * l.ux + s * l.uy) < 0.7) continue;
-    want = Math.min(want, Math.max(0, (f - half - 24) * 2));
+    want = Math.min(want, Math.sqrt(180 * Math.max(0, f - half - 24)));
   }
   return want;
 }

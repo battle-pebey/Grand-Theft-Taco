@@ -205,13 +205,18 @@ function deckTop(x, y, from) {
   const l = dkNear(x, y);
   if (!l) return undefined;
   const lv = from === undefined ? myLevel() : from;
-  let b;
+  let b, cap;
   if (lv === undefined && !rawWater(x, y)) return undefined; // nobody to ask: street level, or the bridge over water
   for (const e of l) {
     const z = deckH(e, x, y);
-    if ((b === undefined || z > b) && (lv === undefined || z <= lv + STEP) && deckDist(e, x, y) < e.hw) b = z;
+    if (!(lv === undefined || z <= lv + STEP) || deckDist(e, x, y) >= e.hw) continue;
+    // the rounded end of a neighbouring piece only fills the gap in a bend: on a slope it is higher than the road here
+    const u = (x - N[e.a].x) * e.ux + (y - N[e.a].y) * e.uy,
+      top = z + (e.ch && e.ch.main ? 0.55 : 0.3); // as thick as the asphalt drawn on it
+    if (u < 0 || u > e.len) cap = cap === undefined ? top : Math.max(cap, top);
+    else b = b === undefined ? top : Math.max(b, top);
   }
-  return b;
+  return b === undefined ? cap : b;
 }
 /* is another deck joined on at this spot and height? then there is no edge to fall off */
 const deckJoins = (e, x, y, z) =>

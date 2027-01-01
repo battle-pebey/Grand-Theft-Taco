@@ -33,6 +33,8 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Real car models: which file, size, seat, where doors are cut; what drives where | `src/game/carlist.js`, loaded by `src/gfx/carmodels.js`, drawn by `src/gfx/cars.js` |
 | How each vehicle drives | `src/game/handling.js` (the `HND` table) |
 | Crashes, dents, fire, flying parts, skid marks | `src/game/crash.js` |
+| Rollovers, lamp posts and hydrants that break | `src/game/rollover.js` |
+| How traffic drives (following, turning, lights, yielding, maniacs) | `src/game/traffic.js`; what drivers think of the player is in `src/game/drivers.js` |
 | Getting in, break-ins, alarms, thrown-out drivers, owners, trunks | `src/game/theft.js` |
 | Garages and upgrades | `src/game/garage.js`, `src/garage.css` |
 | Engines, tyres, horns, alarms | `src/carsound.js` |
