@@ -1,8 +1,13 @@
-// Chancla Heat: El Sueño Mexicano - Windows desktop wrapper (Electron)
+// Grand Theft Taco - Windows desktop wrapper (Electron)
 const { app, BrowserWindow, ipcMain, session } = require('electron');
+const fs = require('fs');
 const path = require('path');
 
 let win = null;
+
+// The game used to be called Chancla Heat. Its saves live in that folder, so keep using it when it is there.
+const oldData = path.join(app.getPath('appData'), 'Chancla Heat');
+if (fs.existsSync(oldData)) app.setPath('userData', oldData);
 
 // Laptops with two graphics chips: ask for the fast one.
 app.commandLine.appendSwitch('force_high_performance_gpu');
@@ -15,8 +20,8 @@ function createWindow() {
     height: 720,
     minWidth: 960,
     minHeight: 540,
-    title: 'Chancla Heat: El Sueño Mexicano',
-    backgroundColor: '#0D0A14',
+    title: 'Grand Theft Taco',
+    backgroundColor: '#000000',
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -65,6 +70,11 @@ if (!app.requestSingleInstanceLock()) {
   });
 }
 
+// A page may only capture the mouse right after a click or key press, which is why the camera used to stay loose after
+// closing a menu. Running the request from here counts as a user action, so it works every time.
+ipcMain.on('lock-mouse', () => {
+  if (win && win.isFocused()) win.webContents.executeJavaScript('lockMouse()', true).catch(() => {});
+});
 ipcMain.on('quit-app', () => app.quit());
 ipcMain.on('toggle-fullscreen', () => {
   if (win) win.setFullScreen(!win.isFullScreen());
