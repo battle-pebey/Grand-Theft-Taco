@@ -52,10 +52,6 @@ const SAMPLES = {
   headshot: ['fight', 'bone'],
   fall: ['fight', 'body_fall'],
   hurt: ['people', 'man1_hurt_1 man1_hurt_2 man1_hurt_3'],
-  hurtM: ['people', 'man1_hurt_1 man1_hurt_2 man1_hurt_3 man2_hurt_1 man2_hurt_2 man2_hurt_3'],
-  hurtF: ['people', 'woman1_hurt_1 woman1_hurt_2 woman2_hurt_1 woman2_hurt_2'],
-  dieM: ['people', 'man1_death man2_death'],
-  dieF: ['people', 'woman1_death woman2_death'],
 };
 for (const k in SAMPLES) {
   const [dir, names, rate = 1] = SAMPLES[k];
@@ -231,14 +227,6 @@ for (const k of ['boom', 'slap', 'whoosh', 'hurt']) {
 }
 SFX.kick = () => sample('kick', 0.9) || SFX.punchHard();
 SFX.fall = () => sample('fall', 0.7) || SFX.thud();
-/* somebody cries out; quieter with distance, and not at every pellet */
-function cry(p) {
-  const d = dist(p.x, p.y, CAM.x, CAM.y);
-  if (d > 900 || p.kid || p.cryT > G.t) return;
-  p.cryT = G.t + 0.7;
-  const f = /^Female/.test(RB.map[p.look] || '') ? 'F' : 'M';
-  sample((p.dead || p.hp <= 0 ? 'die' : 'hurt') + f, 0.75 / (1 + d / 220), p.pv || (p.pv = rnd(0.92, 1.08)));
-}
 /* the same as sfxAt, but a gun down the street is quieter and duller than one beside you */
 function gunAt(w, x, y) {
   if (!AU.ok || !SFX[w]) return;

@@ -184,7 +184,7 @@ const driverLook = (v) =>
         : 'cop3'
     : v.foe
       ? 'thug2'
-      : 'civ' + (Math.abs(Math.round(v.sd || (v.sd = rint(1, 900)))) % 14));
+      : driverOf(v).me.look);
 const openVeh = (v) => !!(VM[v.m].bike || VM[v.m].open);
 /* the driver's spot in the world, or null if there is nobody to hit */
 function driverAt(v) {
@@ -245,7 +245,7 @@ function hurtDriver(v, dmg, ang, own = 'p', zone = 'torso', melee) {
   }
   const look = driverLook(v);
   if (v.dhp === undefined) v.dhp = v.cop ? { cop1: 55, cop2: 90, cop3: 120 }[look] : v.foe ? 60 : 40;
-  v.dhp -= dmg * (melee ? 1 : ZONE_K[zone]);
+  v.dhp -= dmg * (melee ? 1 : ZONE[zone] || 1);
   const dead = v.dhp <= 0;
   if (!melee) {
     gore({ x: q.x, y: q.y, gy: q.gy, look }, zone, ang, dmg, q.x, q.y, q.h + (zone === 'head' ? 11 : 6));
@@ -290,7 +290,7 @@ function ejectDriver(v, o = {}) {
     ? mkFoe(look, x, y, { a })
     : v.foe
       ? mkFoe('thug2', x, y, { a })
-      : mkPed(look, x, y, { a, st: 'flee', ft: 7, fa: a });
+      : mkPed(look, x, y, { a, me: driverOf(v).me, sp: driverOf(v).me.sp, st: 'flee', ft: 7, fa: a, onRoad: 1 });
   p.gy = floorH(x, y);
   p.jz = Math.max(0, (v.gy || 0) + 6 - p.gy);
   p.kx = Math.cos(a) * (o.speed || 0) + v.vx * 0.5;
@@ -308,6 +308,7 @@ function ejectDriver(v, o = {}) {
   v.d = null;
   v.drvDead = 0;
   v.drvLook = null;
+  v.drv = v.drvMe = v.rider = null;
   v.crew = 0;
   return p;
 }
@@ -397,7 +398,7 @@ function combatUpd(dt) {
     step(p, (q) => {
       const t = q.to,
         m = MOVES[q.k];
-      if (t === P ? P.veh || P.dead : t.dead || t.kid) return;
+      if (t === P ? P.veh || P.dead || P.jz > 16 : t.dead || t.kid) return;
       if (dist(p.x, p.y, t.x, t.y) > WPN[q.w].rng + (m.reach || 0) + BODY_R + 2 || !level(p, t)) return;
       const k = m.k * (p.boss ? 1.8 : 1);
       if (t !== P) strike(t, 11 * k, 'n', q, false);
@@ -429,8 +430,6 @@ function combatUpd(dt) {
       }
     }
     if (p.kid) continue;
-    if (p.hp < (p.hpl === undefined ? p.hp : p.hpl) - 1.5) cry(p);
-    p.hpl = p.hp;
     if (p.dead && p.dt > 0.45 && !p.fell) {
       p.fell = 1;
       sfxAt('fall', p.x, p.y);

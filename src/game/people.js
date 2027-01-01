@@ -64,26 +64,23 @@ function freeSpot(x, y, r = 90, water) {
 function panic(x, y, r) {
   for (const p of PED)
     if (p.kind === 'ped' && !p.keep && dist(x, y, p.x, p.y) < r && p.st !== 'flee') {
-      p.st = 'flee';
-      p.ft = rnd(4, 8);
-      p.fa = Math.atan2(p.y - y, p.x - x) + rnd(-0.5, 0.5);
+      if (p.kid || p.still) continue;
+      if (rnd() < 0.3) sayK(p, 'scream', 2);
+      runFrom(p, x, y, rnd(4, 8));
     }
 }
-/* how much a hit counts by where it lands (see bodyHit in combat.js) */
-const ZONE_K = { head: 4, torso: 1, arm: 0.55, leg: 0.6 };
+/* zone: 'head', 'arm' or 'leg'; anything else counts as the torso. What a wound does to people is in pedestrians.js. */
 function hurt(p, dmg, own, ang = 0, knock = 0, zone) {
   if (p.dead || p.inv || p.kid) return;
-  p.hp -= dmg * (zone === 'head' && p.boss ? 1.6 : ZONE_K[zone] || 1);
-  if (zone === 'leg' && !p.boss && !p.limp) {
-    p.limp = 1;
-    p.sp *= 0.55;
-  }
-  if (zone === 'arm') p.armT = 5;
+  p.hp -= dmg * (zone === 'head' && p.boss ? 1.6 : ZONE[zone] || 1);
+  // bleeding goes on every frame: only the end of it is an event
+  if (own !== 'bleed' || p.hp <= 0) woundOf(p, dmg, own, zone, knock);
   if (own === 'p') {
     if (p.guard) alertGuards();
     if (p.kind === 'ped') {
-      crime(4);
-      panic(p.x, p.y, 360);
+      if (!p.began) crime(4); // hitting back when they swung first is self-defence
+      if (WPN[P.wp].mel && !P.veh) onlookers(p);
+      else panic(p.x, p.y, 360);
     } else if (p.cop) crime(6);
   }
   if (knock) {
@@ -108,6 +105,7 @@ function hurt(p, dmg, own, ang = 0, knock = 0, zone) {
     }
     if (M.a) M.onKill(p);
   }
+  if (own !== 'bleed') hitBack(p, own, zone);
 }
 const ammoDrops = () => WORD.filter((w) => WPN[w].dmg && !WPN[w].mel && SAVE.own[w]);
 function drop(p) {

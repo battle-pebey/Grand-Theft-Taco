@@ -141,6 +141,8 @@ function putChar(c) {
   if (c.g.parent) c.g.parent.remove(c.g);
   c.weapon(null);
   if (c.clean) c.clean();
+  c.g.scale.setScalar(1);
+  if (c.ph) c.ph.visible = false;
   (POOL3[c.L] = POOL3[c.L] || []).push(c);
 }
 function sweep(map, live, free) {
@@ -261,21 +263,12 @@ function syncVeh(dt, night) {
     }
     if (v.siren && !v.dead) lightbarFx(v, g.position.y, night);
     // driver
-    const want = !v.dead && (v === P.veh || (v.d && d < (Q().drv || 0)) || (m.bike && v.d)) && o.G.seat && !m.rail;
+    const want = !v.dead && (v === P.veh || ((v.d || v.drvDead) && d < (Q().drv || 0)) || (m.bike && v.d)) && o.G.seat && !m.rail;
     if (want) {
       const L =
         v === P.veh
           ? P.who
-          : v.rider ||
-            (v.cop
-              ? v.m === 'police'
-                ? 'cop1'
-                : v.m === 'federal'
-                  ? 'cop2'
-                  : 'cop3'
-              : v.foe
-                ? 'thug2'
-                : 'civ' + (Math.abs(Math.round(v.sd || (v.sd = rint(1, 900)))) % 14));
+          : driverLook(v);
       if (o.dr && o.dr.L !== L) {
         o.b.remove(o.dr.g);
         (POOL3[o.dr.L] = POOL3[o.dr.L] || []).push(o.dr);
@@ -339,7 +332,7 @@ function syncPed(dt) {
     if (!o || o.L !== p.look) {
       if (o) putChar(o);
       o = getChar(LOOKS[p.look] ? p.look : 'civ0');
-      o.g.scale.setScalar(p.boss ? 1.22 : 1);
+      npcSize(o, p); // npcpose.js
       OB.ped.set(p, o);
     }
     const g = o.g;
@@ -351,7 +344,7 @@ function syncPed(dt) {
     const aimP =
       (p.pose === 'a' || p.fired > 0 || (p.kind === 'foe' && !p.guard && !p.wait && !p.leave && !WPN[p.wp].mel)) &&
       !p.dead;
-    const sp = p.moving ? (p.st === 'flee' ? 165 : p.sp || 60) : 0;
+    const sp = p.moving ? (p.spd === undefined ? p.sp || 60 : p.spd) : 0;
     let st =
       p.dead || p.down > 0
         ? 'down'
@@ -371,7 +364,7 @@ function syncPed(dt) {
     if (near) o.weapon(w === 'fists' ? null : w);
     const talk = p.cast
       ? G.speaker === p.cast
-      : p.st === 'talk' || (p.kind === 'ally' && DLG.cur && DLG.cur.w === p.look);
+      : p.talkT > 0 || p.st === 'talk' || (p.kind === 'ally' && DLG.cur && DLG.cur.w === p.look);
     if (near || (G.fr + o.g.id) % 3 === 0)
       o.pose(
         {
@@ -386,6 +379,7 @@ function syncPed(dt) {
           guard: p.guardUp,
           talk,
           gest: p.cast && talk,
+          npc: p, // gestures, limping and so on: npcpose.js
         },
         near ? dt : dt * 3,
       );

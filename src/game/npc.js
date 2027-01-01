@@ -36,6 +36,7 @@ function pedUpd(p, dt) {
   if (p.rec > 0) p.rec -= dt * 7;
   if (p.armT > 0) p.armT -= dt;
   p.guardUp = false;
+  if (p.kind !== 'ped' && p.hitT > 0) p.hitT -= dt;
   if (p.kx || p.ky) {
     p.x += p.kx * dt;
     p.y += p.ky * dt;
@@ -50,6 +51,14 @@ function pedUpd(p, dt) {
   }
   if (p.down > 0) {
     p.down -= dt;
+    if (p.groan !== undefined && (p.groan -= dt) < 0) {
+      p.groan = rnd(2.5, 4.5);
+      sayK(p, 'down', 2);
+    }
+    if (p.down <= 0) {
+      p.fall = null;
+      p.groan = undefined;
+    }
     return;
   }
   if (p.stag > 0) {
@@ -80,40 +89,14 @@ function pedUpd(p, dt) {
       } else p.moving = 0;
       return;
     }
-    if (p.st === 'flee') {
-      p.ft -= dt;
-      sp = 130;
-      mx = Math.cos(p.fa);
-      my = Math.sin(p.fa);
-      p.pose = 'u';
-      if (p.ft < 0) {
-        p.st = 'walk';
-        p.e = null;
-      }
-      if (solidAt(p.x + mx * 26, p.y + my * 26, 8) || isWater(p.x + mx * 30, p.y + my * 30)) p.fa += 1.2;
-    } else if (p.st === 'talk') {
-      p.a = Math.atan2(P.y - p.y, P.x - p.x);
-      p.tt -= dt;
-      if (p.tt < 0) p.st = 'walk';
+    const go = lifeUpd(p, dt, dP); // pedestrians.js
+    if (!go) {
       p.moving = 0;
+      p.spd = 0;
+      if (p.la !== undefined) p.a += angDiff(p.a, p.la) * (1 - Math.exp(-dt * 8));
       return;
-    } else {
-      if (p.pause > 0) {
-        p.pause -= dt;
-        p.moving = 0;
-        return;
-      }
-      if (!p.tx || dist(p.x, p.y, p.tx, p.ty) < 12) pedTarget(p);
-      const a = Math.atan2(p.ty - p.y, p.tx - p.x);
-      mx = Math.cos(a);
-      my = Math.sin(a);
-      if (rnd() < dt * 0.04) p.pause = rnd(1, 4);
-      p.tm = (p.tm || 0) + dt;
-      if (p.tm > 25) {
-        p.tx = 0;
-        p.tm = 0;
-      }
     }
+    [mx, my, sp] = go;
   } else if (p.kind === 'ally') {
     if (P.veh && dP < 150 && !VM[P.veh.m].bike) {
       p.hid = true;
@@ -276,8 +259,14 @@ function pedUpd(p, dt) {
     }
   }
   p.moving = mx || my ? 1 : 0;
+  if (p.limp > 0) {
+    p.limp -= dt;
+    sp *= 0.5;
+  }
+  p.spd = p.moving ? sp : 0;
   if (p.moving) {
-    if (p.kind !== 'foe' || (p.guard && !p.alert)) p.a = Math.atan2(my, mx);
+    if (p.stare) p.a += angDiff(p.a, p.la) * (1 - Math.exp(-dt * 12));
+    else if (p.kind !== 'foe' || (p.guard && !p.alert)) p.a = Math.atan2(my, mx);
     const nx = p.x + mx * sp * dt,
       ny = p.y + my * sp * dt;
     if (p.kind === 'ped' || !isWater(nx, ny, p.gy) || isWater(p.x, p.y, p.gy)) {
@@ -287,34 +276,6 @@ function pedUpd(p, dt) {
     p.wk += (dt * sp) / 17;
     collide(p, 7);
   }
-}
-function pedTarget(p) {
-  let n;
-  if (!p.e) {
-    const i = roadInfo(p.x, p.y);
-    if (!i) {
-      p.tx = p.x + rnd(-80, 80);
-      p.ty = p.y + rnd(-80, 80);
-      return;
-    }
-    p.e = i.e;
-    n = N[rnd() < 0.5 ? p.e.a : p.e.b];
-    p.n = n.id;
-  } else {
-    const c = N[p.n],
-      o = c.e.map((q) => E[q]).filter((e) => e !== p.e && e.side);
-    p.e = o.length ? pick(o) : p.e;
-    p.n = p.e.a === p.n ? p.e.b : p.e.a;
-    n = N[p.n];
-  }
-  const o = N[p.e.a === p.n ? p.e.b : p.e.a],
-    L = p.e.len || 1,
-    ux = (n.x - o.x) / L,
-    uy = (n.y - o.y) / L;
-  if (!p.sd) p.sd = rnd() < 0.5 ? 1 : -1;
-  const off = (p.e.hw + (p.e.side ? 15 : 22)) * p.sd;
-  p.tx = n.x - ux * (p.e.hw + 16) - uy * off;
-  p.ty = n.y - uy * (p.e.hw + 16) + ux * off;
 }
 function alertGuards() {
   let any = false;
@@ -340,7 +301,7 @@ function populate() {
   let nc = 0,
     np = 0;
   for (const v of VEH) if (v.d && v.d.t === 'traffic') nc++;
-  for (const p of PED) if (p.kind === 'ped' && !p.keep) np++;
+  for (const p of PED) if (p.kind === 'ped' && !p.keep && !p.kid) np++;
   if (nc < q.car * Math.max(0.35, dens)) {
     const n = (() => {
       for (let i = 0; i < 12; i++) {
@@ -376,18 +337,7 @@ function populate() {
         y = cy + Math.sin(a) * d,
         ri = roadInfo(x, y);
       if (!ri || !ri.e.side || ri.d < 4 || ri.d > 26 || rawWater(x, y) || solidAt(x, y, 12)) continue;
-      const s = rnd();
-      mkPed(
-        s < 0.08
-          ? 'abuela'
-          : s < (rg === 'pd' ? 0.45 : 0.12)
-            ? 'tourist'
-            : s < (rg === 'pd' ? 0.5 : 0.16)
-              ? 'mariachi'
-              : 'civ' + rint(0, 13),
-        x,
-        y,
-      );
+      spawnPerson(x, y, rg);
       break;
     }
   }

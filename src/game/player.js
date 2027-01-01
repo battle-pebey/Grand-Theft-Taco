@@ -103,14 +103,14 @@ function playerUpd(dt) {
       for (const p of PED)
         if (
           p.kind === 'ped' &&
+          !p.still &&
+          !p.kid &&
           p.st === 'walk' &&
           solidPed(p) &&
           !p.keepSafe &&
           dist(p.x, p.y, v.x + v.vx * 0.4, v.y + v.vy * 0.4) < 54
         ) {
-          p.st = 'flee';
-          p.ft = 1.2;
-          p.fa = Math.atan2(p.y - v.y, p.x - v.x);
+          runFrom(p, v.x, v.y, 1.2, false);
         }
   } else {
     if (P.kx || P.ky) {

@@ -545,6 +545,7 @@ function bootSteps() {
         P.x = CAM.x = 7600;
         P.y = CAM.y = 10700;
         for (let i = 0; i < 40; i++) populate();
+        startNpcModels(); // the other people arrive in the background
       },
     ],
   ];
