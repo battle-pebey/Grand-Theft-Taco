@@ -83,20 +83,29 @@ function boot3D() {
   W3.hl = new THREE.SpotLight(0xfff0d0, 0, 900, 0.5, 0.65, 1.4);
   SC.add(W3.hl);
   SC.add(W3.hl.target);
-  ATL = makeAtlas();
-  buildHeights();
-  buildEnv();
-  buildSky();
-  buildWater();
-  buildTerrain();
-  buildStreets();
-  buildBuildings();
-  plantGeo();
-  buildPapel();
-  fxInit();
-  resize();
-  RB.load();
 }
+/* [what the loading screen says, rough cost, step] */
+const BOOT3D = [
+  ['Starting the renderer', 1, boot3D],
+  ['Mixing concrete', 4, () => (ATL = makeAtlas())],
+  ['Shaping the land', 3, buildHeights],
+  ['Painting the sky', 2, buildEnv],
+  ['Painting the sky', 1, buildSky],
+  ['Filling the ocean', 1, buildWater],
+  ['Shaping the land', 4, buildTerrain],
+  ['Paving the streets', 3, buildStreets],
+  ['Building the city', 5, buildBuildings],
+  ['Planting palm trees', 2, plantGeo],
+  ['Building the city', 1, buildPapel],
+  [
+    'Building the city',
+    1,
+    () => {
+      fxInit();
+      resize();
+    },
+  ],
+];
 /* ---------- particles, glows, rain ---------- */
 const FXP = {};
 function mkPts(cap, add) {

@@ -233,6 +233,7 @@ function overlay() {
   const xh = $('#xh');
   const show = G.state === 'play' && !G.paused && !DLG.cut && !P.dead && !MINI.on && !(P.veh && CAM.view === 3);
   xh.style.display = show ? '' : 'none';
+  document.body.classList.toggle('playing', canLock());
   xh.className = P.lock ? 'on' : '';
   const bl = $('#bloom');
   if (Q().bloom && !G.paused) {

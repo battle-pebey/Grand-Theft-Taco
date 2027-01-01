@@ -151,7 +151,7 @@ function groundH(x, y) {
   let h = fs(F.h, x, y);
   const w = fs(F.water, x, y);
   if (w > -1.2) {
-    const e = roadAt(x, y, 0) || roadAt(x, y, 24);
+    const e = deckAt(x, y);
     if (e) h = Math.max(h, e.t === 'pier' ? 7 : fs(F.lift, x, y));
   }
   const l = F.bi.get(Math.floor(y / 200) * 1000 + Math.floor(x / 200));

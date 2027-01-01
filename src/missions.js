@@ -45,6 +45,22 @@ function waterSpot(x, y) {
     }
   return [PLACES.bay.x, PLACES.bay.y];
 }
+/* you start with your fists: a step that puts you up against guns hands you one */
+const gunFoe = (k) => !WPN[(FOE[k] || FOE.thug).w].mel;
+const needsGun = (s) =>
+  ['train', 'air', 'chase'].includes(s.k) ||
+  (s.k === 'boss' && (s.w ? !WPN[s.w].mel : gunFoe(s.en))) ||
+  (['kill', 'hold'].includes(s.k) && (gunFoe(s.en) || !!s.n2 || (!!s.mix && gunFoe(s.mix)) || !!s.heavy)) ||
+  s.k === 'sneak' ||
+  (!!s.foes && gunFoe(s.en));
+function armPlayer() {
+  const had = ['pistol', 'smg', 'shotgun'].some((w) => SAVE.own[w] && SAVE.ammo[w] > 0);
+  SAVE.own.pistol = 1;
+  SAVE.ammo.pistol = Math.max(SAVE.ammo.pistol, 60);
+  if (had) return;
+  P.wp = 'pistol';
+  toast('You picked up a pistol. This one could get loud.');
+}
 const M = {
   a: null,
   i: 0,
@@ -90,8 +106,6 @@ const M = {
       });
     }
     P.hp = Math.max(P.hp, 70);
-    if (SAVE.ammo.pistol < 60) SAVE.ammo.pistol = 60;
-    SAVE.ammo.chancla = Math.max(SAVE.ammo.chancla, 8);
     if (m.night) SAVE.time = 0.93;
     else if (SAVE.time > 0.8 || SAVE.time < 0.25) SAVE.time = 0.36;
     this.crew();
@@ -127,6 +141,7 @@ const M = {
     if (['kill', 'boss', 'hold', 'mini', 'cut'].includes(s.k) && HEAT.lv) HEAT.clear(true);
     G.trip = s.trip ? 4 : 0;
     s.foes && s.k !== 'get' && s.k !== 'boom' && this.foes(P.x, P.y, s.foes, s.en || 'thug', 420, 1);
+    if (needsGun(s)) armPlayer();
     if (s.give) {
       SAVE.own[s.give] = 1;
       SAVE.ammo[s.give] = Math.max(SAVE.ammo[s.give], 8);
@@ -136,7 +151,7 @@ const M = {
     if (s.veh) this.give(s.veh, s);
     if (s.time) 0;
     ST[s.k].start(s);
-    if (s.time) this.timer = Math.min(s.time * 1.2, this.par(s)) * D().timer;
+    if (s.time) this.timer = Math.min(s.time * 1.2, this.par(s)) * BAL.timer;
     if (s.say) DLG.say(s.say);
     this.routeT = 0;
     hudDirty = true;
@@ -730,7 +745,7 @@ const ST = {
       const n = PED.filter((p) => p.mis && !p.dead).length;
       if (s.wv < 0 && s.left > 4) {
         s.wv = 7.5;
-        for (let i = 0; i < (SET.difficulty === 'hard' ? 4 : 3) && n + i < (SET.difficulty === 'hard' ? 9 : 6); i++) {
+        for (let i = 0; i < 3 && n + i < 6; i++) {
           const a = rnd(TAU);
           const [x, y] = freeSpot(s.tx + Math.cos(a) * 480, s.ty + Math.sin(a) * 400, 60);
           mkFoe(s.mix && rnd() < 0.5 ? s.mix : s.heavy && rnd() < 0.15 ? 'heavy' : s.en, x, y, { keep: 1, mis: 1 });

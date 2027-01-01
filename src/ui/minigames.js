@@ -19,7 +19,7 @@ const MINI = {
   },
   close() {
     this.on = false;
-    setTimeout(lockMouse, 60);
+    grabMouse();
     $('#mini').classList.add('hide');
   },
   finish(ok) {
@@ -85,7 +85,7 @@ const MG = {
         s.n++;
         SFX.tick();
       }
-      const e = SET.difficulty === 'easy' ? 0.7 : SET.difficulty === 'hard' ? 1.25 : 1;
+      const e = 1;
       s.v -= dt * 0.19 * e * (1 + s.v * 0.7);
       s.h += (dt / 15) * e;
       s.v = Math.max(0, s.v);
@@ -140,7 +140,7 @@ const MG = {
       t: 0.7,
       li: -1,
       mis: 0,
-      n: SET.difficulty === 'easy' ? 3 : SET.difficulty === 'hard' ? 5 : 4,
+      n: 4,
     }),
     upd(s, dt, g) {
       const C = ['#ff2a85', '#00c2cb', '#ffb800', '#7bd34a'],
@@ -238,7 +238,7 @@ const MG = {
       s.j -= dt;
       if (d) {
         s.p += dt * 0.105;
-        s.h += dt * (SET.difficulty === 'easy' ? 0.26 : 0.36);
+        s.h += dt * 0.36;
         if (rnd() < 0.3) noise(0, 0.08, { f: 900 + s.h * 2000, v: 0.12 });
       } else s.h = Math.max(0, s.h - dt * 0.42);
       if (s.h >= 1) {
@@ -313,7 +313,7 @@ const MG = {
         A = ['←', '↓', '↑', '→'];
       const K = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, KeyA: 0, KeyS: 1, KeyW: 2, KeyD: 3 };
       let h;
-      const W2 = SET.difficulty === 'easy' ? 0.24 : 0.17;
+      const W2 = 0.17;
       while ((h = taken())) {
         let l = h.code !== undefined ? K[h.code] : h.x !== undefined ? Math.floor((h.x - 140) / 100) : undefined;
         if (l === undefined || l < 0 || l > 3) continue;
@@ -379,7 +379,7 @@ const MG = {
       HITS.length = 0;
       const L = KEY.KeyA || KEY.ArrowLeft || (miniHold && miniHold.x < 340),
         R = KEY.KeyD || KEY.ArrowRight || (miniHold && miniHold.x >= 340);
-      const e = SET.difficulty === 'easy' ? 0.65 : SET.difficulty === 'hard' ? 1.25 : 1;
+      const e = 1;
       s.v +=
         (s.a * 2.6 + Math.sin(t * 1.7) * 0.8 * e + Math.sin(t * 3.1 + 1) * 0.5 * e) * dt +
         ((R ? 1 : 0) - (L ? 1 : 0)) * 4 * dt;
@@ -443,7 +443,7 @@ const MG = {
     help: 'Press Space (or tap) when the marker is in the green. Three good hits.',
     init: () => ({ x: 0, d: 1, n: 0, m: 0, z: 0.4 }),
     upd(s, dt, g, t) {
-      const w = SET.difficulty === 'easy' ? 0.24 : SET.difficulty === 'hard' ? 0.12 : 0.17;
+      const w = 0.17;
       s.x += s.d * dt * (0.85 + s.n * 0.35);
       if (s.x > 1) {
         s.x = 1;

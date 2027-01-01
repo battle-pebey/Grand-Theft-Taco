@@ -2,7 +2,6 @@
 /* ---------- player ---------- */
 function playerUpd(dt) {
   if (P.dead) return;
-  P.shot -= dt;
   if (P.mel > 0) P.mel -= dt;
   if (P.fired > 0) P.fired -= dt;
   if (P.inv > 0) P.inv -= dt;
@@ -97,26 +96,20 @@ function playerUpd(dt) {
     }
     if (v.hp < VM[v.m].hp * 0.35 && rnd() < 0.3)
       part(v.x, v.y - 14 - v.z, { c: pick(['#2b2330', '#6b6470']), r: 7, l: 1, gr: 12, a: 0.6, vz: 40 });
-    // run people over
-    if (!(m.fly && v.z > 30)) {
-      const sp = Math.hypot(v.vx, v.vy);
-      if (sp > 110)
-        for (const p of PED)
-          if (!p.dead && p.kind !== 'ally' && !p.keepSafe && p.down <= 0) {
-            const dx = p.x - v.x,
-              dy = p.y - v.y,
-              c = Math.cos(v.a),
-              s = Math.sin(v.a);
-            if (Math.abs(dx * c + dy * s) < m.l / 2 + 8 && Math.abs(-dx * s + dy * c) < m.w / 2 + 8) {
-              hurt(p, sp * 0.16 * (m.heavy || 1), 'p', Math.atan2(v.vy, v.vx), 1.6);
-              SFX.thud();
-            } else if (p.kind === 'ped' && p.st === 'walk' && dist(p.x, p.y, v.x + v.vx * 0.4, v.y + v.vy * 0.4) < 54) {
-              p.st = 'flee';
-              p.ft = 1.2;
-              p.fa = Math.atan2(-Math.sin(v.a) * 0 + dy, dx);
-            }
-          }
-    }
+    // people ahead jump out of the way (hitting them is handled in collision.js)
+    if (!vehHigh(v) && Math.hypot(v.vx, v.vy) > 110)
+      for (const p of PED)
+        if (
+          p.kind === 'ped' &&
+          p.st === 'walk' &&
+          solidPed(p) &&
+          !p.keepSafe &&
+          dist(p.x, p.y, v.x + v.vx * 0.4, v.y + v.vy * 0.4) < 54
+        ) {
+          p.st = 'flee';
+          p.ft = 1.2;
+          p.fa = Math.atan2(p.y - v.y, p.x - v.x);
+        }
   } else {
     if (P.kx || P.ky) {
       P.x += P.kx * dt;
@@ -127,24 +120,33 @@ function playerUpd(dt) {
     }
     if (P.down > 0) {
       P.down -= dt;
-      collide(P, 10);
+      collide(P, 7);
       P.vx = P.vy = 0;
+      P.gy = floorH(P.x, P.y);
+      P.jz = P.jv = 0;
       return;
     }
-    const wet = isWater(P.x, P.y);
+    const wet = swimAt(P.x, P.y),
+      wade = !wet && rawWater(P.x, P.y) && groundH(P.x, P.y) < WATER_Y - 4;
+    if (wet && !P.wet) {
+      SFX.splash();
+      burst(P.x, P.y, 16, { s: 90, up: 130, r: 4, c: ['#eafcff', '#caf0f8', '#fff'], g: 300, l: 0.8 });
+    }
     P.wet = wet;
     P.sprint = KEY.ShiftLeft || KEY.ShiftRight || TOUCH.sprint || (TOUCH.abs && KEY.Space);
     const sp =
-      (wet ? 70 : CAM.ads ? 80 : P.sprint ? 205 : 118) *
+      (wet ? (P.sprint ? 104 : 62) : CAM.ads ? 80 : P.sprint ? 205 : 118) *
+      (wade ? 0.6 : 1) *
       (P.special && P.who === 'cletus' ? 1.35 : 1) *
       (SET.lowgrav ? 1.1 : 1);
-    P.vx = lerp(P.vx, ix * sp, 1 - Math.exp(-dt * 14));
-    P.vy = lerp(P.vy, iy * sp, 1 - Math.exp(-dt * 14));
+    P.vx = lerp(P.vx, ix * sp, 1 - Math.exp(-dt * (wet ? 3.5 : 14)));
+    P.vy = lerp(P.vy, iy * sp, 1 - Math.exp(-dt * (wet ? 3.5 : 14)));
     {
-      const h0 = groundH(P.x, P.y),
+      const h0 = floorH(P.x, P.y),
+        up = wet ? 25 : 11, // you can pull yourself out of the water onto a dock
         nx = P.x + P.vx * dt,
         ny = P.y + P.vy * dt,
-        ok = (x, y) => groundH(x, y) - h0 - (P.jz || 0) < 11;
+        ok = (x, y) => floorH(x, y) - h0 - (P.jz || 0) < up;
       if (ok(nx, ny)) {
         P.x = nx;
         P.y = ny;
@@ -157,9 +159,25 @@ function playerUpd(dt) {
       if (P.fired <= 0) P.a = Math.atan2(P.vy, P.vx);
     }
     if (P.fired > 0 && !WPN[P.wp].mel) P.a = P.fa;
-    collide(P, 10);
+    if (wet && P.moving) {
+      P.stk = (P.stk || 0) - dt * (P.sprint ? 1.6 : 1);
+      if (P.stk <= 0) {
+        P.stk = 0.75;
+        sfxAt('splash', P.x, P.y);
+        const a = P.a + rnd(-0.5, 0.5);
+        burst(P.x + Math.cos(a) * 14, P.y + Math.sin(a) * 14, 5, {
+          s: 26,
+          up: 46,
+          r: 2.4,
+          c: '#eafcff',
+          g: 220,
+          l: 0.6,
+        });
+      }
+    }
+    collide(P, 7);
     {
-      const g = groundH(P.x, P.y);
+      const g = floorH(P.x, P.y);
       if (P.gy === undefined) P.gy = g;
       const dh = P.gy - g;
       if (dh > 3 && !(P.jz > 0)) {
@@ -224,8 +242,7 @@ function switchChar(w, quiet) {
   P.armor = c.armor;
   P.sp = c.sp;
   P.special = false;
-  if (P.wp === 'machete' && w !== 'cletus') P.wp = 'fists';
-  if (w === 'cletus' && P.wp === 'fists') P.wp = 'machete';
+  if (!curList().includes(P.wp)) P.wp = 'fists';
   P.inv = 0.8;
   hudDirty = true;
   for (const p of PED)
@@ -238,7 +255,7 @@ function switchChar(w, quiet) {
     G.flash = 0.35;
     G.flashCol = CH[w].c;
     burst(P.x, P.y - 20, 26, { s: 220, up: 160, r: 4, c: CONF, l: 0.9, g: 200 });
-    banner('¡RELEVO!', CH[w].s + ' tags in', CH[w].c);
+    banner(CH[w].s.toUpperCase(), 'tags in', CH[w].c);
     bark(w, pick(BARK[w].tag));
   }
 }
@@ -259,7 +276,7 @@ function playerDown() {
   G.deadT = 0;
   if (P.veh) exitVeh(true);
   banner(
-    'SE ACABÓ LA FIESTA',
+    'WASTED',
     pick([
       'You have been thoroughly sunburned.',
       'Your travel insurance does not cover this.',

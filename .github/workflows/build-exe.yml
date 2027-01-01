@@ -38,15 +38,16 @@ jobs:
         shell: bash
         run: |
           ls -lh dist/*.exe
-          test -f dist/Chancla-Heat-Setup.exe
+          test -f dist/Grand-Theft-Taco-Setup.exe
           npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | grep -E '^.index\.html'
           npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | grep -E 'people\.js'
-          test -f dist/Chancla-Heat-Portable.exe
+          npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | grep -E 'loading.coast\.jpg'
+          test -f dist/Grand-Theft-Taco-Portable.exe
 
       - name: Upload to Actions artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Chancla-Heat-Windows
+          name: Grand-Theft-Taco-Windows
           path: dist/*.exe
           if-no-files-found: error
 
@@ -55,13 +56,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="chancla-${{ github.run_number }}"
+          TAG="taco-${{ github.run_number }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe --clobber
+            gh release upload "$TAG" dist/Grand-Theft-Taco-Setup.exe dist/Grand-Theft-Taco-Portable.exe --clobber
           else
             gh release create "$TAG" \
-              dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe \
+              dist/Grand-Theft-Taco-Setup.exe dist/Grand-Theft-Taco-Portable.exe \
               --latest \
-              --title "Chancla Heat build ${{ github.run_number }}" \
+              --title "Grand Theft Taco build ${{ github.run_number }}" \
               --notes "Setup installs the game. Portable runs without installing."
           fi

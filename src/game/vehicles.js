@@ -1,5 +1,11 @@
 'use strict';
 /* ---------- vehicles ---------- */
+/* A vehicle needs a height before the first frame. Without one the camera got a NaN height from it and the
+   screen stayed black for good, which is what happened whenever a mission handed you a vehicle. */
+function restVeh(v) {
+  v.gy = VM[v.m].boat && rawWater(v.x, v.y) ? WATER_Y : groundH(v.x, v.y);
+  v.vh = v.pt = v.rl = 0;
+}
 function mkVeh(m, x, y, a = 0, o = {}) {
   const M2 = VM[m];
   const v = Object.assign(
@@ -23,13 +29,14 @@ function mkVeh(m, x, y, a = 0, o = {}) {
     },
     o,
   );
+  restVeh(v);
   VEH.push(v);
   return v;
 }
 function hurtVeh(v, dmg, own) {
   if (v.dead || v.inv || VM[v.m].rail || (M.st && M.st.k === 'speed' && v === P.veh && own !== 'x')) return;
   if (v === P.veh && (SET.god || (P.special && P.who === 'kyle' && own !== 'p'))) return;
-  if (v === P.veh) dmg *= D().veh * (own === 'e' && v.mission ? 0.45 : own === 'e' ? 0.7 : 1);
+  if (v === P.veh) dmg *= BAL.veh * (own === 'e' && v.mission ? 0.45 : own === 'e' ? 0.7 : 1);
   v.hp -= dmg;
   v.flash = 0.08;
   if (own === 'p' && v.d && v.d.t === 'traffic') {
@@ -227,7 +234,7 @@ function aiDrive(v, dt) {
               : 170
           : d.t === 'flee'
             ? m.mx * 0.74
-            : m.mx * (SET.difficulty === 'hard' ? 0.88 : 0.74));
+            : m.mx * 0.74);
       if (d.rush) d.rush = Math.max(0, d.rush - dt);
       if (L - pr < 150 && d.t === 'traffic') want = Math.min(want, 130);
     }
@@ -347,17 +354,17 @@ function vehPhys(v, dt) {
   if (m.heli && v === P.veh) {
     v.vx *= Math.exp(-dt * 0.3);
   }
-  v.x += v.vx * dt;
-  v.y += v.vy * dt;
   if (v.hop > 0) {
     v.hop -= dt * 2.4;
     v.hz = Math.sin(Math.max(0, v.hop) * PI) * (SET.lowgrav ? 60 : 20);
   } else v.hz = 0;
   if (SET.lowgrav && !m.fly && Math.abs(f) > 420 && v === P.veh && !(v.hop > 0) && rnd() < 0.01) v.hop = 1;
   if (m.fly) {
+    v.x += v.vx * dt;
+    v.y += v.vy * dt;
     v.x = clamp(v.x, 60, W - 60);
     v.y = clamp(v.y, 60, H - 60);
-    if (v.z < 30 && !v.d && v !== P.veh) collide(v, m.w * 0.4);
+    if (v.z < 30 && !v.d && v !== P.veh) collide(v, m.w * 0.4, 1);
     return;
   }
   if (!m.boat) {
@@ -379,15 +386,20 @@ function vehPhys(v, dt) {
     pts = off > 8 ? [-off, off] : [0],
     sp0 = Math.hypot(v.vx, v.vy);
   let h = null;
-  for (const o of pts) {
-    const q = { x: v.x + c2 * o, y: v.y + s2 * o };
-    const ox = q.x,
-      oy = q.y,
-      b = collide(q, r);
-    if (b) {
-      v.x += q.x - ox;
-      v.y += q.y - oy;
-      h = q;
+  // move in steps shorter than the car is wide, so a fast car cannot jump through a wall
+  const n = Math.max(1, Math.ceil((sp0 * dt) / (r * 0.8)));
+  for (let k = 0; k < n && !h; k++) {
+    v.x += (v.vx * dt) / n;
+    v.y += (v.vy * dt) / n;
+    for (const o of pts) {
+      const q = { x: v.x + c2 * o, y: v.y + s2 * o };
+      const ox = q.x,
+        oy = q.y;
+      if (collide(q, r, 1)) {
+        v.x += q.x - ox;
+        v.y += q.y - oy;
+        h = q;
+      }
     }
   }
   if (m.boat && !m.amph) {
@@ -612,6 +624,10 @@ function exitVeh(force) {
     y: v.y - Math.cos(v.a) * a * (m.w / 2 + 16) + Math.sin(v.a) * b * (m.l / 2 + 16),
   }));
   let q =
+    side.find(
+      (s) =>
+        !solidAt(s.x, s.y, 12) && !isWater(s.x, s.y) && !VEH.some((o) => o !== v && !o.gone && vehPush(o, s.x, s.y)),
+    ) ||
     side.find((s) => !solidAt(s.x, s.y, 12) && !isWater(s.x, s.y)) ||
     side.find((s) => !solidAt(s.x, s.y, 10)) ||
     side[0];

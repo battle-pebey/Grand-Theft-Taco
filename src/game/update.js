@@ -38,14 +38,18 @@ function worldUpd(dt, pdt) {
         const a = Math.atan2(P.y + P.vy * 0.2 - v.y, P.x + P.vx * 0.2 - v.x);
         if (VM[v.m].cannon) {
           v.cd = 3.2;
-          lob('rocket', v.x, v.y, a, 'e', { dmg: 70 });
+          lob('rocket', v.x, v.y, a, 'e', { dmg: 70, h: (v.gy || 0) + VM[v.m].top * 0.8 });
           sfxAt('boom', v.x, v.y);
         } else if (HEAT.lv > 1 || v.foe) {
           const mg = VM[v.m].mg;
           v.bn = (v.bn || 0) + 1;
           v.cd = v.bn % 5 ? (mg ? 0.12 : 0.3) : rnd(1, 2);
-          const s = 0.26 - 0.15 * clamp(D().acc, 0, 1.2);
-          fireBullet(v.x, v.y, a + rnd(-s, s), { sp: 850, spr: 0.02, life: 0.62 }, 'e', { dmg: mg ? 5 : 5, z: 0 });
+          const s = (0.26 - 0.15 * clamp(BAL.acc, 0, 1.2)) * (P.veh ? 1 : ON_FOOT_SPREAD);
+          fireBullet(v.x, v.y, a + rnd(-s, s), { sp: 850, spr: 0.02, life: 0.62 }, 'e', {
+            dmg: 5,
+            h: (v.gy || 0) + VM[v.m].top * 0.6,
+            to: playerTarget(),
+          });
           sfxAt('smg', v.x, v.y);
         }
       }
@@ -64,6 +68,7 @@ function worldUpd(dt, pdt) {
   vehPairs();
   for (const v of VEH) vehAlt(v, v === P.veh ? pdt : dt);
   for (const p of PED) pedUpd(p, dt);
+  bodies();
   bulUpd(dt);
   HEAT.upd(dt);
   for (let i = FIRES.length - 1; i >= 0; i--) {
@@ -93,8 +98,8 @@ function worldUpd(dt, pdt) {
         txtPop(k.x, k.y, '+$' + k.v, '#7CFF6B');
         SFX.coin();
       } else if (k.k === 'ammo') {
-        const w = pick(['pistol', 'smg', 'chancla'].filter((w) => SAVE.own[w]));
-        SAVE.ammo[w] = Math.min(WPN[w].max, SAVE.ammo[w] + { pistol: 18, smg: 30, chancla: 4 }[w]);
+        const w = pick(ammoDrops()) || 'pistol';
+        SAVE.ammo[w] = Math.min(WPN[w].max, SAVE.ammo[w] + { pistol: 18, smg: 30 }[w]);
         txtPop(k.x, k.y, WPN[w].n, '#ffb800');
         SFX.tick();
       } else if (k.k === 'hp') {

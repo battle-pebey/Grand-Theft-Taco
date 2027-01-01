@@ -48,11 +48,7 @@ const roofAt = (x, y) => {
 function vehAlt(v, dt) {
   const m = VM[v.m],
     g = groundH(v.x, v.y);
-  if (v.gy === undefined) {
-    v.gy = m.boat && rawWater(v.x, v.y) ? -4 : g;
-    v.vh = 0;
-    v.pt = v.rl = 0;
-  }
+  if (!Number.isFinite(v.gy)) restVeh(v);
   if (m.fly) {
     const up = v.z / 92,
       c = Math.cos(v.a),
@@ -109,37 +105,27 @@ const AIM = { x: 0, y: 0, h: 0, d: 300 };
 function aimUpd() {
   if (TOUCH.on && !MOUSE.used) return;
   const cp = Math.cos(CAM.pitch),
-    fx = Math.cos(CAM.yaw) * cp,
-    fy = -Math.sin(CAM.pitch),
-    fz = Math.sin(CAM.yaw) * cp;
-  let x = CAM.px,
-    h = CAM.py,
-    y = CAM.pz,
-    t = 0;
-  const s0 = Math.max(0, (P.x - x) * fx + (P.y - y) * fz) + 14;
-  x += fx * s0;
-  h += fy * s0;
-  y += fz * s0;
-  for (t = 0; t < 760; t += 11) {
-    x += fx * 11;
-    h += fy * 11;
-    y += fz * 11;
-    if (h < groundH(clamp(x, 1, W - 1), clamp(y, 1, H - 1)) + 1) break;
-    const b = solidAt(x, y);
-    if (b && h < (b.gy || 0) + (b.H || 60)) break;
-    let hitP = false;
-    for (const p of PED)
-      if (!p.dead && !p.hid && Math.abs(p.x - x) < 11 && Math.abs(p.y - y) < 11 && h < (p.gy || 0) + 30) {
-        hitP = true;
-        break;
-      }
-    if (hitP) break;
+    f = [Math.cos(CAM.yaw) * cp, -Math.sin(CAM.pitch), Math.sin(CAM.yaw) * cp],
+    s0 = Math.max(0, (P.x - CAM.px) * f[0] + (P.y - CAM.pz) * f[2]) + 6, // start level with the player, not at the camera
+    o = [CAM.px + f[0] * s0, CAM.py + f[1] * s0, CAM.pz + f[2] * s0];
+  let far = 760;
+  for (const p of PED) if (!p.dead && !p.hid) far = Math.min(far, rayPed(o, f, p));
+  for (const v of VEH)
+    if (v !== P.veh && Math.abs(v.x - P.x) < 900 && Math.abs(v.y - P.y) < 900) far = Math.min(far, rayVeh(o, f, v));
+  let t = 0;
+  while (t < far) {
+    t = Math.min(far, t + 8);
+    const x = o[0] + f[0] * t,
+      h = o[1] + f[1] * t,
+      y = o[2] + f[2] * t,
+      b = solidAt(x, y);
+    if (h < groundH(clamp(x, 1, W - 1), clamp(y, 1, H - 1)) || (b && h < (b.gy || 0) + (b.H || 60))) break;
   }
-  AIM.x = x;
-  AIM.y = y;
-  AIM.h = h;
-  AIM.d = dist(x, y, P.x, P.y);
-  P.aim = AIM.d > 34 ? Math.atan2(y - P.y, x - P.x) : CAM.yaw;
+  AIM.x = o[0] + f[0] * t;
+  AIM.h = o[1] + f[1] * t;
+  AIM.y = o[2] + f[2] * t;
+  AIM.d = dist(AIM.x, AIM.y, P.x, P.y);
+  P.aim = AIM.d > 12 ? Math.atan2(AIM.y - P.y, AIM.x - P.x) : CAM.yaw;
 }
 function mouseWorld() {
   if (TOUCH.on && !MOUSE.used) return { x: P.x + Math.cos(P.fa || P.a) * 260, y: P.y + Math.sin(P.fa || P.a) * 260 };
@@ -167,36 +153,54 @@ addEventListener(
   },
   { passive: true },
 );
+/* ---------- mouse capture ----------
+   After Escape, Chromium refuses to capture the mouse again for about a second, and a key press like Escape does
+   not count as permission. So grabMouse keeps asking until it works; in the desktop app the request goes through
+   main.js, which may ask at any time. */
+const canLock = () => !TOUCH.on && G.state === 'play' && !G.paused && !G.modal && !MINI.on && !DLG.cut && !UI.failOpen;
 function lockMouse() {
+  if (!canLock() || document.pointerLockElement) return;
   try {
-    if (
-      !TOUCH.on &&
-      G.state === 'play' &&
-      !G.paused &&
-      !G.modal &&
-      !MINI.on &&
-      !DLG.cut &&
-      !document.pointerLockElement
-    ) {
-      const p = cv.requestPointerLock();
-      if (p && p.catch) p.catch(() => {});
-    }
+    const p = cv.requestPointerLock();
+    if (p && p.catch) p.catch(() => {});
   } catch (e) {}
 }
+let grabT = 0;
+function grabMouse() {
+  clearInterval(grabT);
+  let left = 40; // tries, not seconds, so a slow moment while a level loads does not use them up
+  const go = () => {
+    if (document.pointerLockElement || !canLock() || left-- < 0) return clearInterval(grabT);
+    DESK && DESK.lockMouse ? DESK.lockMouse() : lockMouse();
+  };
+  grabT = setInterval(go, 150);
+  setTimeout(go, 30);
+}
 function freeMouse() {
+  clearInterval(grabT);
   try {
     if (document.pointerLockElement) {
-      CAM.freeing = 1;
+      CAM.freed = performance.now();
       document.exitPointerLock();
     }
   } catch (e) {}
 }
+addEventListener('keydown', lockMouse);
 cv.addEventListener('mousedown', lockMouse);
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement) {
-    if (!CAM.freeing && G.state === 'play' && !G.paused && !G.modal && !MINI.on && !DLG.cut && !P.dead) UI.pause();
-    CAM.freeing = 0;
+  const had = CAM.held;
+  CAM.held = !!document.pointerLockElement;
+  if (CAM.held) {
+    // a request that was still on its way when a menu or scene opened: let go again
+    if (!canLock()) freeMouse();
+    return;
   }
+  // The news that the mouse is free can arrive seconds late on a slow computer, when the menu is already closed again
+  const ours = CAM.freed && performance.now() - CAM.freed < 5000;
+  CAM.freed = 0;
+  if (!had || !canLock() || P.dead) return; // Chromium sometimes reports the same release twice
+  if (ours) grabMouse();
+  else UI.pause(); // the player pressed Escape
 });
 function camBlock(ax, ah, ay, bx, bh, by) {
   let k = 1;
@@ -236,7 +240,8 @@ function camUpd(dt) {
   CAM.idle += dt;
   CAM.x = P.x;
   CAM.y = P.y;
-  const gy = v ? v.gy : P.gy || 0;
+  const gy = (v ? v.gy : P.gy) || 0;
+  if (!Number.isFinite(CAM.h)) CAM.h = gy;
   CAM.h = lerp(CAM.h, gy, 1 - Math.exp(-dt * (v ? 14 : 16)));
   if (Math.abs(CAM.h - gy) > 80) CAM.h = gy;
   let fov = 62,

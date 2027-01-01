@@ -88,7 +88,7 @@ const DLG = {
   },
   end() {
     this.cut = this.lock = false;
-    setTimeout(lockMouse, 60);
+    grabMouse();
     this.s = null;
     G.speaker = null;
     Voice.stop();

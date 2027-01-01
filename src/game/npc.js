@@ -5,12 +5,14 @@ function shootAt(p, tx, ty, vx, vy) {
   const d = dist(p.x, p.y, tx, ty),
     la = d / 1100;
   let a = Math.atan2(ty + vy * la * 0.8 - p.y, tx + vx * la * 0.8 - p.x);
-  const acc = (p.cop ? 1 : 0.95) * D().acc * (p.blind > 0 ? 0.1 : 1),
-    s = (0.3 - 0.2 * clamp(acc, 0, 1.2)) * (P.special && P.who === 'brad' ? 1.5 : 1);
+  const acc = (p.cop ? 1 : 0.95) * BAL.acc * (p.blind > 0 ? 0.1 : 1),
+    s = (0.3 - 0.2 * clamp(acc, 0, 1.2)) * (P.special && P.who === 'brad' ? 1.5 : 1) * (P.veh ? 1 : ON_FOOT_SPREAD);
   a += rnd(-s, s);
   p.a = a;
   fireBullet(p.x, p.y, a, { sp: 820, spr: 0.03, life: 0.8, n2: p.wp === 'shotgun' ? 5 : 1 }, 'e', {
     dmg: p.wp === 'shotgun' ? 4 : p.wp === 'smg' ? 3 : 5,
+    h: (p.gy || 0) + 20,
+    to: playerTarget(),
   });
   sfxAt(p.wp, p.x, p.y);
   p.fired = 0.4;
@@ -28,7 +30,7 @@ function pedUpd(p, dt) {
     p.y += p.ky * dt;
     p.kx *= Math.exp(-dt * 6);
     p.ky *= Math.exp(-dt * 6);
-    collide(p, 10);
+    collide(p, 7);
   }
   if (p.dead) {
     p.dt += dt;
@@ -134,7 +136,11 @@ function pedUpd(p, dt) {
       p.pose = 'a';
       if (p.cd < 0 && losClear(p.x, p.y, t.x, t.y)) {
         p.cd = rnd(0.5, 0.9);
-        fireBullet(p.x, p.y, a + rnd(-0.08, 0.08), WPN.pistol, 'p', { dmg: 9 });
+        fireBullet(p.x, p.y, a + rnd(-0.05, 0.05), WPN.pistol, 'p', {
+          dmg: 9,
+          h: (p.gy || 0) + 20,
+          to: bodyTarget(t),
+        });
         sfxAt('pistol', p.x, p.y);
       }
       if (bd < 150) {
@@ -186,10 +192,11 @@ function pedUpd(p, dt) {
     } else {
       p.wait = 0;
       const a = Math.atan2(P.y - p.y, P.x - p.x),
-        mel = p.wp === 'fists' || p.wp === 'machete',
+        mel = WPN[p.wp].mel,
+        reach = P.veh ? !!vehPush(P.veh, p.x, p.y, 15) && !vehHigh(P.veh) : dP < (p.boss ? 28 : 24),
         see = losClear(p.x, p.y, P.x, P.y);
       p.cd -= dt;
-      const R = mel ? 30 : p.wp === 'shotgun' ? 130 : p.wp === 'chancla' ? 230 : 210 + ((p.x * 7) % 90);
+      const R = mel ? (reach ? 1e9 : 0) : p.wp === 'shotgun' ? 130 : 210 + ((p.x * 7) % 90);
       p.a = a;
       const flying = P.veh && VM[P.veh.m].fly;
       if (dP > R || !see) {
@@ -224,33 +231,20 @@ function pedUpd(p, dt) {
       if (p.boss && p.wp !== 'fists' && dP < 430) p.pose = 'a';
       if (P.dead || DLG.cut) {
       } else if (mel) {
-        if (dP < 40 && p.cd < 0 && !P.veh) {
+        if (reach && p.cd < 0 && !P.veh) {
           p.cd = rnd(0.7, 1.1);
           p.mel = 0.22;
           SFX.punch();
           hurtP(p.boss ? 11 : 6);
-        } else if (P.veh && dP < 60 && p.cd < 0) {
+        } else if (P.veh && reach && p.cd < 0) {
           p.cd = 0.9;
           p.mel = 0.2;
           hurtVeh(P.veh, 3, 'e');
           sfxAt('thud', p.x, p.y);
         }
-      } else if (p.wp === 'chancla') {
-        if (dP < 440 && see && p.cd < 0) {
-          p.cd = rnd(1.8, 3.2);
-          p.mel = 0.3;
-          sfxAt('whoosh', p.x, p.y);
-          if (rnd() < 0.3) SFX.abuela();
-          lob('chancla', p.x, p.y, a, 'e');
-          if (rnd() < 0.35)
-            txtPop(p.x, p.y, pick(['¡Malcriado!', '¡Ven acá!', '¡Te voy a dar!', '¡Sinvergüenza!']), '#e39be0');
-        }
       } else if (see && dP < (p.boss ? 520 : 430)) {
         p.pose = 'a';
-        if (
-          p.cd < 0 &&
-          (p.boss || p.burst > 0 || ATK.n < (SET.difficulty === 'easy' ? 2 : SET.difficulty === 'hard' ? 5 : 3))
-        ) {
+        if (p.cd < 0 && (p.boss || p.burst > 0 || ATK.n < 3)) {
           if (!p.boss && p.burst <= 0) {
             ATK.n++;
           }
@@ -258,7 +252,7 @@ function pedUpd(p, dt) {
           shootAt(p, P.x, P.y, P.vx, P.vy);
           p.burst--;
           p.cd = p.burst > 0 ? (p.wp === 'smg' ? 0.1 : 0.28) : rnd(1, 2.1) / (p.boss ? 1.15 : 1);
-          if (p.rk && rnd() < 0.16) lob('rocket', p.x, p.y, a, 'e', { dmg: 60 });
+          if (p.rk && rnd() < 0.16) lob('rocket', p.x, p.y, a, 'e', { dmg: 60, h: (p.gy || 0) + 20 });
         }
       }
     }
@@ -273,7 +267,7 @@ function pedUpd(p, dt) {
       p.y = ny;
     }
     p.wk += (dt * sp) / 17;
-    collide(p, 10);
+    collide(p, 7);
   }
 }
 function pedTarget(p) {

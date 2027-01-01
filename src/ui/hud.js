@@ -63,7 +63,7 @@ function hudUpd(dt) {
   if (HUDC.h !== hk) {
     HUDC.h = hk;
     $('#heat').innerHTML = HEAT.lv
-      ? [1, 2, 3, 4, 5].map((i) => `<span class="${i <= HEAT.lv ? 'on' : ''}">🩴</span>`).join('')
+      ? [1, 2, 3, 4, 5].map((i) => `<span class="${i <= HEAT.lv ? 'on' : ''}">★</span>`).join('')
       : '';
     $('#heat').classList.toggle('hid', HEAT.seen > 1);
     $('#hname').textContent = HEAT.lv ? HNAME[HEAT.lv] + (HEAT.seen > 1 ? ' — searching' : '') : '';

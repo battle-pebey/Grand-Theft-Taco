@@ -22,7 +22,7 @@ function modal(t, b, btns) {
   return m;
 }
 function closeModal() {
-  setTimeout(lockMouse, 60);
+  grabMouse();
   $('#modal').classList.add('hide');
   $('#modal').innerHTML = '';
   G.modal = false;
@@ -59,17 +59,6 @@ const SETDEF = [
   [
     'Gameplay',
     [
-      [
-        'difficulty',
-        'Difficulty',
-        'seg',
-        [
-          ['easy', 'Tourist'],
-          ['normal', 'Hustler'],
-          ['hard', 'Sicario'],
-        ],
-        'Tourist: gentler aim, softer chanclas, longer timers. Sicario: fast heat, fragile cars, more roadblocks',
-      ],
       ['aim', 'Aim assist', 'tog'],
       ['subtitles', 'Subtitles', 'tog'],
       [
@@ -127,8 +116,8 @@ const SETDEF = [
     'Cheats',
     [
       ['god', 'Gringo Tourist Immunity', 'tog', null, 'God mode'],
-      ['ammo', 'Infinite ammo and chanclas', 'tog'],
-      ['heat5', 'Instant five-chancla heat', 'tog'],
+      ['ammo', 'Infinite ammo', 'tog'],
+      ['heat5', 'Instant five-star wanted level', 'tog'],
       ['lowgrav', 'Low-Gravity Tijuana Mode', 'tog'],
     ],
   ],
@@ -228,24 +217,23 @@ const UI = {
     G.paused = false;
     $('#title').classList.remove('hide');
     for (const q of ['#hud', '#pause', '#panel', '#dlg', '#touch']) $(q).classList.add('hide');
-    drawLogo();
     Voice.load();
     const s = hasSave(),
       n = M.next();
     const it = [
-      ['▶', 'PLAY STORY MODE', () => startGame(), s ? (n ? 'continue: mission ' + n.id : 'story complete') : ''],
-      ['★', 'CHARACTER SELECT', () => UI.chars()],
-      ['📋', 'MISSION REPLAY (65 MISSIONS)', () => UI.replay()],
-      ['🎙️', 'VOICE & AUDIO TESTER', () => UI.voices()],
-      ['⚙️', 'SETTINGS & GRAPHICS', () => UI.settings()],
-      ['🎮', 'CONTROLS & GRINGO GUIDE', () => UI.guide()],
-      ['✖', 'QUIT TO DESKTOP', quitDesktop],
+      [s ? 'Continue' : 'Story', () => startGame(), s ? (n ? 'Mission ' + n.id + ': ' + n.t : 'Story complete') : ''],
+      ['Characters', () => UI.chars()],
+      ['Missions', () => UI.replay()],
+      ['Voices and sound', () => UI.voices()],
+      ['Settings', () => UI.settings()],
+      ['Controls', () => UI.guide()],
+      ['Quit', quitDesktop],
     ];
     const m = $('#menu');
     m.innerHTML = '';
-    for (const [i, t, f, sm] of it) {
+    for (const [t, f, sm] of it) {
       const b = document.createElement('button');
-      b.innerHTML = `<span class="ic">${i}</span>${t}${sm ? `<small>${esc(sm)}</small>` : ''}`;
+      b.innerHTML = `${t}${sm ? `<small>${esc(sm)}</small>` : ''}`;
       b.onmouseenter = () => SFX.hover();
       b.onclick = () => {
         SFX.select();
@@ -381,7 +369,7 @@ const UI = {
         'beforeend',
         `<h3 style="margin:18px 0 8px;color:var(--gold);font-family:var(--slab)">Soundboard</h3><div class="mbtns">${[
           ['trumpets', 'pass'],
-          ['chancla', 'slap'],
+          ['slap', 'slap'],
           ['explosion', 'boom'],
           ['gunshot', 'pistol'],
           ['guitarrón launcher', 'rocket'],
@@ -421,12 +409,12 @@ const UI = {
       ['Esc or P', 'Pause'],
       ['F11', 'Fullscreen'],
     ];
-    return `<div class="cols" style="height:auto"><div class="card"><h3>Controls</h3>${K.map(([k, t]) => `<div class="row"><kbd>${k}</kbd><span style="text-align:right;font-size:15px">${t}</span></div>`).join('')}</div><div><div class="card" style="margin-bottom:16px"><h3>The Spanish Meter</h3><p style="line-height:1.55;font-size:15px">Everyone starts at level 1, where shops charge gringos double. Chat with people on the street (<kbd>E</kbd>), pick the right meaning, and finish missions to level up. Each level lowers prices, adds a new line to shout with <kbd>T</kbd>, and makes it more likely to work.</p></div><div class="card"><h3>Five-Chancla Heat</h3>${[
-      ['🩴', 'Vecinos', 'Abuelas with homing sandals, and one local patrol car'],
-      ['🩴🩴', 'Policía Municipal', 'More patrol cars'],
-      ['🩴🩴🩴', 'Policía Estatal', 'Roadblocks'],
-      ['🩴🩴🩴🩴', 'Federales', 'Armored trucks and tactical squads'],
-      ['🩴🩴🩴🩴🩴', 'Ejército Mexicano', 'Humvees, a tank and an attack helicopter'],
+    return `<div class="cols" style="height:auto"><div class="card"><h3>Controls</h3>${K.map(([k, t]) => `<div class="row"><kbd>${k}</kbd><span style="text-align:right;font-size:15px">${t}</span></div>`).join('')}</div><div><div class="card" style="margin-bottom:16px"><h3>The Spanish Meter</h3><p style="line-height:1.55;font-size:15px">Everyone starts at level 1, where shops charge gringos double. Chat with people on the street (<kbd>E</kbd>), pick the right meaning, and finish missions to level up. Each level lowers prices, adds a new line to shout with <kbd>T</kbd>, and makes it more likely to work.</p></div><div class="card"><h3>Wanted level</h3>${[
+      ['★', 'Local patrol', 'One patrol car'],
+      ['★★', 'City police', 'More patrol cars'],
+      ['★★★', 'State police', 'Roadblocks'],
+      ['★★★★', 'Federal agents', 'Armored trucks and tactical squads'],
+      ['★★★★★', 'The army', 'Humvees, a tank and an attack helicopter'],
     ]
       .map(
         ([a, b, c]) =>
@@ -434,7 +422,7 @@ const UI = {
       )
       .join(
         '',
-      )}<p style="line-height:1.55;font-size:15px;margin-top:10px">Stay out of sight until the chanclas stop blinking. Chancla to the face? That one is on you.</p></div></div></div>`;
+      )}<p style="line-height:1.55;font-size:15px;margin-top:10px">Stay out of sight until the stars stop blinking.</p></div></div></div>`;
   },
   guide() {
     this.panel('Controls & Gringo Guide', (el) => {
@@ -470,7 +458,7 @@ const UI = {
   },
   resume() {
     G.paused = false;
-    setTimeout(lockMouse, 60);
+    grabMouse();
     this.tune = false;
     $('#pause').classList.add('hide');
     SFX.back();
@@ -733,7 +721,6 @@ const UI = {
     const bar = (n, v, t) =>
       `<div class="sbar"><span>${n}<b>${t}</b></span><div><i style="width:${clamp(v, 0, 100)}%"></i></div></div>`;
     b.innerHTML = `<div class="cols"><div class="card"><h3>Spanish fluency</h3>${bar('Level ' + l + ' of 10', l * 10, l >= 10 ? 'Fluent-ish' : `${SAVE.xp - pv} / ${nx - pv} XP`)}${bar('To next level', l >= 10 ? 100 : ((SAVE.xp - pv) / (nx - pv)) * 100, l >= 10 ? 'max' : Math.round(((SAVE.xp - pv) / (nx - pv)) * 100) + '%')}<p style="margin:10px 0;font-size:15px">Shops charge you <b>${discount()}%</b> of list price.</p><h3>Threats you can shout</h3><ul class="check">${SPL.map((t, i) => `<li class="${i < l ? 'ok' : ''}">${i < l ? esc(t) : 'Unlocks at level ' + (i + 1)}</li>`).join('')}</ul></div><div class="card"><h3>Gringo progress</h3>${bar('Story', (done / 65) * 100, done + ' / 65')}${bar('Total pesos laundering', Math.min(100, (s.pesos / 2e6) * 100), fmt(s.pesos) + ' MXN')}<div class="grid2" style="margin-top:14px">${[
-      ['Chanclas dodged', s.dodged],
       ['Birria tacos delivered', s.tacos],
       ['Goons eliminated', s.sicarios],
       ['Vehicles stolen', s.stolen],
@@ -851,7 +838,7 @@ const UI = {
   ending(e) {
     setTimeout(
       () =>
-        modal(e.t, esc(e.fin) + '<br><br><b>Thank you for playing Chancla Heat.</b>', [
+        modal(e.t, esc(e.fin) + '<br><br><b>Thank you for playing Grand Theft Taco.</b>', [
           ['Keep playing', null],
           ['Startup menu', () => toTitle(), 'alt'],
         ]),
@@ -929,14 +916,14 @@ const UI = {
           },
         ],
         ...Object.entries(WPN)
-          .filter(([k, w]) => w.price)
+          .filter(([k, w]) => w.price && canUse(k) && !(w.mel && SAVE.own[k]))
           .map(([k, w]) => [
             w.ic + ' ' + w.n,
-            `${w.qty} rounds · you have ${SAVE.ammo[k]}`,
+            w.mel ? 'Melee weapon. Never runs out.' : `${w.qty} rounds · you have ${SAVE.ammo[k]}`,
             pr(w.price),
             () => {
               SAVE.own[k] = 1;
-              SAVE.ammo[k] = Math.min(w.max, SAVE.ammo[k] + w.qty);
+              if (!w.mel) SAVE.ammo[k] = Math.min(w.max, SAVE.ammo[k] + w.qty);
               P.wp = k;
               SFX.coin();
             },

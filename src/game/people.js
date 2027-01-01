@@ -59,82 +59,6 @@ function freeSpot(x, y, r = 90, water) {
   }
   return [x, y];
 }
-function collide(o, r) {
-  let hitB = null;
-  for (const [dx, dy] of [
-    [0, 0],
-    [r, 0],
-    [-r, 0],
-    [0, r],
-    [0, -r],
-  ])
-    for (const b of bNear(o.x + dx, o.y + dy)) {
-      if (b.flat) continue;
-      const cx = clamp(o.x, b.x, b.x + b.w),
-        cy = clamp(o.y, b.y, b.y + b.d);
-      let ex = o.x - cx,
-        ey = o.y - cy,
-        d = Math.hypot(ex, ey);
-      if (d >= r) continue;
-      hitB = b;
-      if (d > 0.01) {
-        ex /= d;
-        ey /= d;
-        o.x += ex * (r - d);
-        o.y += ey * (r - d);
-        o.nx = ex;
-        o.ny = ey;
-      } else {
-        const l = o.x - b.x,
-          R = b.x + b.w - o.x,
-          t = o.y - b.y,
-          B = b.y + b.d - o.y,
-          m = Math.min(l, R, t, B);
-        if (m === l) {
-          o.x = b.x - r;
-          o.nx = -1;
-          o.ny = 0;
-        } else if (m === R) {
-          o.x = b.x + b.w + r;
-          o.nx = 1;
-          o.ny = 0;
-        } else if (m === t) {
-          o.y = b.y - r;
-          o.nx = 0;
-          o.ny = -1;
-        } else {
-          o.y = b.y + b.d + r;
-          o.nx = 0;
-          o.ny = 1;
-        }
-      }
-    }
-  const gx = Math.floor(o.x / BC),
-    gy = Math.floor(o.y / BC);
-  for (let yy = gy - (o.y % BC < 60 ? 1 : 0); yy <= gy + (o.y % BC > 340 ? 1 : 0); yy++)
-    for (let xx = gx - (o.x % BC < 60 ? 1 : 0); xx <= gx + (o.x % BC > 340 ? 1 : 0); xx++) {
-      const l = dcells.get(yy * 1000 + xx);
-      if (l)
-        for (const d of l) {
-          const R = DCOL[d.t];
-          if (!R) continue;
-          const ex = o.x - d.x,
-            ey = o.y - (d.y - (d.t === 'fountain' || d.t === 'kiosk' ? 12 : 2)),
-            q = Math.hypot(ex, ey),
-            mr = R * d.s + r * 0.8;
-          if (q < mr && q > 0.01) {
-            o.x += (ex / q) * (mr - q);
-            o.y += (ey / q) * (mr - q);
-            o.nx = ex / q;
-            o.ny = ey / q;
-            hitB = hitB || d;
-          }
-        }
-    }
-  o.x = clamp(o.x, 40, W - 40);
-  o.y = clamp(o.y, 40, H - 40);
-  return hitB;
-}
 function panic(x, y, r) {
   for (const p of PED)
     if (p.kind === 'ped' && !p.keep && dist(x, y, p.x, p.y) < r && p.st !== 'flee') {
@@ -146,7 +70,6 @@ function panic(x, y, r) {
 function hurt(p, dmg, own, ang = 0, knock = 0) {
   if (p.dead || p.inv) return;
   p.hp -= dmg;
-  p.shot = 0.12;
   if (own === 'p') {
     burst(p.x, p.y - 20, 5, { s: 90, up: 60, r: 3, c: ['#ff2a85', '#ffb800', '#fff'], l: 0.4 });
     if (p.guard) alertGuards();
@@ -178,10 +101,11 @@ function hurt(p, dmg, own, ang = 0, knock = 0) {
     if (M.a) M.onKill(p);
   }
 }
+const ammoDrops = () => ['pistol', 'smg'].filter((w) => SAVE.own[w]);
 function drop(p) {
   const r = rnd();
   PICKS.push({
-    k: r < 0.36 ? 'cash' : r < 0.7 ? 'ammo' : r < 0.93 ? 'hp' : 'elote',
+    k: r < 0.36 || (r < 0.7 && !ammoDrops().length) ? 'cash' : r < 0.7 ? 'ammo' : r < 0.93 ? 'hp' : 'elote',
     x: p.x + rnd(-14, 14),
     y: p.y + rnd(-8, 8),
     t: 0,
@@ -190,7 +114,7 @@ function drop(p) {
 }
 function hurtP(dmg, x, y) {
   if (P.inv > 0 || P.dead || SET.god || G.state !== 'play') return;
-  dmg *= D().dmg;
+  dmg *= BAL.dmg;
   if (P.special && P.who === 'cletus') dmg *= 0.1;
   if (P.armor > 0) {
     const a = Math.min(P.armor, dmg * 0.7);
@@ -198,7 +122,6 @@ function hurtP(dmg, x, y) {
     dmg -= a;
   }
   P.hp -= dmg;
-  P.shot = 0.15;
   P.lh = G.rt;
   G.hurt = 1;
   hudDirty = true;
@@ -218,6 +141,6 @@ function crime(n) {
         break;
       }
   if (!seen) return;
-  G.crime = Math.min(330, (G.crime || 0) + n * D().heat);
+  G.crime = Math.min(330, (G.crime || 0) + n * BAL.heat);
   HEAT.recalc();
 }

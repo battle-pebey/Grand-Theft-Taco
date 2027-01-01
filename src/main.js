@@ -314,9 +314,6 @@ function touchSetup() {
     });
   });
 }
-$('#load').addEventListener('click', () => {
-  LOAD.skip = true;
-});
 $('#dbox').addEventListener('click', () => DLG.tap());
 $('#dskip').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -346,7 +343,7 @@ function startGame(m) {
   P.who = SAVE.char;
   stowSafe();
   if (P.hp <= 0) P.hp = 100;
-  P.wp = P.who === 'cletus' ? 'machete' : 'pistol';
+  P.wp = 'fists';
   for (const k in HUDC) delete HUDC[k];
   const p = SAVE.pos;
   if (p && !solidAt(p[0], p[1], 10) && !isWater(p[0], p[1])) {
@@ -356,6 +353,7 @@ function startGame(m) {
     P.x = PLACES.malecon.x - 60;
     P.y = PLACES.malecon.y + 12;
   }
+  grabMouse();
   CAM.x = P.x;
   CAM.y = P.y;
   CAM.yaw = -PI / 2;
@@ -374,7 +372,7 @@ function startGame(m) {
   } else {
     const n = M.next();
     banner(
-      'BIENVENIDO DE VUELTA',
+      'WELCOME BACK',
       n ? `Next: ${n.t}, at ${pl(n.at).name}` : 'The story is done. The beach is not.',
       CH[P.who].c,
       4,
@@ -497,18 +495,6 @@ function frame(ts) {
     tickGame(dt);
     if (!(G.paused && G.fr % 40)) render();
     else G.fr++;
-    if (G.state === 'title' && $('#panel').classList.contains('hide')) {
-      const c = $('#titlePicado'),
-        d = Math.min(1.5, devicePixelRatio || 1);
-      if (c.width !== Math.round(innerWidth * d)) {
-        c.width = Math.round(innerWidth * d);
-        c.height = 120 * d;
-      }
-      const g = c.getContext('2d');
-      g.setTransform(d, 0, 0, d, 0, 0);
-      g.clearRect(0, 0, innerWidth, 120);
-      picado(g, innerWidth, G.rt);
-    }
   } catch (err) {
     G.err = (G.err || 0) + 1;
     if (G.err < 6) console.error((err && err.stack) || err);
@@ -537,38 +523,64 @@ function SAVEt() {
 }
 function fatal(m) {
   $('#tip').textContent = m;
-  $('#skip').textContent = '';
-  LOAD.dead = 1;
+  $('#lwhat').textContent = '';
+  LOAD.dead = true;
 }
-function boot() {
+/* Everything that has to be built before the title screen, in order. Each step is its own frame so the loading
+   screen keeps moving, and each weight is roughly how long the step takes. */
+function bootSteps() {
+  return [
+    ['Laying out the map', 2, buildWorld],
+    ['Laying out the map', 1, parkSetup],
+    ['Laying out the map', 3, buildMap],
+    ...BOOT3D,
+    ['Getting everyone dressed', 8, (sub) => RB.load(sub)],
+    [
+      'Filling the streets',
+      2,
+      () => {
+        Voice.load();
+        touchSetup();
+        P.x = CAM.x = 7600;
+        P.y = CAM.y = 10700;
+        for (let i = 0; i < 40; i++) populate();
+      },
+    ],
+  ];
+}
+async function boot() {
   G.state = 'loading';
   requestAnimationFrame(frame);
-  setTimeout(() => {
-    if (!window.THREE) {
-      fatal(
-        'Three.js could not load. Check your internet connection, then reload. (The Windows .exe has its own copy and works offline.)',
-      );
-      return;
+  // a hidden window gets no animation frames, so never wait on one for long
+  const paint = () =>
+    new Promise((ok) => {
+      const t = setTimeout(ok, 60);
+      requestAnimationFrame(() => setTimeout(() => (clearTimeout(t), ok()), 0));
+    });
+  await paint();
+  if (!window.THREE) {
+    fatal(
+      'Three.js could not load. Check your internet connection, then reload. (The Windows app has its own copy and works offline.)',
+    );
+    return;
+  }
+  const steps = bootSteps(),
+    all = steps.reduce((n, s) => n + s[1], 0);
+  let done = 0;
+  try {
+    for (const [what, w, f] of steps) {
+      loadAt(done / all, what);
+      await paint();
+      await f((u) => loadAt((done + w * u) / all));
+      done += w;
     }
-    try {
-      buildWorld();
-      parkSetup();
-      buildMap();
-      boot3D();
-    } catch (e) {
-      console.error((e && e.stack) || e);
-      fatal('This device could not start 3D graphics (WebGL). Update your browser or graphics driver and try again.');
-      return;
-    }
-    Voice.load();
-    touchSetup();
-    P.x = 7600;
-    P.y = 10700;
-    CAM.x = 7600;
-    CAM.y = 10700;
-    for (let i = 0; i < 40; i++) populate();
-    LOAD.ready = true;
-  }, 120);
+  } catch (e) {
+    console.error((e && e.stack) || e);
+    fatal('This device could not start 3D graphics (WebGL). Update your browser or graphics driver and try again.');
+    return;
+  }
+  loadAt(1, 'Ready');
+  LOAD.ready = true;
 }
 setInterval(() => {
   if (G.state === 'play' && !M.a && !G.paused && !P.dead) saveGame(true);

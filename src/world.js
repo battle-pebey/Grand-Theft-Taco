@@ -94,7 +94,7 @@ function fs(f, x, y) {
   return (f[i] * (1 - u) + f[i + 1] * u) * (1 - v) + (f[j] * (1 - u) + f[j + 1] * u) * v;
 }
 const rawWater = (x, y) => fs(F.water, x, y) > 0;
-const isWater = (x, y) => rawWater(x, y) && !roadAt(x, y, 12);
+const isWater = (x, y) => rawWater(x, y) && !deckAt(x, y);
 
 /* ---------- road graph ---------- */
 const N = [],
@@ -386,6 +386,22 @@ const roadAt = (x, y, pad = 0) => {
     }
   return null;
 };
+
+/* the bridge or pier you can stand on here: same outline as the deck that gets drawn (streets.js), ends included */
+function deckAt(x, y, pad = 0) {
+  const l = roadCells.get(Math.floor(y / RCELL) * 1000 + Math.floor(x / RCELL));
+  if (l)
+    for (const e of l) {
+      const a = N[e.a],
+        b = N[e.b],
+        hw = e.hw + (e.t === 'pier' ? 0 : e.side || 4) + pad,
+        u = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (e.len * e.len);
+      if (dSeg(x, y, a.x, a.y, b.x, b.y) > hw) continue;
+      if ((u < 0 && a.e.length < 2) || (u > 1 && b.e.length < 2)) continue; // past a dead end
+      return e;
+    }
+  return null;
+}
 
 /* ---------- path fields (Dijkstra over road graph) ---------- */
 function pathField(tx, ty) {
@@ -938,6 +954,7 @@ function buildDecor() {
   for (let x = 2600; x < 11900; x += 170) if (!roadAt(x, 10716, 4) && !rawWater(x, 10716)) addD('palm', x, 10716);
   // wilderness
   const free = (x, y, p) => !roadAt(x, y, p) && !solidAt(x, y, 24) && fs(F.water, x, y) < -0.45;
+  const sandy = (x, y) => fs(F.sand, x, y) > -1.5 || fs(F.water, x, y) > -2.2; // nothing leafy grows on the beach
   const nearP = (x, y, r) => {
     for (const k in PLACES) {
       const q = PLACES[k];
@@ -978,9 +995,9 @@ function buildDecor() {
           if (r < 0.9) addD('agave', Math.round(x / 64) * 64, Math.round(y / 56) * 56);
         } else if (r < 0.13) addD('cactus', x, y, 0.8 + r * 3);
         else if (r < 0.2) addD('rock', x, y, 0.8);
-        else if (r < 0.27) addD('bush', x, y);
+        else if (r < 0.27 && !sandy(x, y)) addD('bush', x, y);
       } else if (r < 0.12) addD('palm', x, y);
-      else if (r < 0.3) addD('bush', x, y);
+      else if (r < 0.3 && !sandy(x, y)) addD('bush', x, y);
     }
   // Don Chente's hedge maze
   const m = PLACES.hacienda;

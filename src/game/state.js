@@ -63,9 +63,9 @@ const P = {
   mel: 0,
 };
 const WPN = {
-  fists: { n: 'Fists', ic: '✊', mel: 1, dmg: 16, rng: 44, cd: 0.34 },
-  machete: { n: 'Rusty Machete', ic: '🔪', mel: 1, dmg: 46, rng: 54, cd: 0.4, only: 'cletus' },
-  chancla: { n: 'La Chancla Táctica', ic: '🩴', thr: 'chancla', dmg: 24, cd: 0.55, max: 60, price: 120, qty: 20 },
+  fists: { n: 'Fists', ic: '✊', mel: 1, dmg: 16, rng: 22, cd: 0.34 },
+  machete: { n: 'Rusty Machete', ic: '🔪', mel: 1, dmg: 46, rng: 30, cd: 0.4, only: 'cletus', price: 250 },
+  chancla: { n: 'The Slipper', ic: '🩴', mel: 1, dmg: 22, rng: 25, cd: 0.3, price: 40 },
   pistol: { n: 'La Discreta', ic: '🔫', dmg: 19, sp: 1150, cd: 0.2, spr: 0.035, max: 240, price: 150, qty: 60 },
   smg: { n: 'La Matraca', ic: '🎶', dmg: 11, sp: 1150, cd: 0.075, spr: 0.09, max: 480, auto: 1, price: 600, qty: 150 },
   shotgun: {
@@ -94,20 +94,17 @@ const FOE = {
   cop1: { look: 'cop1', hp: 55, w: 'pistol', sp: 110, cop: 1 },
   cop2: { look: 'cop2', hp: 90, w: 'smg', sp: 112, cop: 1 },
   cop3: { look: 'cop3', hp: 120, w: 'smg', sp: 115, cop: 1 },
-  abuela: { look: 'abuela', hp: 60, w: 'chancla', sp: 96, cop: 1, nk: 1 },
   skeleton: { look: 'skeleton', hp: 50, w: 'pistol', sp: 108 },
   catrina: { look: 'catrina', hp: 85, w: 'smg', sp: 108 },
   luchador: { look: 'luchador', hp: 120, w: 'fists', sp: 120 },
   guard: { look: 'thug', hp: 55, w: 'pistol', sp: 105 },
   ghost: { look: 'catrina', hp: 60, w: 'pistol', sp: 120 },
 };
-const hpK = () => D().hp;
+const hpK = () => BAL.hp;
+const canUse = (w) => !WPN[w].only || WPN[w].only === P.who;
 function curList() {
   return WORD.filter(
-    (w) =>
-      w === 'fists' ||
-      (w === 'machete' && P.who === 'cletus') ||
-      ((SAVE.own[w] || SAVE.ammo[w] > 0 || SET.ammo) && !WPN[w].mel),
+    (w) => w === 'fists' || (canUse(w) && (SAVE.own[w] || (!WPN[w].mel && (SAVE.ammo[w] > 0 || SET.ammo)))),
   );
 }
 function cycleWeapon(d) {

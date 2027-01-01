@@ -372,7 +372,7 @@ function syncPed(dt) {
   for (const p of PED) {
     if (p.hid) continue;
     const d = dist(p.x, p.y, CAM.px, CAM.pz);
-    p.gy = p.jz || groundH(p.x, p.y);
+    p.gy = floorH(p.x, p.y);
     if (d > R || (d > 200 && !inView(p.x, p.y, 90))) continue;
     live.add(p);
     let o = OB.ped.get(p);
@@ -389,25 +389,23 @@ function syncPed(dt) {
     const cur = PI / 2 - g.rotation.y;
     g.rotation.y -= angDiff(cur, p.a) * (1 - Math.exp(-dt * 11));
     const aimP =
-      (p.pose === 'a' ||
-        p.fired > 0 ||
-        (p.kind === 'foe' && !p.guard && !p.wait && !p.leave && p.wp !== 'fists' && p.wp !== 'chancla')) &&
+      (p.pose === 'a' || p.fired > 0 || (p.kind === 'foe' && !p.guard && !p.wait && !p.leave && !WPN[p.wp].mel)) &&
       !p.dead;
     const sp = p.moving ? (p.st === 'flee' ? 165 : p.sp || 60) : 0;
     let st =
       p.dead || p.down > 0
         ? 'down'
-        : p.mel > 0
-          ? p.wp === 'chancla'
-            ? 'throw'
-            : 'melee'
-          : p.pose === 'u'
-            ? 'panic'
-            : p.dance
-              ? 'dance'
-              : p.moving
-                ? 'walk'
-                : 'idle';
+        : p.gy === SWIM_Y
+          ? 'swim'
+          : p.mel > 0
+            ? 'melee'
+            : p.pose === 'u'
+              ? 'panic'
+              : p.dance
+                ? 'dance'
+                : p.moving
+                  ? 'walk'
+                  : 'idle';
     const near = d < 700;
     const w = p.kind === 'foe' && !p.dead ? p.wp : p.kind === 'ally' ? 'pistol' : null;
     if (near) o.weapon(w === 'fists' ? null : w);
@@ -430,7 +428,6 @@ function syncPed(dt) {
         near ? dt : dt * 3,
       );
     if (p.dead) g.visible = p.dt < 8.4 || Math.floor(p.dt * 10) % 2 === 0;
-    if (p.shot > 0) pxAdd(FXP.a, p.x, p.gy + 18, p.y, 26, 1, 0.8, 0.6, 0.6);
     if (p.guard && !p.alert && d < 900) {
       poolAt(
         p.x + Math.cos(p.a) * 85,
@@ -459,7 +456,7 @@ function syncPed(dt) {
       !(CAM.view === 2 && !cut2) &&
       !(P.inv > 0 && !cut2 && !P.dead && P.inv < 2.9 && Math.floor(G.t * 12) % 2 === 0 && P.inv > 1.6);
     const wet = P.wet;
-    g.position.set(P.x, (wet ? -17 : P.gy) + (P.jz || 0), P.y);
+    g.position.set(P.x, (P.gy || 0) + (P.jz || 0) + (wet ? Math.sin(G.t * 1.7 + P.x * 0.01) * 0.9 : 0), P.y);
     const face = CAM.ads && !cut2 ? P.aim : P.a;
     g.rotation.y -= angDiff(PI / 2 - g.rotation.y, face) * (1 - Math.exp(-dt * 16));
     const aim = !wet && !P.dead && (P.fired > 0 || MOUSE.rdown) && !WPN[P.wp].mel && !cut2;
@@ -489,7 +486,6 @@ function syncPed(dt) {
       },
       dt,
     );
-    if (P.shot > 0) pxAdd(FXP.a, P.x, P.gy + 18, P.y, 26, 1, 0.2, 0.25, 0.6);
   } else if (PLC) {
     putChar(PLC);
     PLC = null;
@@ -642,34 +638,7 @@ function syncThings(dt, night) {
     tr = FXP.tr.geometry.attributes.position.array;
   let ti = 0;
   for (const b of BUL) {
-    if (b.hh === undefined) {
-      const src =
-        b.own === 'p'
-          ? P.veh
-            ? P.veh.gy + (VM[P.veh.m].fly ? 4 : 14)
-            : (P.gy || 0) + (P.jz || 0) + 20
-          : b.z > 30
-            ? 0
-            : groundH(clamp(b.x, 1, W - 1), clamp(b.y, 1, H - 1)) + 19;
-      b.hh = src;
-      const tg =
-          b.own === 'p'
-            ? P.lock
-              ? (P.lock.gy || 0) + (P.lock.m ? 12 : 17)
-              : AIM.h
-            : P.veh
-              ? P.veh.gy + 10
-              : (P.gy || 0) + 17,
-        D2 =
-          b.own === 'p' && !P.lock
-            ? Math.max(60, AIM.d)
-            : Math.max(
-                60,
-                dist(b.x, b.y, P.lock && b.own === 'p' ? P.lock.x : P.x, P.lock && b.own === 'p' ? P.lock.y : P.y),
-              );
-      b.vh2 = ((tg - src) / D2) * Math.hypot(b.vx, b.vy);
-    }
-    b.hh += b.vh2 * G.dt;
+    if (b.hh === undefined) continue; // not moved yet, see bulUpd
     const s = Math.hypot(b.vx, b.vy) || 1;
     if (!b.k) {
       if (ti < 200) {
@@ -677,7 +646,7 @@ function syncThings(dt, night) {
         tr[ti * 6 + 1] = b.hh;
         tr[ti * 6 + 2] = b.y;
         tr[ti * 6 + 3] = b.x - (b.vx / s) * 20;
-        tr[ti * 6 + 4] = b.hh - (b.vh2 / s) * 20;
+        tr[ti * 6 + 4] = b.hh - (b.vh / s) * 20;
         tr[ti * 6 + 5] = b.y - (b.vy / s) * 20;
         ti++;
       }
@@ -703,8 +672,8 @@ function syncThings(dt, night) {
         for (let i = 0; i < 4; i++) q.with(M4.rx((i * PI) / 2), () => q.box(-6, 2.4, 0, 4, 3, 0.4));
         m.geometry = q.geo();
       } else {
-        m.position.set(0, b.k === 'chancla' ? 0 : 1, 0);
-        m.scale.setScalar(b.k === 'chancla' ? 1.6 : 1.3);
+        m.position.set(0, 1, 0);
+        m.scale.setScalar(1.3);
       }
       o.add(m);
       SC.add(o);
@@ -716,8 +685,7 @@ function syncThings(dt, night) {
       b.k === 'elote' || b.k === 'molotov' ? lerp(gh + 2, b.hh, clamp(b.l / b.l0, 0, 1)) + arc : Math.max(gh + 4, b.hh);
     o.position.set(b.x, b.sh, b.y);
     if (b.k === 'rocket') o.rotation.set(0, -Math.atan2(b.vy, b.vx), 0);
-    else o.rotation.set(G.t * 4, G.t * (b.k === 'chancla' ? 21 : 9), G.t * 3);
-    if (b.k === 'chancla' && rnd() < 0.5) part(b.x, b.y, { abs: b.sh, c: '#ff8fc0', r: 2, l: 0.25, a: 0.5 });
+    else o.rotation.set(G.t * 4, G.t * 9, G.t * 3);
   }
   FXP.tr.geometry.setDrawRange(0, ti * 2);
   FXP.tr.geometry.attributes.position.needsUpdate = true;
@@ -885,7 +853,7 @@ function syncFx(dt, night) {
     ly = f.y;
     lh = (f.gh || 0) + 26;
   }
-  if (k === 0 && P.fired > 0.24) {
+  if (k === 0 && P.muz > 0) {
     k = 0.32;
     lx = P.x + Math.cos(P.fa) * 20;
     ly = P.y + Math.sin(P.fa) * 20;

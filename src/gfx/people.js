@@ -40,21 +40,27 @@ const RB = {
   has(L) {
     return this.ready && !!this.models[this.map[L]];
   },
-  load() {
-    if (!window.PEOPLE_GLB || !THREE.GLTFLoader) return;
+  /* returns a promise that is done when the people can be used; a failure falls back to the simple figures */
+  load(progress = () => {}) {
+    if (!window.PEOPLE_GLB || !THREE.GLTFLoader) return Promise.resolve();
     const loader = new THREE.GLTFLoader(),
       names = Object.keys(PEOPLE_GLB);
-    Promise.all(
-      names.map(
-        (n) =>
-          new Promise((ok, no) => {
-            const s = atob(PEOPLE_GLB[n]),
-              a = new Uint8Array(s.length);
-            for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
-            loader.parse(a.buffer, '', (g) => ok([n, g]), no);
-          }),
-      ),
-    )
+    const one = (n) =>
+      new Promise((ok, no) => {
+        const s = atob(PEOPLE_GLB[n]),
+          a = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+        loader.parse(a.buffer, '', (g) => ok([n, g]), no);
+      });
+    // one at a time, so the loading screen stays smooth
+    return (async () => {
+      const list = [];
+      for (const n of names) {
+        list.push(await one(n));
+        progress(list.length / names.length);
+      }
+      return list;
+    })()
       .then((list) => {
         for (const [n, g] of list) {
           if (n.startsWith('anim_')) {
@@ -239,11 +245,39 @@ class RChar {
       this.arm('L', [0.8, -0.1, 0.5], [0.5, 0.2, 0.8]);
       this.arm('R', [-0.8, -0.1, 0.5], [-0.5, 0.2, 0.8]);
     }
+    /* swimming: front crawl while moving, treading water when still. Directions are in the character's upright space. */
+    const crawl = st === 'swim' && v > 1;
+    this.prone = lerp(this.prone || 0, crawl ? 1 : 0, 1 - Math.exp(-dt * 5));
     if (st === 'swim') {
-      drop = 0.75;
-      const a = Math.sin(t * 5);
-      this.arm('L', [0.4, a * 0.6, 1], [0.1, a * 0.4, 1]);
-      this.arm('R', [-0.4, -a * 0.6, 1], [-0.1, -a * 0.4, 1]);
+      this.stroke = (this.stroke || 0) + dt * (crawl ? clamp(2.6 + v * 0.55, 3, 6.5) : 2.6);
+      const a = this.stroke,
+        q = this.prone;
+      for (const [n, x, ph] of [
+        ['L', 1, 0],
+        ['R', -1, PI],
+      ]) {
+        const up = Math.sin(a + ph),
+          fw = Math.cos(a + ph),
+          sc = Math.sin(a * 1.1 + ph * 0);
+        // crawl: the arm circles forward over the water and pulls back under it; treading: both arms scull sideways
+        this.arm(
+          n,
+          [x * lerp(0.9, 0.28, q), lerp(-0.45, up, q), lerp(0.45 + sc * 0.45, fw, q)],
+          [
+            x * lerp(0.75, up > 0 ? 0.35 : 0.05, q),
+            lerp(-0.15, up > 0 ? up * 0.25 : up, q),
+            lerp(0.7 - sc * 0.7, fw + (up > 0 ? 0.7 : 0.1), q),
+          ],
+        );
+        const kick = Math.sin(a * 2.4 + ph);
+        this.leg(
+          n,
+          [x * lerp(0.22, 0.06, q), lerp(-1, -0.12 + kick * 0.22, q), lerp(0.45 + kick * 0.25, -1, q)],
+          [x * lerp(0.1, 0.03, q), lerp(-1, -0.05 + Math.min(0, kick) * 0.35, q), lerp(-0.35 + kick * 0.3, -1, q)],
+        );
+      }
+      const h = this.bone.Head;
+      if (h && q > 0.05) this.point('Neck', 'Head', 0, 0.45, 1, q * 0.8);
     }
     if (s.aim) {
       const p = s.pitch || 0;
@@ -270,9 +304,10 @@ class RChar {
     this.drop = lerp(this.drop, drop, 1 - Math.exp(-dt * 14));
     this.inner.position.y = -this.drop * U;
     this.by = lerp(this.by, st === 'down' ? 1 : 0, 1 - Math.exp(-dt * 7));
-    this.m.rotation.x = (-this.by * PI) / 2;
-    this.m.position.y = this.by * 2.2;
-    this.m.position.z = this.by * 10;
+    // prone swimmers pivot so the body lies along the surface, 13 units above the feet
+    this.m.rotation.x = (-this.by * PI) / 2 + this.prone * 1.38;
+    this.m.position.y = this.by * 2.2 + this.prone * 9.5 - (st === 'swim' ? (1 - this.prone) * 3.5 : 0);
+    this.m.position.z = this.by * 10 - this.prone * 13;
     if (this.wm) {
       this.g.updateWorldMatrix(true, true);
       this.g.worldToLocal(this.bone.R_Hand.getWorldPosition(this.wm.position));

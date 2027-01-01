@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   CHANCLA HEAT: EL SUEÑO MEXICANO  —  an original single-player game
+   GRAND THEFT TACO  —  an original single-player game
    01 CORE: helpers, settings, save data, input
    ===================================================================== */
 const TAU = Math.PI * 2,
@@ -113,6 +113,7 @@ class LRU {
 }
 
 /* ---------- persistent settings + save ---------- */
+// the storage names predate the game's new title; keeping them keeps everyone's saves
 const SKEY = 'chancla-heat-settings-v1',
   GKEY = 'chancla-heat-save-v1';
 const store = {
@@ -143,7 +144,6 @@ const SET = Object.assign(
     showFps: false,
     dynamic: true,
     shake: 70,
-    difficulty: 'normal',
     subSize: 'medium',
     subtitles: true,
     minimap: 'north',
@@ -227,14 +227,10 @@ const QUAL = {
   },
 };
 const Q = () => QUAL[SET.quality] || QUAL.high;
-const DIFF = {
-  easy: { acc: 0.45, dmg: 0.55, chancla: 0.5, timer: 1.5, heat: 0.6, veh: 0.6, hp: 0.8 },
-  normal: { acc: 0.75, dmg: 1, chancla: 1, timer: 1.15, heat: 1, veh: 1, hp: 1 },
-  hard: { acc: 1.05, dmg: 1.5, chancla: 1.4, timer: 0.95, heat: 1.7, veh: 1.7, hp: 1.25 },
-};
-const D = () => DIFF[SET.difficulty] || DIFF.normal;
+/* one balance for everybody: enemy accuracy, damage taken, mission time, heat gain, vehicle damage, enemy health */
+const BAL = { acc: 0.75, dmg: 1, timer: 1.15, heat: 1, veh: 1, hp: 1 };
 const newSave = () => ({
-  v: 1,
+  v: 2,
   char: 'brad',
   cash: 500,
   spanish: 1,
@@ -243,21 +239,29 @@ const newSave = () => ({
   ending: null,
   props: {},
   time: 0.3,
-  stats: { dodged: 0, tacos: 0, sicarios: 0, stolen: 0, pesos: 0, chats: 0, busted: 0, burned: 0, boom: 0, km: 0 },
+  stats: { tacos: 0, sicarios: 0, stolen: 0, pesos: 0, chats: 0, busted: 0, burned: 0, boom: 0, km: 0 },
   side: {},
   chars: {
     brad: { hp: 100, armor: 0, sp: 100 },
     kyle: { hp: 100, armor: 0, sp: 100 },
     cletus: { hp: 100, armor: 0, sp: 100 },
   },
-  ammo: { chancla: 20, pistol: 90, smg: 0, shotgun: 0, elote: 3, molotov: 2, rocket: 0 },
-  own: { pistol: 1, chancla: 1 },
+  // everyone starts with bare fists; guns are bought, or handed over when a mission needs one
+  ammo: { pistol: 0, smg: 0, shotgun: 0, elote: 0, molotov: 0, rocket: 0 },
+  own: {},
   pos: null,
 });
 let SAVE = (() => {
   const n = newSave(),
     s = store.get(GKEY);
-  if (!s || s.v !== 1) return n;
+  if (!s || !(s.v === 1 || s.v === 2)) return n;
+  if (s.v === 1) {
+    // saves from before the slipper stopped being a thrown weapon and the free starting guns went away
+    s.v = 2;
+    if (s.ammo) delete s.ammo.chancla;
+    if (s.own) delete s.own.chancla;
+    if (!Object.keys(s.done || {}).length) s.ammo = s.own = {};
+  }
   for (const k of ['stats', 'chars', 'ammo', 'own']) s[k] = Object.assign(n[k], s[k]);
   return Object.assign(n, s);
 })();

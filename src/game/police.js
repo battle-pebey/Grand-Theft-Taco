@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- heat ---------- */
 const HTH = [0, 12, 48, 105, 180, 275],
-  HNAME = ['', 'Vecinos', 'Policía Municipal', 'Policía Estatal', 'Federales', 'Ejército Mexicano'];
+  HNAME = ['', 'Local patrol', 'City police', 'State police', 'Federal agents', 'The army'];
 const HEAT = {
   lv: 0,
   seen: 0,
@@ -23,7 +23,7 @@ const HEAT = {
     if (l > this.lv) {
       this.lv = l;
       SFX.heat();
-      toast(`${l} chancla${l > 1 ? 's' : ''} of heat: ${HNAME[l]}`);
+      toast(`Wanted: ${l} star${l > 1 ? 's' : ''}. ${HNAME[l]} on the way.`);
       hudDirty = true;
     }
     this.seen = 0;
@@ -72,7 +72,7 @@ const HEAT = {
           this.seen = 0;
           break;
         }
-    const need = (5 + this.lv * 2) * (SET.difficulty === 'hard' ? 1.5 : 1);
+    const need = 5 + this.lv * 2;
     this.need = need;
     if (this.seen > need && !SET.heat5) {
       this.clear();
@@ -96,13 +96,6 @@ const HEAT = {
     const onW = P.veh && VM[P.veh.m].boat && rawWater(P.x, P.y),
       air = P.veh && VM[P.veh.m].fly;
     const want = [0, 1, 2, 3, 4, 4][L];
-    if (L === 1 && foot < 4 && this.seen < 2.5 && !onW && !air && regionAt(P.x, P.y).id !== 'sm') {
-      const [x, y] = freeSpot(P.x, P.y, 520);
-      if (dist(x, y, P.x, P.y) > 260) {
-        mkFoe('abuela', x, y);
-        SFX.abuela();
-      }
-    }
     if (cars < want && this.seen < 2.5 && !air) {
       const m = L < 4 ? 'police' : L < 5 ? 'federal' : 'humvee';
       if (onW) {
@@ -134,7 +127,7 @@ const HEAT = {
         col: '#5f6137',
       });
     }
-    if ((L === 3 || (L >= 3 && SET.difficulty === 'hard')) && P.veh && !onW && !air && rnd() < 0.16) {
+    if (L === 3 && P.veh && !onW && !air && rnd() < 0.16) {
       const v = P.veh,
         a = Math.atan2(v.vy, v.vx),
         n = nearestNode(P.x + Math.cos(a) * 1000, P.y + Math.sin(a) * 1000, true);

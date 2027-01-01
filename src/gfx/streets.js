@@ -720,22 +720,22 @@ function buildStreets() {
       L = r2.l / 2,
       w = r2.w / 2;
     K.with(M4.mul(M4.t(r2.x, h, r2.y), M4.ry(-r2.a)), () => {
-      const c1 = lin('#b7793f');
-      K.color(c1).quad([-L, 0.2, w], [L, r2.h, w], [L, r2.h, -w], [-L, 0.2, -w]);
-      K.color(lin('#7a4e28')).quad([-L, 0, w], [L, -4, w], [L, r2.h, w], [-L, 0.2, w]);
-      K.quad([L, -4, -w], [-L, 0, -w], [-L, 0.2, -w], [L, r2.h, -w]);
-      K.quad([L, -4, w], [L, -4, -w], [L, r2.h, -w], [L, r2.h, w]);
-      for (let i = 0; i < 4; i++) {
-        const u = -0.7 + i * 0.42,
-          x = u * L,
-          hh = ((u + 1) / 2) * r2.h;
-        K.color(lin(i % 2 ? '#f2efe4' : '#d81f6a')).quad(
-          [x - 5, hh - ((5 / L) * r2.h) / 2 + 0.35, w * 0.92],
-          [x + 5, hh + ((5 / L) * r2.h) / 2 + 0.35, w * 0.92],
-          [x + 5, hh + ((5 / L) * r2.h) / 2 + 0.35, -w * 0.92],
-          [x - 5, hh - ((5 / L) * r2.h) / 2 + 0.35, -w * 0.92],
-        );
+      // plank deck on a timber frame
+      const at = (x) => ((x + L) / (2 * L)) * r2.h + 0.2,
+        n = 16;
+      for (let i = 0; i < n; i++) {
+        const x0 = -L + (i / n) * 2 * L,
+          x1 = -L + ((i + 1) / n) * 2 * L - 0.5;
+        K.color(shadeL(lin('#8d6b47'), 0.75 + 0.45 * h2(i, r2.x | 0)));
+        K.quad([x0, at(x0), w], [x1, at(x1), w], [x1, at(x1), -w], [x0, at(x0), -w]);
+        K.quad([x1, at(x1) - 1.6, -w], [x0, at(x0) - 1.6, -w], [x0, at(x0), -w], [x1, at(x1), -w]);
+        K.quad([x0, at(x0) - 1.6, w], [x1, at(x1) - 1.6, w], [x1, at(x1), w], [x0, at(x0), w]);
       }
+      K.color(lin('#54402c'));
+      K.quad([-L, -1.4, -w], [L, r2.h - 1.6, -w], [L, r2.h - 1.6, w], [-L, -1.4, w]); // underside
+      for (const u of [-0.1, 0.45, 0.94])
+        for (const z of [-w + 3, 0, w - 3]) K.box(u * L, (at(u * L) - 8) / 2, z, 2.6, at(u * L) + 6, 2.6);
+      for (const u of [0.45, 0.94]) K.box(u * L, at(u * L) * 0.5, 0, 1.6, 2.6, w * 2 - 4);
     });
   }
   const vm = (W3.vm = new THREE.MeshStandardMaterial({
