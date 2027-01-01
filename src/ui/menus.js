@@ -226,6 +226,7 @@ const UI = {
       ['Voices and sound', () => UI.voices()],
       ['Settings', () => UI.settings()],
       ['Controls', () => UI.guide()],
+      ['Credits', () => UI.credits()],
       ['Quit', quitDesktop],
     ];
     const m = $('#menu');
@@ -256,6 +257,11 @@ const UI = {
     clearInterval(this.pi);
     Voice.stop();
     if (G.state === 'title') this.title();
+  },
+  credits() {
+    this.panel('Credits', (el) => {
+      el.innerHTML = '<iframe class="credits" title="Credits" src="models/CREDITS.txt"></iframe>';
+    });
   },
   settings() {
     this.panel('Settings & Graphics', (el) => settingsHTML(el));
@@ -300,7 +306,13 @@ const UI = {
   },
   /* finished missions can be replayed here; new ones start by travelling to their letter on the map */
   missionList(el, launch) {
-    const live = new Map(M.a ? [] : blips().filter((b) => b.m).map((b) => [b.m, b]));
+    const live = new Map(
+      M.a
+        ? []
+        : blips()
+            .filter((b) => b.m)
+            .map((b) => [b.m, b]),
+    );
     let f = String((M.next() || { act: 1 }).act);
     const draw = () => {
       const L =
@@ -550,14 +562,12 @@ const UI = {
   },
   tRadio(b) {
     this.tune = true;
-    b.innerHTML = `<div class="scroll"><div class="card" style="margin-bottom:14px"><h3>Car radio</h3><div class="mbtns">${STN.filter(
-      (s) => !s.hidden,
-    )
-      .map((s, i) => `<button class="btn ${SET.station === i ? '' : 'alt'}" data-st="${i}">${s.n}</button>`)
-      .join('')}</div><p id="stl" style="margin-top:10px;font-size:15px"></p></div><div id="ra"></div></div>`;
+    b.innerHTML = `<div class="scroll"><div class="card" style="margin-bottom:14px"><h3>Car radio</h3><div class="mbtns">${STN.map(
+      (s, i) => `<button class="btn ${SET.station === i ? '' : 'alt'}" data-st="${i}">${s.n}</button>`,
+    ).join('')}</div><p id="stl" style="margin-top:10px;font-size:15px"></p></div><div id="ra"></div></div>`;
     const sl = () => {
       const l = Radio.line();
-      $('#stl').textContent = l ? `${l[0]}: “${l[1]}”` : STN[0].tag;
+      $('#stl').textContent = l ? `${VOX[l[0]].n}: “${l[1]}”` : STN[0].tag;
     };
     sl();
     $$('[data-st]', b).forEach(

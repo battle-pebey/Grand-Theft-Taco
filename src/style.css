@@ -2130,3 +2130,10 @@ body.touch #low {
     animation: none;
   }
 }
+
+.credits {
+  width: 100%;
+  height: 72vh;
+  border: 0;
+  background: #e9e6df;
+}

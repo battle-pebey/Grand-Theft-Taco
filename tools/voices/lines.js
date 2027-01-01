@@ -5,12 +5,15 @@ const vm = require('vm');
 const src = (f) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', f), 'utf8');
 const c = vm.createContext({ out: [], addEventListener() {}, window: {}, setInterval() {}, document: {} });
 vm.runInContext(
-  [src('lines.js'), src('story.js'), src('ui/talk.js')].join('\n') +
+  [src('lines.js'), src('story.js'), src('ui/talk.js'), src('radio.js')].join('\n') +
     `
 const add = (l, lang = 'en') => {
   const i = l.indexOf('|');
   if (l[0] !== '!') out.push([l.slice(0, i), l.slice(i + 1), lang]);
 };
+for (const w in DJ)
+  for (const t of DJ[w])
+    for (const n of /\bN\b/.test(t) ? Object.values(DJNAME) : ['']) add(w + '|' + t.replace(/\bN\b/g, n));
 for (const w in BARK) for (const ev in BARK[w]) for (const t of BARK[w][ev]) add(w + '|' + t);
 for (const k in BANTER) for (const p of BANTER[k]) p.forEach((l) => add(l));
 for (const w of ['brad', 'kyle', 'cletus']) {

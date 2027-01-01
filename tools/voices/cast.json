@@ -243,5 +243,55 @@
    "ef_dora": 1
   },
   "speed": 0.95
+ },
+ "djtodd": {
+  "name": "DJ Todd",
+  "voice": {
+   "am_puck": 0.6,
+   "am_fenrir": 0.4
+  },
+  "accent": 0,
+  "speed": 1.14,
+  "pitch": 0.5
+ },
+ "djraza": {
+  "name": "Don Acordeón",
+  "voice": {
+   "em_santa": 0.7,
+   "em_alex": 0.3
+  },
+  "accent": 2,
+  "speed": 0.95,
+  "pitch": -1.2
+ },
+ "djnovela": {
+  "name": "Narradora",
+  "voice": {
+   "ef_dora": 0.7,
+   "af_heart": 0.3
+  },
+  "accent": 1,
+  "speed": 0.92,
+  "pitch": -0.4
+ },
+ "djflaca": {
+  "name": "La Flaca",
+  "voice": {
+   "af_kore": 0.5,
+   "ef_dora": 0.5
+  },
+  "accent": 1,
+  "speed": 1.05,
+  "pitch": 0
+ },
+ "djbreezy": {
+  "name": "Uncle Breezy",
+  "voice": {
+   "am_onyx": 0.7,
+   "am_adam": 0.3
+  },
+  "accent": 0,
+  "speed": 0.82,
+  "pitch": -1
  }
 }

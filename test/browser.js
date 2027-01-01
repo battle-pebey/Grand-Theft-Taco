@@ -10,6 +10,7 @@ const TYPE = {
   '.css': 'text/css',
   '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2',
+  '.txt': 'text/plain',
 };
 
 module.exports = async function open({ width = 320, height = 180, render = false, init, scale = 1 } = {}) {

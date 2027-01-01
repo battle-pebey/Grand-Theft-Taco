@@ -462,7 +462,6 @@ function tickGame(rdt) {
   fxUpd(dt);
   camUpd(rdt);
   if (play) {
-    Radio.upd(rdt);
     const c = context();
     G.prompt = c ? `<kbd>${c.k || 'E'}</kbd>${c.t}` : '';
     hudUpd(rdt);
@@ -478,6 +477,7 @@ function frame(ts) {
   last = ts;
   G.fa = lerp(G.fa, raw, 0.06);
   const dt = Math.min(raw, 1 / 24);
+  Radio.upd(raw);
   if (G.state === 'loading') {
     loadDraw(raw);
     G.rt += raw;
