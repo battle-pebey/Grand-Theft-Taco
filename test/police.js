@@ -162,7 +162,8 @@ const checks = () => {
       if (HEAT.seen > 4) HEAT.engage(true);
       s.n++;
       const c = VEH.filter((q) => q.cop && q.d && !q.dead && !VM[q.m].fly);
-      if (c.some((q) => dist(q.x, q.y, v.x, v.y) < 260)) s.near++;
+      // cars, or officers on foot when the robot driver got itself stuck
+      if ([...c, ...PED.filter((q) => q.cop && !q.dead)].some((q) => dist(q.x, q.y, v.x, v.y) < 300)) s.near++;
       if (HEAT.phase === 'chase') s.chase++;
       s.cars = Math.max(s.cars, c.length);
       s.blocks = Math.max(s.blocks, ROADBLOCKS.length);
