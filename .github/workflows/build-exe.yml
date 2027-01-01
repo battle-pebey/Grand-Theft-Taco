@@ -39,6 +39,7 @@ jobs:
         run: |
           ls -lh dist/*.exe
           test -f dist/Chancla-Heat-Setup.exe
+          npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | grep -E '^.index\.html'
           test -f dist/Chancla-Heat-Portable.exe
 
       - name: Upload to Actions artifacts
@@ -53,12 +54,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="build-${{ github.run_number }}"
+          TAG="chancla-${{ github.run_number }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe --clobber
           else
             gh release create "$TAG" \
               dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe \
+              --latest \
               --title "Chancla Heat build ${{ github.run_number }}" \
               --notes "Setup installs the game. Portable runs without installing."
           fi
