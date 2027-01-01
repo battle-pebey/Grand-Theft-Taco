@@ -364,7 +364,7 @@ function repairCar(v) {
   v.hp = maxHp(v);
   v.dents = v.off = v.out = v.op = v.dark = null;
   v.swing = null;
-  v.fire = v.burn = v.flat = 0;
+  v.fire = v.burn = v.flat = v.steam = v.ra = v.rw = 0;
   const o = OB.veh.get(v);
   if (o) {
     dropVeh(o);

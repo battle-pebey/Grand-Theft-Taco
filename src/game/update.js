@@ -13,7 +13,7 @@ function worldUpd(dt, pdt) {
   for (const v of VEH) {
     if (v.flash > 0) v.flash -= dt;
     const mine = v === P.veh;
-    if (v.d && !v.dead && !mine && !v.hold && !(v.stall > 0)) aiDrive(v, dt);
+    if (v.d && !v.dead && !mine && !v.hold && !(v.stall > 0) && !rolled(v)) aiDrive(v, dt);
     else if (!mine && !v.dead) {
       v.thr = 0;
       v.st = 0;

@@ -455,6 +455,11 @@ function tickGame(rdt) {
   let sl = 1;
   if (play && P.special && (P.who === 'brad' || P.who === 'kyle')) sl = 0.38;
   if (play && WHEEL.on) sl = 0.12;
+  if (G.crashT > 0) {
+    // a moment of slow motion for the really big crashes
+    G.crashT -= rdt;
+    if (play && !DLG.cut) sl = Math.min(sl, 0.3);
+  }
   G.slow = lerp(G.slow, sl, 0.14);
   const dt = rdt * G.slow * (DLG.cut ? 0.85 : 1),
     pdt = rdt * lerp(G.slow, 1, 0.62);

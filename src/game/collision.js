@@ -96,6 +96,8 @@ function shove(o, nx, ny, d) {
 /* keep a circle out of buildings and street furniture */
 function collide(o, r, vehicle) {
   let hitB = null;
+  // on a freeway, the lamps and roofs of the streets underneath are out of reach
+  const up = o.gy > 45 && o.gy - fs(F.h, clamp(o.x, 1, W - 1), clamp(o.y, 1, H - 1)) > 45 && deckTop(o.x, o.y, o.gy) !== undefined;
   const R0 = r + 14;
   for (const [dx, dy] of [
     [0, 0],
@@ -105,7 +107,7 @@ function collide(o, r, vehicle) {
     [0, -R0],
   ])
     for (const b of bNear(o.x + dx, o.y + dy)) {
-      if (b.flat) continue;
+      if (b.flat || (up && b.H && (b.gy || 0) + b.H < o.gy - 2)) continue;
       const [ex, ey] = BPAD[b.kind] || NOPAD,
         p = boxPush(o.x, o.y, r, b.x + b.w / 2, b.y + b.d / 2, b.w / 2 + ex, b.d / 2 + ey, 1, 0);
       if (!p) continue;
@@ -119,10 +121,10 @@ function collide(o, r, vehicle) {
     y1 = Math.floor((o.y + m) / BC);
   for (let yy = y0; yy <= y1; yy++)
     for (let xx = x0; xx <= x1; xx++) {
-      const l = dcells.get(yy * 1000 + xx);
+      const l = !up && dcells.get(yy * 1000 + xx);
       if (l)
         for (const d of l) {
-          if (vehicle && DLIGHT[d.t]) continue;
+          if (d.gone || (vehicle && DLIGHT[d.t])) continue;
           const R = DCOL[d.t],
             B = DBOX[d.t];
           if ((!R && !B) || Math.abs(o.x - d.x) > m || Math.abs(o.y - d.y) > m) continue;

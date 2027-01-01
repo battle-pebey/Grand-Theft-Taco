@@ -153,6 +153,7 @@ function aiDrive(v, dt) {
     m = VM[v.m];
   let tx, ty, want;
   const sp = Math.hypot(v.vx, v.vy);
+  if (d.t === 'traffic') return trafficDrive(v, dt); // traffic.js
   if (d.t === 'speed') return speederUpd(v, dt); // drivers.js
   if (d.t === 'wait') {
     v.thr = 0;
@@ -357,7 +358,20 @@ function vehPhys(v, dt) {
       v.thr = v.st = 0;
       f *= Math.exp(-dt * 1.6);
     }
-    [f, l] = drive(v, f, l, dt, s0);
+    if (rolled(v)) {
+      // on its side or roof: nothing to steer with, it slides until friction stops it
+      const s = Math.hypot(f, l),
+        k = s ? Math.max(0, 1 - (150 * dt) / s) : 0;
+      f *= k;
+      l *= k;
+      v.yr = 0;
+      v.av = (v.av || 0) * Math.exp(-dt * 0.9);
+      const t = v.av * dt;
+      v.a += t;
+      [f, l] = [f * Math.cos(t) + l * Math.sin(t), l * Math.cos(t) - f * Math.sin(t)];
+      v.wspin = 0;
+      v.ga = v.gl = 0;
+    } else [f, l] = drive(v, f, l, dt, s0);
     revs(v, dt);
   } else if (v.dead) {
     f *= Math.exp(-dt * 3);
@@ -434,7 +448,9 @@ function vehPhys(v, dt) {
       const q = { x: v.x + c2 * o, y: v.y + s2 * o, gy: v.gy };
       const ox = q.x,
         oy = q.y;
-      if (collide(q, r, 1)) {
+      const on = collide(q, r, 1);
+      if (on && on.t && breakDecor(v, on)) continue; // it gave way
+      if (on) {
         v.x += q.x - ox;
         v.y += q.y - oy;
         h = q;

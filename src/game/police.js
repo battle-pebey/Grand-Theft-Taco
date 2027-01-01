@@ -344,7 +344,7 @@ const HEAT = {
       cop: true,
       watch: 1,
       crew: 2,
-      gy: n.z,
+      gy: n.dk ? n.z : groundH(n.x, n.y, fs(F.h, n.x, n.y) + 4),
       d: { t: 'traffic', from: n.id, to: o.id },
     });
   },

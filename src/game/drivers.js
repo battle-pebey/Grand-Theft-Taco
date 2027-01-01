@@ -186,7 +186,7 @@ function pedAhead(v, want, sp) {
     const f = (l.x - v.x) * c + (l.y - v.y) * s,
       w = Math.abs(-(l.x - v.x) * s + (l.y - v.y) * c);
     if (f < half + 6 || f > look + half || w > l.hw * 0.75 || Math.abs(c * l.ux + s * l.uy) < 0.7) continue;
-    want = Math.min(want, Math.max(0, (f - half - 24) * 2));
+    want = Math.min(want, Math.sqrt(180 * Math.max(0, f - half - 24)));
   }
   return want;
 }
@@ -258,6 +258,21 @@ function speederUpd(v, dt) {
     v.d = { t: 'traffic', rush: kid ? 0 : 6 };
     if (kid) v.vx = v.vy = 0;
     v.drvMe = { ...driverOf(v).me, temper: 'hot' };
+    return;
+  }
+  // another car got in between: stand on the brakes instead of ploughing into it
+  const need = (d.sp * d.sp) / 1300 + 60,
+    block = VEH.some((o) => {
+      if (o === v || o.gone || apart(o, v)) return false;
+      const ax = (o.x - v.x) * d.dx + (o.y - v.y) * d.dy,
+        pe = Math.abs((o.x - v.x) * d.dy - (o.y - v.y) * d.dx),
+        vo = o.vx * d.dx + o.vy * d.dy;
+      return ax > 0 && ax < f + 60 && ax < need + VM[o.m].l / 2 - vo * 0.35 && pe < VM[v.m].w / 2 + VM[o.m].l / 2;
+    });
+  if (block) {
+    v.d = { t: 'traffic' };
+    v.lock = 0.5;
+    sfxAt('horn', v.x, v.y);
     return;
   }
   if (!d.h && f < 420) {

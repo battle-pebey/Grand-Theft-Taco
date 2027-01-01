@@ -96,7 +96,7 @@ function propsUpd(night = 0) {
     if (!K.cells) continue;
     for (let j = Math.floor((z - r) / PC); j <= Math.floor((z + r) / PC); j++)
       for (let i = Math.floor((x - r) / PC); i <= Math.floor((x + r) / PC); i++)
-        for (const p of K.cells.get(j * 1000 + i) || []) if (Math.hypot(p[0] - x, p[2] - z) < r) l.push(p);
+        for (const p of K.cells.get(j * 1000 + i) || []) if (!p.gone && Math.hypot(p[0] - x, p[2] - z) < r) l.push(p);
     if (l.length && !K.parts) propLoad(K);
     for (const p of K.parts || []) {
       if (!p.im || p.im.instanceMatrix.count < l.length) {
