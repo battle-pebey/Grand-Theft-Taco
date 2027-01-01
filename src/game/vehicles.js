@@ -45,7 +45,8 @@ function hurtVeh(v, dmg, own) {
   }
   if (v.hp <= 0) {
     if (v === P.veh && !v.burn) {
-      v.burn = 1.6;
+      v.burn = 2.4;
+      v.fire = 1;
       toast('Get out! It is about to blow!');
       return;
     }
@@ -64,7 +65,7 @@ function wreck(v, own = 'e') {
   }
   explode(v.x, v.y, 120, 110, own === 'p' ? 'p' : 'e', { wreck: 1 });
   v.ocol = v.col;
-  v.col = '#3a3438';
+  carBoom(v);
   if (M.a) M.onWreck(v, own);
 }
 function spawnNode(r0, r1) {
@@ -325,7 +326,16 @@ function vehPhys(v, dt) {
   if (v === P.veh && P.who === 'kyle') {
     mx *= 1.06;
   }
-  if (v.dead) {
+  const wheels = !m.fly && !m.boat;
+  if (wheels) {
+    const s0 = mx / m.mx / (v.nitro > 0 ? 1.5 : 1) / (v === P.veh && P.who === 'kyle' ? 1.06 : 1);
+    if (v.dead) {
+      v.thr = v.st = 0;
+      f *= Math.exp(-dt * 1.6);
+    }
+    [f, l] = drive(v, f, l, dt, s0);
+    revs(v, dt);
+  } else if (v.dead) {
     f *= Math.exp(-dt * 3);
     l *= Math.exp(-dt * 5);
   } else {
@@ -339,12 +349,14 @@ function vehPhys(v, dt) {
     v.a +=
       v.st * tr * dt * clamp(f / (m.boat || m.fly ? 150 : 130), -1, 1) * (1 - 0.3 * clamp(Math.abs(f) / 900, 0, 1));
   }
-  const g = v.hb
-    ? 1.5
-    : m.heli && v === P.veh
-      ? 0.9
-      : m.grip * (P.special && P.who === 'kyle' && v === P.veh ? 1.5 : 1);
-  l *= Math.exp(-dt * g);
+  if (!wheels) {
+    const g = v.hb
+      ? 1.5
+      : m.heli && v === P.veh
+        ? 0.9
+        : m.grip * (P.special && P.who === 'kyle' && v === P.veh ? 1.5 : 1);
+    l *= Math.exp(-dt * g);
+  }
   v.slip = Math.abs(l);
   const c2 = Math.cos(v.a),
     s2 = Math.sin(v.a);
@@ -377,7 +389,10 @@ function vehPhys(v, dt) {
       const s = Math.hypot(v.vx, v.vy);
       v.vx *= -0.25;
       v.vy *= -0.25;
-      if (s > 130) impact(v, s * 0.7);
+      if (s > 130) {
+        const q = Math.sign(v.f || 1);
+        impact(v, s * 0.7, { x: v.x + c2 * m.l * 0.5 * q, y: v.y + s2 * m.l * 0.5 * q, nx: -c2 * q, ny: -s2 * q });
+      }
     }
   }
   // hull collision
@@ -399,6 +414,7 @@ function vehPhys(v, dt) {
         v.x += q.x - ox;
         v.y += q.y - oy;
         h = q;
+        h.o = o;
       }
     }
   }
@@ -414,14 +430,7 @@ function vehPhys(v, dt) {
     }
   }
   if (h && h.nx !== undefined) {
-    const vn = v.vx * h.nx + v.vy * h.ny;
-    if (vn < 0) {
-      v.vx -= 1.25 * vn * h.nx;
-      v.vy -= 1.25 * vn * h.ny;
-      if (-vn > 130) {
-        impact(v, -vn);
-      }
-    }
+    hitWall(v, h, r);
   }
   if (!m.boat && wet && !roadAt(v.x, v.y, 6) && !v.dead) {
     v.sink = (v.sink || 0) + dt;
@@ -455,24 +464,7 @@ function vehPhys(v, dt) {
       if (M.a) M.onWreck(v, 'e');
     }
   } else v.sink = 0;
-  if (Q().skid && !m.boat && v.slip > 85 && dist(v.x, v.y, CAM.x, CAM.y) < 900) {
-    for (const k of [-1, 1])
-      SKID.push({
-        x: v.x - c2 * m.l * 0.3 - s2 * k * m.w * 0.4,
-        y: v.y - s2 * m.l * 0.3 + c2 * k * m.w * 0.4,
-        a: v.a,
-        t: 9,
-      });
-    if (SKID.length > 520) SKID.splice(0, SKID.length - 520);
-    if (rnd() < 0.35) part(v.x - c2 * m.l * 0.4, v.y - s2 * m.l * 0.4, { c: '#e8dcc8', r: 7, l: 0.5, a: 0.4, gr: 14 });
-  } else if (!m.boat && sp0 > 220 && rnd() < 0.14 && !roadAt(v.x, v.y) && dist(v.x, v.y, CAM.x, CAM.y) < 900)
-    part(v.x - c2 * m.l * 0.4, v.y - s2 * m.l * 0.4, {
-      c: regionAt(v.x, v.y).id === 'tr' ? '#d0764a' : '#d9c49a',
-      r: 8,
-      l: 0.7,
-      a: 0.45,
-      gr: 16,
-    });
+  if (!m.boat) tyreFx(v, c2, s2, sp0, dt);
   if (m.boat && wet && sp0 > 90 && rnd() < 0.6)
     for (const k of [-1, 1])
       part(v.x - c2 * m.l * 0.35 - s2 * k * m.w * 0.4, v.y - s2 * m.l * 0.35 + c2 * k * m.w * 0.4, {
@@ -485,122 +477,7 @@ function vehPhys(v, dt) {
         vy: c2 * k * 30,
       });
 }
-function impact(v, s) {
-  const near = dist(v.x, v.y, CAM.x, CAM.y) < 800;
-  if (near) SFX.crash(clamp(s / 500, 0.15, 1));
-  if (v === P.veh) {
-    shake(s / 60);
-    if (s > 420) Radio.crime('crash');
-    if (M.a && M.a.fragile && s > 190) {
-      M.a.frag = (M.a.frag || 0) + s / 16;
-    }
-  }
-  hurtVeh(v, Math.max(0, s - (v === P.veh ? 260 : 150)) * (v === P.veh ? 0.05 : 0.09), 'e');
-  if (near) burst(v.x, v.y, 5, { s: 140, up: 80, r: 3, c: ['#ffd166', '#fff', '#c0c7cf'], l: 0.35 });
-}
-function vehPairs() {
-  for (let i = 0; i < VEH.length; i++) {
-    const a = VEH[i],
-      A = VM[a.m];
-    if (A.fly && a.z > 30) continue;
-    for (let j = i + 1; j < VEH.length; j++) {
-      const b = VEH[j],
-        B = VM[b.m];
-      if (B.fly && b.z > 30) continue;
-      const dx = b.x - a.x,
-        dy = b.y - a.y,
-        R = A.R + B.R;
-      if (Math.abs(dx) > R || Math.abs(dy) > R) continue;
-      const oa = A.l * 0.5 - A.w * 0.5,
-        ob = B.l * 0.5 - B.w * 0.5;
-      for (const p of oa > 8 ? [-oa, 0, oa] : [0])
-        for (const q of ob > 8 ? [-ob, 0, ob] : [0]) {
-          const ax = a.x + Math.cos(a.a) * p,
-            ay = a.y + Math.sin(a.a) * p,
-            bx = b.x + Math.cos(b.a) * q,
-            by = b.y + Math.sin(b.a) * q;
-          let ex = bx - ax,
-            ey = by - ay,
-            d = Math.hypot(ex, ey),
-            mr = (A.w + B.w) * 0.5;
-          if (d < mr && d > 0.01) {
-            ex /= d;
-            ey /= d;
-            const ma = A.rail ? 1e6 : (A.heavy || 1) * (A.bike ? 0.5 : 1),
-              mb = B.rail ? 1e6 : (B.heavy || 1) * (B.bike ? 0.5 : 1),
-              o = mr - d;
-            a.x -= (ex * o * mb) / (ma + mb);
-            a.y -= (ey * o * mb) / (ma + mb);
-            b.x += (ex * o * ma) / (ma + mb);
-            b.y += (ey * o * ma) / (ma + mb);
-            const rv = (b.vx - a.vx) * ex + (b.vy - a.vy) * ey;
-            if (rv < 0) {
-              const J = (-1.3 * rv) / (1 / ma + 1 / mb);
-              a.vx -= (J / ma) * ex;
-              a.vy -= (J / ma) * ey;
-              b.vx += (J / mb) * ex;
-              b.vy += (J / mb) * ey;
-              if (-rv > 120) {
-                const s = -rv;
-                const pa = a === P.veh,
-                  pb = b === P.veh;
-                impact(pa ? a : b, s * (pa ? mb / (ma + mb) : ma / (ma + mb)) * 1.4);
-                const o2 = pa ? b : a;
-                if (pa || pb) {
-                  hurtVeh(o2, Math.max(0, s - 110) * 0.22 * ((pa ? A.heavy : B.heavy) || 1) ** 0.5, 'p');
-                  if (o2.cop && Math.hypot(P.vx, P.vy) > Math.hypot(o2.vx, o2.vy) + 60) crime(2);
-                }
-              }
-            }
-          }
-        }
-    }
-  }
-}
 /* ---------- enter / exit ---------- */
-function enterVeh(v) {
-  if (v.dead) return;
-  if (v.d && v.d.t === 'traffic') {
-    const p = mkPed('civ' + rint(0, 13), v.x - Math.sin(v.a) * 34, v.y + Math.cos(v.a) * 34, {
-      st: 'flee',
-      ft: 6,
-      fa: rnd(TAU),
-    });
-    txtPop(p.x, p.y, pick(['¡Mi carro!', '¡Oye, gringo!', '¡Todavía lo debo!', '¡Ratero!']), '#ffe14d');
-    crime(9);
-    SAVE.stats.stolen++;
-    Radio.crime('steal', VM[v.m].n);
-  } else if (!v.own && v.parked && !v.taken) {
-    v.taken = 1;
-    SAVE.stats.stolen++;
-  }
-  if (v.cop) {
-    crime(12);
-    v.cop = false;
-    v.siren = false;
-  }
-  v.d = null;
-  v.crew = 0;
-  v.parked = 0;
-  v.block = 0;
-  P.veh = v;
-  v.tmp = 0;
-  SFX.thud();
-  if (VM[v.m].k === 'tacotruck') SFX.jingle();
-  const nm = VM[v.m].n;
-  toast(
-    nm +
-      (VM[v.m].nitro
-        ? '  ·  C for nitro'
-        : VM[v.m].hop
-          ? '  ·  C for hydraulics'
-          : VM[v.m].mg
-            ? '  ·  click to fire guns'
-            : ''),
-  );
-  if (SET.station) ticker(STN[SET.station].n, STN[SET.station].tag);
-  hudDirty = true;
-}
 function exitVeh(force) {
   const v = P.veh;
   if (!v) return;
@@ -614,6 +491,7 @@ function exitVeh(force) {
     return;
   }
   P.veh = null;
+  leaveCar(v, force);
   const side = [
     [-1, 0],
     [1, 0],

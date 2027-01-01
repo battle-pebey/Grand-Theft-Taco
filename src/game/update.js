@@ -13,7 +13,7 @@ function worldUpd(dt, pdt) {
   for (const v of VEH) {
     if (v.flash > 0) v.flash -= dt;
     const mine = v === P.veh;
-    if (v.d && !v.dead && !mine) aiDrive(v, dt);
+    if (v.d && !v.dead && !mine && !v.hold && !(v.stall > 0)) aiDrive(v, dt);
     else if (!mine && !v.dead) {
       v.thr = 0;
       v.st = 0;
@@ -25,8 +25,6 @@ function worldUpd(dt, pdt) {
     vehPhys(v, mine ? pdt : dt);
     if (v.dead) {
       v.dt += dt;
-      if (rnd() < 0.2)
-        part(v.x, v.y - 10, { c: pick(['#2b2330', '#ff7a1a', '#6b6470']), r: 8, l: 1, gr: 10, a: 0.6, vz: 50 });
       if (v.dt > 14) v.gone = 1;
       continue;
     }
@@ -66,6 +64,7 @@ function worldUpd(dt, pdt) {
     }
   }
   vehPairs();
+  carsUpd(dt);
   for (const v of VEH) vehAlt(v, v === P.veh ? pdt : dt);
   for (const p of PED) pedUpd(p, dt);
   bodies();

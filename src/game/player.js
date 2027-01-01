@@ -40,6 +40,10 @@ function playerUpd(dt) {
     hudDirty = true;
     if (rnd() < 0.3) part(P.x + rnd(-14, 14), P.y - rnd(0, 40), { c: CH[P.who].c, r: 4, l: 0.5, glow: 1, vz: 50 });
   } else if (P.sp < 100) P.sp = Math.min(100, P.sp + G.rdt * 2.4);
+  if (P.ent) {
+    enterUpd(dt);
+    if (P.ent || P.veh) return;
+  }
   const v = P.veh;
   if (TOUCH.on && !MOUSE.used) {
     P.aim = TOUCH.abs ? P.aim : L > 0.2 && !v ? Math.atan2(iy, ix) : v ? CAM.yaw : P.a;
@@ -94,8 +98,6 @@ function playerUpd(dt) {
         wreck(v, 'e');
       }
     }
-    if (v.hp < VM[v.m].hp * 0.35 && rnd() < 0.3)
-      part(v.x, v.y - 14 - v.z, { c: pick(['#2b2330', '#6b6470']), r: 7, l: 1, gr: 12, a: 0.6, vz: 40 });
     // people ahead jump out of the way (hitting them is handled in collision.js)
     if (!vehHigh(v) && Math.hypot(v.vx, v.vy) > 110)
       for (const p of PED)

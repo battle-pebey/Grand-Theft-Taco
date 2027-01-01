@@ -293,7 +293,27 @@ const SFX = {
 const sfxAt = (n, x, y, ...a) => {
   if (!AU.ok) return;
   const d = dist(x, y, CAM.x, CAM.y);
-  if (d < 1100) SFX[n](...a);
+  if (d > 1100) return;
+  // quieter, duller and to one side the further away it happens
+  const c = AU.ctx,
+    out = AU.sfx,
+    g = c.createGain(),
+    l = c.createBiquadFilter(),
+    p = c.createStereoPanner();
+  g.gain.value = Math.pow(1 - d / 1100, 1.6);
+  l.type = 'lowpass';
+  l.frequency.value = 18000 * Math.pow(1 - d / 1100, 2) + 500;
+  p.pan.value = d < 30 ? 0 : clamp((-Math.sin(CAM.yaw) * (x - CAM.x) + Math.cos(CAM.yaw) * (y - CAM.y)) / d, -1, 1) * 0.7;
+  g.connect(l);
+  l.connect(p);
+  p.connect(out);
+  AU.sfx = g;
+  try {
+    SFX[n](...a);
+  } finally {
+    AU.sfx = out;
+  }
+  setTimeout(() => p.disconnect(), 5000);
 };
 /* continuous engine + siren + heli loops */
 const Engine = {
@@ -379,9 +399,9 @@ const Engine = {
         r = sp / (m.mx || 500);
       f = m.bike ? 70 + r * 150 : m.heavy ? 34 + r * 70 : 46 + r * 110;
       f *= 1 + 0.12 * Math.sin(G.t * 9) * r * 0.2;
-      en = m.jet || m.heli ? 0 : 0.05 + r * 0.07;
+      en = m.jet || m.heli || !(m.fly || m.boat) ? 0 : 0.05 + r * 0.07; // cars and bikes: carsound.js
       if (m.heli) hv = 0.5;
-      sk = v.slip > 90 && !m.boat && !m.fly ? 0.12 : m.jet ? 0.2 : 0;
+      sk = m.jet ? 0.2 : 0;
     }
     S(this.a.g.gain, en);
     S(this.b.g.gain, en * 0.9);
@@ -396,6 +416,7 @@ const Engine = {
       for (const q of VEH)
         if (q.m === 'heli' && q !== v) hv = Math.max(hv, 0.5 * (1 - Math.min(1, dist(q.x, q.y, P.x, P.y) / 900)));
     S(this.hv.gain, hv);
+    CarSound.upd();
   },
 };
 

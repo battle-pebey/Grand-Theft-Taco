@@ -335,13 +335,7 @@ function populate() {
       const e = E[pick(n.e.filter((k) => E[k].drive))],
         o = e.a === n.id ? e.b : e.a,
         a = Math.atan2(N[o].y - n.y, N[o].x - n.x);
-      const m = pick(
-        rg === 'pd'
-          ? ['sedan', 'taxi', 'lowrider', 'sport', 'scooter', 'suv']
-          : rg === 'sc'
-            ? ['sedan', 'sedan', 'taxi', 'taxi', 'lowrider', 'suv', 'scooter', 'pickup']
-            : ['pickup', 'pickup', 'sedan', 'suv', 'dirtbike'],
-      );
+      const m = trafficPick(rg);
       mkVeh(m, n.x - Math.sin(a) * e.hw * 0.46, n.y + Math.cos(a) * e.hw * 0.46, a, {
         d: { t: 'traffic', from: n.id, to: o },
         vx: Math.cos(a) * 120,
@@ -376,4 +370,5 @@ function populate() {
     if (!v.keep && v !== P.veh && dist(v.x, v.y, cx, cy) > (v.cop || v.dead ? 1700 : 2000)) v.gone = 1;
   for (const p of PED) if (!p.keep && p.kind !== 'ally' && dist(p.x, p.y, cx, cy) > 1500) p.gone = 1;
   parkUpd();
+  streetParking();
 }
