@@ -146,7 +146,7 @@ const SET = Object.assign(
     shake: 70,
     subSize: 'medium',
     subtitles: true,
-    minimap: 'north',
+    radar: 'rotate',
     aim: true,
     master: 80,
     music: 55,
