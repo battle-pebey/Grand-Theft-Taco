@@ -1,0 +1,23 @@
+GRAND THEFT TACO: CREDITS FOR MODELS AND SOUNDS
+Show this text on a credits screen.
+
+Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). All were modified for this game.
+"Generic Sedan Car" by Marcio Meireles (MMC Works), https://sketchfab.com/3d-models/generic-sedan-car-58c33766470d46e7b2aed542650494e5
+"Tesla M3 model" by wintrez, https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705
+"2001 Honda Odyssey EX" by BHP3D, https://sketchfab.com/3d-models/2001-honda-odyssey-ex-24abc0e850f64705906c910e91a6ac4a
+"Ford Mustang Shelby GT500" by Jiaxing, https://sketchfab.com/3d-models/ford-mustang-shelby-gt500-0eaa7a16796540f29461ddae05ecdeb3
+"Tata Altroz 3D model" by Anjal Afghan, https://github.com/anjalafghan/tata-altroz-3d
+"Car Concept" by Eric Chadwick, (c) 2024 Darmstadt Graphics Group GmbH, https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+"Generic passenger car pack" by Comrade1280, https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5
+"iPhone 17 Pro Max" by MajdyModels, https://sketchfab.com/3d-models/iphone-17-pro-max-87fc1df741384124a8ce0226d2b2058d
+Weapons and gear by Sint.fyi, https://github.com/inhabitants/sint-3d
+"Oculus Audio Pack 01" by Oculus VR, LLC, https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/
+
+Licensed under MIT
+People and animations: Microsoft Rocketbox, Copyright (c) 2020 Microsoft. Full text in LICENSE-Rocketbox.txt
+
+Free of any conditions (CC0), with thanks
+Poly Haven, Quaternius, Kenney, mint.gg, HoliznaCC0 and the musicians of OpenGameArt, the recordists of Freesound,
+The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney
+
+Voices made with Kokoro-82M (Apache-2.0). Instruments in some songs: FluidR3 GM by Frank Wen (MIT).
