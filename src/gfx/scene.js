@@ -94,7 +94,9 @@ const BOOT3D = [
   ['Filling the ocean', 1, buildWater],
   ['Shaping the land', 4, buildTerrain],
   ['Paving the streets', 3, buildStreets],
+  ['Raising the freeway', 2, buildHighway3D],
   ['Building the city', 5, buildBuildings],
+  ['Building the city', 2, buildCity3D],
   ['Planting palm trees', 2, plantGeo],
   ['Building the city', 1, buildPapel],
   [

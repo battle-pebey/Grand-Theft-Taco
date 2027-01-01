@@ -211,6 +211,8 @@ function plantGeo() {
     c: ['#8a63c0', '#9d78d2', '#7a55ae', '#b08fe0'],
     bark: '#6a5a4a',
   });
+  // round laurel, the tree of every Mexican pavement
+  tree('ficus', { th: 40, r: 3.8, R: 17, lf: 4.2, n: 44, lk: 0.5, c: ['#3c6330', '#4a7439', '#2f5428', '#587f40'], bark: '#8a8074', sp: 0.7 });
   tree('mangrove', { th: 20, r: 4, R: 20, lf: 5, n: 34, c: ['#47703a', '#557f42', '#3c6233'], br: 5 });
   G('mangrove', (b, r) => {
     b.color(lin('#5a4a38'));
@@ -674,6 +676,7 @@ function plantGeo() {
           mangrove: 260,
           cactus: 160,
           jaca: 200,
+          ficus: 260,
           planter: 160,
         }[k] || 60;
       const m = (p.im = new THREE.InstancedMesh(p.g, p.m === 'leaf' ? W3.leaf : W3.solid, cap));

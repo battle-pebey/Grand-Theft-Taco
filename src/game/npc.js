@@ -262,7 +262,7 @@ function pedUpd(p, dt) {
     if (p.kind !== 'foe' || (p.guard && !p.alert)) p.a = Math.atan2(my, mx);
     const nx = p.x + mx * sp * dt,
       ny = p.y + my * sp * dt;
-    if (p.kind === 'ped' || !isWater(nx, ny) || isWater(p.x, p.y)) {
+    if (p.kind === 'ped' || !isWater(nx, ny, p.gy) || isWater(p.x, p.y, p.gy)) {
       p.x = nx;
       p.y = ny;
     }
@@ -318,7 +318,7 @@ function populate() {
     cx = CAM.x,
     cy = CAM.y,
     rg = regionAt(cx, cy).id,
-    dens = { pd: 1, sc: 1, tr: 0.35, ls: 0.3, sm: 0.22 }[rg] * (M.a && M.a.quiet ? 0.3 : 1);
+    dens = { pd: 1, sc: 1, tr: 0.35, ls: 0.3, sm: 0.22, vc: 1.1 }[rg] * (M.a && M.a.quiet ? 0.3 : 1);
   let nc = 0,
     np = 0;
   for (const v of VEH) if (v.d && v.d.t === 'traffic') nc++;
@@ -332,7 +332,7 @@ function populate() {
       }
     })();
     if (n) {
-      const e = E[pick(n.e.filter((k) => E[k].drive))],
+      const e = E[pick(n.e.filter((k) => E[k].drive && (!E[k].one || E[k].a === n.id)))],
         o = e.a === n.id ? e.b : e.a,
         a = Math.atan2(N[o].y - n.y, N[o].x - n.x);
       const m = pick(
@@ -343,6 +343,7 @@ function populate() {
             : ['pickup', 'pickup', 'sedan', 'suv', 'dirtbike'],
       );
       mkVeh(m, n.x - Math.sin(a) * e.hw * 0.46, n.y + Math.cos(a) * e.hw * 0.46, a, {
+        gy: n.z,
         d: { t: 'traffic', from: n.id, to: o },
         vx: Math.cos(a) * 120,
         vy: Math.sin(a) * 120,

@@ -47,7 +47,7 @@ function buildHeights() {
         y = lerp(a.y, b.y, i / k),
         q = Math.round(y / CELL) * (GW + 1) + Math.round(x / CELL);
       dR[q] = 0;
-      if (e.t !== 'pier' && fs(F.water, x, y) > -0.25) dW[q] = 0;
+      if (e.t !== 'pier' && !e.dk && fs(F.water, x, y) > -0.25) dW[q] = 0;
     }
   }
   chamfer(dR);
@@ -104,6 +104,17 @@ function buildHeights() {
   for (let j = 0; j < 2; j++)
     for (let i2 = 0; i2 < 14; i2++)
       BLOCKS.push({ x0: PX[i2] + 58, x1: PX[i2 + 1] - 58, y0: PY[j] + 58, y1: PY[j + 1] - (j ? 88 : 58) });
+  const vw = (i, k) => (VAVE[k].includes(i) ? 88 : 62);
+  for (let j = 0; j < 8; j++)
+    for (let i2 = 0; i2 < 7; i2++)
+      if (j !== 6 && !(i2 === 2 && j === 4))
+        BLOCKS.push({
+          x0: VX[i2] + vw(i2, 'x'),
+          x1: VX[i2 + 1] - vw(i2 + 1, 'x'),
+          y0: VY[j] + vw(j, 'y'),
+          y1: VY[i2 === 2 && j === 3 ? 5 : j + 1] - vw(j + 1, 'y'), // the park is two blocks in one
+          v: 1,
+        });
   for (const b of BLOCKS) {
     b.wet = 0;
     for (let k = 0; k < 25; k++)
@@ -119,6 +130,7 @@ function buildHeights() {
           bi.get(k).push(b);
         }
   F.bi = bi;
+  buildDecks(h);
   // stunt ramps
   const rp = (x, y, a, hh = 26) => {
     if (!solidAt(x, y, 50) && !rawWater(x, y))
@@ -147,7 +159,11 @@ function buildHeights() {
   PYR.in = 14;
   PYR.gy = fs(h, PYR.x + PYR.w / 2, PYR.y + PYR.d / 2);
 }
-function groundH(x, y) {
+/* height of the ground here. Where a freeway passes over, from (a height) says which level you mean;
+   left out, it is the level the player is on. */
+function groundH(x, y, from) {
+  const up = deckTop(x, y, from);
+  if (up !== undefined) return up;
   let h = fs(F.h, x, y);
   const w = fs(F.water, x, y);
   if (w > -1.2) {

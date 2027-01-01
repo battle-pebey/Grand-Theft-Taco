@@ -2,20 +2,22 @@
 /* =====================================================================
    02 WORLD: terrain fields, road graph, buildings, landmarks, decor
    ===================================================================== */
-const W = 16000,
+const W = 24320, // the mainland is the first 16000, Vista City's island the rest
   H = 12800,
   CELL = 40,
   GW = W / CELL,
   GH = H / CELL,
   CHUNK = 1280;
 const REG = [
-  { id: 'pd', name: 'Puerto Dorado', tag: 'Sun, sand & subpoenas', c: '#ff9a5a' },
-  { id: 'sc', name: 'San Cristóbal', tag: 'Central Valley', c: '#f2c14e' },
-  { id: 'tr', name: 'Los Altos & Tierra Roja', tag: 'Agave highlands', c: '#e06a3b' },
-  { id: 'ls', name: 'La Selva & Costa Verde', tag: 'Jungle & swamp coast', c: '#3fae6a' },
-  { id: 'sm', name: 'Sierra Madre Norte', tag: 'Mountain border', c: '#8fb8de' },
+  { id: 'pd', name: 'Puerto Dorado', tag: 'Sun, sand & subpoenas', c: '#ff9a5a', lx: 7300, ly: 10330 },
+  { id: 'sc', name: 'San Cristóbal', tag: 'Central Valley', c: '#f2c14e', lx: 8080, ly: 5700 },
+  { id: 'tr', name: 'Los Altos & Tierra Roja', tag: 'Agave highlands', c: '#e06a3b', lx: 2400, ly: 5900 },
+  { id: 'ls', name: 'La Selva & Costa Verde', tag: 'Jungle & swamp coast', c: '#3fae6a', lx: 13100, ly: 5900 },
+  { id: 'sm', name: 'Sierra Madre Norte', tag: 'Mountain border', c: '#8fb8de', lx: 7600, ly: 1500 },
+  { id: 'vc', name: 'Vista City', tag: 'Skyscrapers & parking fines', c: '#b388ff', lx: 20170, ly: 6300 },
 ];
 function regionAt(x, y) {
+  if (x > ISLE.x0) return REG[5];
   const n = (vn(x / 900, y / 900, 5) - 0.5) * 500;
   if (y < 2600 + n * 0.6) return REG[4];
   if (y > 9150 + n * 0.2) return REG[0];
@@ -35,6 +37,13 @@ const RIVER = [
   [4950, 10400],
   [4900, 11700],
 ];
+/* Vista City's island: a rounded box. dIsle is the distance to its shore, negative on land. */
+const ISLE = { x0: 16200, cx: 20200, cy: 7420, hx: 3000, hy: 3500, r: 900 };
+function dIsle(x, y) {
+  const a = Math.abs(x - ISLE.cx) - ISLE.hx + ISLE.r,
+    b = Math.abs(y - ISLE.cy) - ISLE.hy + ISLE.r;
+  return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - ISLE.r;
+}
 function dSeg(px, py, ax, ay, bx, by) {
   const dx = bx - ax,
     dy = by - ay,
@@ -68,18 +77,23 @@ function buildFields() {
         w = Math.max(w, (fbm(x / 420, y / 420, 77) - 0.52) * 7 - Math.max(0, 13300 - x) / 150);
       if (x > 12700 && x < 15200 && y > 7350 && y < 8650)
         w = Math.max(w, (75 - Math.abs(y - 8000 - Math.sin(x / 400) * 220)) / 80);
+      const isle = x > ISLE.x0,
+        di = isle ? dIsle(x, y) + n * 130 + m * 50 : 1e6;
+      if (isle) w = di / 160;
       F.water[i] = w;
       const south = (9180 + n * 160 - y) / 120,
         north = (y - 2560 - n * 180) / 120;
       F.red[i] = Math.min((4720 + n * 280 - x) / 120, south, north);
-      F.jungle[i] = Math.min((x - 11150 - n * 280) / 120, south, north);
+      F.jungle[i] = Math.min((x - 11150 - n * 280) / 120, (ISLE.x0 - 200 - x) / 120, south, north);
       F.rock[i] = (2560 + n * 180 - y) / 120;
       F.snow[i] = (1450 + n * 420 + m * 120 - y) / 120;
       F.city[i] = Math.max(
         Math.min(x - 5360, 10800 - x, y - 3070, 8330 - y) / 60 + m * 0.4,
         Math.min(x - 2560, 11990 - x, y - 9400, 10700 - y) / 60 + m * 0.4,
+        Math.min(x - 17760, 22580 - x, y - 4270, 8330 - y) / 60 + m * 0.4,
+        Math.min(x - 17760, 22580 - x, y - 9270, 10330 - y) / 60 + m * 0.4,
       );
-      F.sand[i] = (y - (10660 + m * 30)) / 60;
+      F.sand[i] = isle ? (di + 330 + m * 30) / 60 : (y - (10660 + m * 30)) / 60;
     }
 }
 function fs(f, x, y) {
@@ -94,7 +108,7 @@ function fs(f, x, y) {
   return (f[i] * (1 - u) + f[i + 1] * u) * (1 - v) + (f[j] * (1 - u) + f[j + 1] * u) * v;
 }
 const rawWater = (x, y) => fs(F.water, x, y) > 0;
-const isWater = (x, y) => rawWater(x, y) && !deckAt(x, y);
+const isWater = (x, y, from) => rawWater(x, y) && !deckAt(x, y) && !deckTop(x, y, from);
 
 /* ---------- road graph ---------- */
 const N = [],
@@ -107,6 +121,9 @@ const RT = {
   hwy: { hw: 78, side: 0, col: '#54505c' },
   dirt: { hw: 50, side: 0, col: '#b07d4d' },
   pier: { hw: 44, side: 0, col: '#a87a4f' },
+  // one-way, with heights of their own: see highway.js
+  fwy: { hw: 92, side: 0, col: '#4a494b' },
+  ramp: { hw: 46, side: 0, col: '#4a494b' },
 };
 function node(x, y, name) {
   const o = { id: N.length, x, y, e: [], name };
@@ -130,11 +147,15 @@ function edge(a, b, t) {
   a.e.push(e.id);
   b.e.push(e.id);
 }
-const nearestNode = (x, y, drv) => {
+/* nearest road node. from is the height of whoever asks: freeway nodes only count when they are on that level */
+const nearestNode = (x, y, drv, from) => {
   let b = null,
     d = 1e12;
+  if (from === undefined && Math.abs(x - P.x) < 60 && Math.abs(y - P.y) < 60) from = myLevel();
+  const up = from !== undefined && deckTop(x, y, from) !== undefined;
   for (const n of N) {
     if (drv && !n.drv) continue;
+    if (n.dk ? from === undefined || Math.abs(n.z - from) > 40 : up && from - fs(F.h, n.x, n.y) > 40) continue;
     const q = (n.x - x) ** 2 + (n.y - y) ** 2;
     if (q < d) {
       d = q;
@@ -146,7 +167,10 @@ const nearestNode = (x, y, drv) => {
 const CX = [],
   CY = [],
   PX = [],
-  PY = [9500, 10050, 10600];
+  PY = [9500, 10050, 10600],
+  VX = [],
+  VY = [];
+const VAVE = { x: [1, 5], y: [3] }; // which Vista City streets are avenues
 const PLACES = {},
   LAND = [],
   BLD = [],
@@ -209,8 +233,8 @@ function buildRoads() {
       if (j < 2) edge(nodeKey['p' + i + '_' + j], nodeKey['p' + i + '_' + (j + 1)], 'cob');
     }
   // highways between city and coast
-  route('hwy', ['c2_8', [6850, 8750], 'p6_0']);
-  route('hwy', ['c6_8', [9400, 8800], 'p10_0']);
+  route('ave', ['c2_8', [6840, 8470, 'x2n'], [6840, 9130, 'x2s'], 'p6_0']);
+  route('ave', ['c6_8', [9320, 8470, 'x3n'], [9320, 9130, 'x3s'], 'p10_0']);
   // west: Tierra Roja loop
   route('hwy', [
     'c0_2',
@@ -232,6 +256,7 @@ function buildRoads() {
     [2100, 7500, 'agave'],
     [1700, 8200],
     [2200, 8800],
+    [2330, 9010, 'aEnd'],
     ['p0_0'].map((k) => nodeKey[k])[0],
   ]);
   route('dirt', ['canyon', [1000, 6800], [1500, 7300], 'agave']);
@@ -241,8 +266,9 @@ function buildRoads() {
   // east: jungle
   route('hwy', [
     'c8_2',
-    [11100, 4550],
-    [11700, 4900],
+    [10770, 4525, 'x5w'],
+    [11430, 4525, 'x5e'],
+    [11800, 4850],
     [12500, 5200, 'pyramid'],
     [13300, 5500],
     [14200, 5850],
@@ -250,8 +276,9 @@ function buildRoads() {
   ]);
   route('hwy', [
     'c8_6',
-    [11200, 6950],
-    [11900, 6750],
+    [10770, 6925, 'x4w'],
+    [11430, 6925, 'x4e'],
+    [11950, 6750],
     [12600, 6500, 'village'],
     [13300, 6700, 'compound'],
     [14000, 6500],
@@ -271,7 +298,7 @@ function buildRoads() {
     [9500, 1000],
     [10200, 700, 'border'],
   ]);
-  route('hwy', ['dam', [9300, 2050], [10400, 2200], [11500, 1900], [12400, 1700, 'base']]);
+  route('hwy', ['dam', [9300, 2050], [10400, 2150], [10950, 2090, 'bEnd'], [11500, 1900], [12400, 1700, 'base']]);
   route('hwy', ['base', [12700, 2500], [12600, 3300], [12300, 4200], 'pyramid']);
   route('dirt', [
     'c0_0',
@@ -288,6 +315,7 @@ function buildRoads() {
   route('pier', ['p5_2', [5950, 10900], [5950, 11420, 'pierA']]);
   route('pier', ['p11_2', [9850, 10900], [9850, 11480, 'marina']]);
   route('pier', ['dock', [15000, 6330], [15420, 6340, 'cargodock']]);
+  buildIsleRoads();
   // merge crossings that are not at nodes
   let changed = true,
     guard = 0;
@@ -323,6 +351,7 @@ function buildRoads() {
       }
     }
   }
+  buildHighway();
   for (const n of N) n.drv = n.e.some((k) => E[k].drive);
   // keep only the main connected drivable component as spawnable
   const seen = new Set(),
@@ -337,6 +366,23 @@ function buildRoads() {
     }
   }
   for (const n of N) if (!seen.has(n.id)) n.drv = false;
+}
+function buildIsleRoads() {
+  for (let i = 0; i < 8; i++) VX.push(18000 + i * 620);
+  for (let j = 0; j < 7; j++) VY.push(4500 + j * 600);
+  VY.push(9500, 10100);
+  const k = (i, j) => nodeKey['v' + i + '_' + j];
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 8; i++) node(VX[i], VY[j], 'v' + i + '_' + j);
+  for (let j = 0; j < 9; j++)
+    for (let i = 0; i < 8; i++) {
+      // no street through the middle of the park
+      if (i < 7 && !(i === 2 && j === 4)) edge(k(i, j), k(i + 1, j), VAVE.y.includes(j) ? 'ave' : 'street');
+      if (j < 8 && j !== 6) edge(k(i, j), k(i, j + 1), VAVE.x.includes(i) ? 'ave' : 'street');
+    }
+  route('ave', ['v1_6', [18620, 8470, 'x6n'], [18620, 9130, 'x6s'], 'v1_7']);
+  route('ave', ['v5_6', [21100, 8470, 'x7n'], [21100, 9130, 'x7s'], 'v5_7']);
+  route('hwy', ['v7_6', [22660, 8400], [22900, 8800, 'vEnd'], [22660, 9200], 'v7_7']);
+  route('pier', ['v3_0', [19860, 4050], [19860, 3420, 'vpier']]);
 }
 const RCELL = 160,
   roadCells = new Map();
@@ -369,6 +415,7 @@ function roadInfo(x, y) {
       const a = N[e.a],
         b = N[e.b],
         q = dSeg(x, y, a.x, a.y, b.x, b.y) - e.hw;
+      if (e.dk && !(Math.abs(deckH(e, x, y) - myLevel()) < 40)) continue;
       if (q < d) {
         d = q;
         best = e;
@@ -376,13 +423,16 @@ function roadInfo(x, y) {
     }
   return best ? { e: best, d } : null;
 }
-const roadAt = (x, y, pad = 0) => {
+/* the road here. from is a height: with it, freeways on another level are left out */
+const roadAt = (x, y, pad = 0, from) => {
   const l = roadCells.get(Math.floor(y / RCELL) * 1000 + Math.floor(x / RCELL));
   if (l)
     for (const e of l) {
       const a = N[e.a],
         b = N[e.b];
-      if (dSeg(x, y, a.x, a.y, b.x, b.y) < e.hw + pad) return e;
+      if (dSeg(x, y, a.x, a.y, b.x, b.y) >= e.hw + pad) continue;
+      if (e.dk && from !== undefined && Math.abs(deckH(e, x, y) - from) > 40) continue;
+      return e;
     }
   return null;
 };
@@ -392,6 +442,7 @@ function deckAt(x, y, pad = 0) {
   const l = roadCells.get(Math.floor(y / RCELL) * 1000 + Math.floor(x / RCELL));
   if (l)
     for (const e of l) {
+      if (e.dk) continue;
       const a = N[e.a],
         b = N[e.b],
         hw = e.hw + (e.t === 'pier' ? 0 : e.side || 4) + pad,
@@ -419,8 +470,9 @@ function pathField(tx, ty) {
     for (const q of N[k].e) {
       const e = E[q];
       if (!e.drive) continue;
+      if (e.one && e.b !== k) continue; // one-way: you can only arrive at k from e.a
       const o = e.a === k ? e.b : e.a,
-        nd = D[k] + e.len;
+        nd = D[k] + (e.dk ? e.len * 0.6 : e.len); // the freeway is faster
       if (nd < D[o]) {
         D[o] = nd;
         open.push(o);
@@ -433,14 +485,19 @@ function routeFrom(field, x, y) {
   const out = [];
   let n = nearestNode(x, y, true),
     g = 0;
-  while (n && g++ < 200) {
+  while (n && g++ < 400) {
     out.push(n);
-    let b = null;
+    let b = null,
+      bd = 1e12;
     for (const q of n.e) {
       const e = E[q];
-      if (!e.drive) continue;
-      const o = N[e.a === n.id ? e.b : e.a];
-      if (field[o.id] < field[n.id] && (!b || field[o.id] < field[b.id])) b = o;
+      if (!e.drive || (e.one && e.a !== n.id)) continue;
+      const o = N[e.a === n.id ? e.b : e.a],
+        d = field[o.id] + (e.dk ? e.len * 0.6 : e.len);
+      if (field[o.id] < field[n.id] && d < bd) {
+        b = o;
+        bd = d;
+      }
     }
     n = b;
   }
@@ -626,6 +683,140 @@ function buildCity() {
       lots(x0, y0, w, d, 2, 'p' + i + '_' + j, false, false, true);
     }
 }
+/* ---------- Vista City ---------- */
+const LMV = {
+  // block i,j -> key, name, kind, share of the block it fills
+  '3_2': ['tacotower', 'Taco Tower', 'tacotower', 0.62, 0.62],
+  '5_4': ['vistahall', 'Vista City Hall', 'cityhall', 0.8, 0.55],
+  '1_1': ['stadium', 'Estadio Vista', 'stadium', 0.98, 0.98],
+  '6_2': ['hat', 'The Hat', 'hat', 0.42, 0.42],
+  '0_4': ['mall', 'Mega Mall Vista', 'mall', 0.94, 0.8],
+  '6_7': ['vhotel', 'Hotel Ocean Vista', 'resort', 0.78, 0.46],
+};
+function buildVista() {
+  const hw = (i, k) => (VAVE[k].includes(i) ? 88 + 28 : 62 + 26) + 6;
+  for (let j = 0; j < 8; j++)
+    for (let i = 0; i < 7; i++) {
+      if (j === 6) continue; // the freeway runs here
+      const x0 = VX[i] + hw(i, 'x'),
+        x1 = VX[i + 1] - hw(i + 1, 'x'),
+        y0 = VY[j] + hw(j, 'y'),
+        y1 = VY[j + 1] - hw(j + 1, 'y'),
+        w = x1 - x0,
+        d = y1 - y0,
+        k = i + '_' + j,
+        lm = LMV[k];
+      if (k === '2_4') continue;
+      if (k === '2_3') {
+        park(x0, y0, w, VY[5] - hw(5, 'y') - y0);
+        continue;
+      }
+      if (lm) {
+        const bw = w * lm[3],
+          bd = d * lm[4];
+        landmark(lm[0], lm[1], lm[2], x0 + (w - bw) / 2, y1 - bd - (lm[4] < 0.7 ? 40 : 4), bw, bd, 200, {
+          my: y1 + 20,
+          mx: (x0 + x1) / 2,
+        });
+        if (lm[4] < 0.7)
+          for (const u of [0.06, 0.2, 0.8, 0.94]) for (const v of [0.1, 0.9]) addD('palm', x0 + w * u, y0 + d * v);
+        continue;
+      }
+      const r = mulberry(i * 31 + j * 7 + 5),
+        f = clamp(1.12 - Math.hypot((i - 3.6) / 3.1, (j - 2.2) / 2.9), 0, 1);
+      if (f > 0.42) {
+        // downtown: two or three towers on a block, tallest in the middle
+        const n = f > 0.8 || r() < 0.5 ? 2 : 3,
+          along = r() < 0.5;
+        let u = 0;
+        for (let q = 0; q < n; q++) {
+          const s = q === n - 1 ? 1 - u : lerp(1 / n, 0.5 + r() * 0.16, 0.7) * (n === 3 ? 0.72 : 1),
+            g = 9,
+            B = along
+              ? [x0 + w * u + g, y0 + g, w * s - g * 2, d - g * 2]
+              : [x0 + g, y0 + d * u + g, w - g * 2, d * s - g * 2];
+          u += s;
+          tower(B[0], B[1], B[2], B[3], Math.round(8 + f * f * (16 + r() * 24)), r);
+        }
+      } else if (f > 0.16) {
+        // around it: mid-rise blocks with the odd tower
+        for (let q = 0; q < 4; q++) {
+          const X = x0 + (q % 2) * (w / 2) + 5,
+            Y = y0 + (q >> 1) * (d / 2) + 5;
+          if (r() < 0.62) tower(X, Y, w / 2 - 10, d / 2 - 10, 5 + Math.floor(r() * 9), r);
+          else lots(X, Y, w / 2 - 10, d / 2 - 10, 1, 'vm' + i + j + q, q < 2, true, true);
+        }
+      } else if (j < 7 && (i * 3 + j) % 11 === 4) plaza(x0, y0, w, d, 'v' + i);
+      else lots(x0, y0, w, d, 2, 'vr' + i + '_' + j, false, false, true);
+    }
+  place('vbeach', 'Vista Beach', 20170, 10560);
+  place('vpier', 'Vista Pier', nodeKey.vpier.x, nodeKey.vpier.y + 60);
+  // the wheel stands on the sand beside the pier
+  landmark('wheel', 'La Rueda de la Fortuna', 'wheel', 20060, 4040, 150, 60, 300, { mx: 19960, my: 4090 });
+}
+function tower(x, y, w, d, fl, r) {
+  addB({ x, y, w, d, h: fl * 43, kind: 'sky', fl, st: Math.floor(r() * 7) });
+}
+const PARKS = [];
+function park(x, y, w, d) {
+  PARKS.push({ x, y, w, d, cx: x + w * 0.5, cy: y + d * 0.58, rx: w * 0.3, ry: d * 0.17 });
+  place('vpark', 'Parque Vista', x + w / 2, y + d + 20);
+  const p = PARKS[0];
+  for (const [a, b] of [
+    [1, 0.38],
+    [0.86, 0.68],
+    [0.5, 0.94],
+  ])
+    addB({ x: p.cx - p.rx * a, y: p.cy - p.ry * b, w: p.rx * a * 2, d: p.ry * b * 2, h: 5, kind: 'lake' });
+  addD('kiosk', x + w / 2, y + d * 0.22, 1.1);
+  for (let i = 0; i < 90; i++) {
+    const X = x + 20 + h2(i, 1, 7) * (w - 40),
+      Y = y + 20 + h2(i, 2, 7) * (d - 40),
+      q = Math.hypot((X - p.cx) / (p.rx + 46), (Y - p.cy) / (p.ry + 46));
+    if (q < 1 || dist(X, Y, x + w / 2, y + d * 0.22) < 105 || Math.abs(X - x - w / 2) < 26) continue;
+    addD(i % 5 === 0 ? 'jaca' : i % 5 === 1 ? 'palm' : 'ficus', X, Y, 0.9 + h2(i, 3) * 0.5);
+  }
+  for (let i = 0; i < 14; i++) {
+    const Y = y + 60 + i * ((d - 120) / 13);
+    if (Math.abs(Y - p.cy) > p.ry + 20 && Math.abs(Y - y - d * 0.22) > 80) addD('bench', x + w / 2 + (i % 2 ? 34 : -34), Y);
+  }
+}
+/* ---------- garages where cars get modified ----------
+   x, y: in front of the door. a: heading to drive in. bay: where the car stands inside. */
+const GARAGES = [];
+function garage(name, cx, y, south) {
+  // the door faces south (towards larger y) or north; the walls are solid, the middle is open
+  const w = 190,
+    d = 130,
+    x = cx - w / 2,
+    t = 8,
+    s = south ? 1 : -1;
+  addB({ x, y, w, d, h: 78, kind: 'modshop', name, flat: true, south });
+  const wall = (X, Y, Wd, D) => addB({ x: X, y: Y, w: Wd, d: D, h: 78, kind: 'gwall' });
+  wall(x, y, t, d);
+  wall(x + w - t, y, t, d);
+  wall(south ? x + 88 : x + w - 96, y, t, d); // between the bay and the office
+  wall(x, south ? y : y + d - t, w, t);
+  wall(south ? x + 92 : x, south ? y + d - t : y, w - 92, t);
+  const bx = south ? x + 48 : x + w - 48,
+    by = y + d / 2;
+  GARAGES.push({
+    name,
+    x: bx,
+    y: by + s * (d / 2 + 44),
+    a: south ? -PI / 2 : PI / 2,
+    bay: { x: bx, y: by, a: south ? -PI / 2 : PI / 2 },
+  });
+}
+function buildGarages() {
+  garage('Los Tacos Customs', 7770, 8206, false);
+  garage('Los Tacos Customs', 7740, 9282, true);
+  garage('Los Tacos Customs', 19860, 8206, false);
+  garage('Los Tacos Customs', 20480, 9282, true);
+  const q = nodeKey.w_east,
+    [x, y] = clearLot(q.x - 95, q.y - 260, 190, 130);
+  garage('Los Tacos Customs Rural', x + 95, y, true);
+}
 const POOL = { x: 0, y: 0, w: 0, h: 0 };
 function lots(x0, y0, w, d, rows, k, short, down, pd) {
   let s = 0;
@@ -756,7 +947,7 @@ function buildRural() {
   // scattered houses near rural roads
   for (let i = 0; i < 150; i++) {
     const e = E[Math.floor(h2(i, 7, 1) * E.length)];
-    if (e.dead || e.side || e.t === 'pier') continue;
+    if (e.dead || e.side || e.dk || e.t === 'pier') continue;
     const a = N[e.a],
       b = N[e.b],
       t = h2(i, 8, 1),
@@ -809,12 +1000,38 @@ function buildShops() {
     ['cantina', 'w_east', 0],
     ['cantina', 'dock', -170],
     ['cantina', 'border', -230],
-    ['ferre', 'c4_6'],
-    ['ferre', 'c1_1'],
-    ['ferre', 'p9_1'],
-    ['ferre', 'distillery', 210],
-    ['ferre', 'compound', -200],
+    ['taco', 'v1_5'],
+    ['taco', 'v3_4'],
+    ['taco', 'v5_7'],
+    ['cantina', 'v2_2'],
+    ['cantina', 'v6_5'],
+    ['cantina', 'v3_8'],
   ];
+  // gun stores are buildings: the corner building of a block, or one of their own in the country
+  const guns = (x, y) => SHOPLIST.push({ t: 'ferre', x, y, name: 'Ammu-Nacho' });
+  for (const k of ['c4_6', 'c1_1', 'p9_1', 'v1_3', 'v5_6', 'v4_8']) {
+    const q = nodeKey[k];
+    let b = null,
+      d = 1e9;
+    for (const o of BLD)
+      if ((o.kind === 'house' || o.kind === 'sky') && o.x > q.x && o.x < q.x + 560 && o.y < q.y && o.y + o.d > q.y - 170) {
+        const s = dist(o.x, o.y + o.d, q.x, q.y);
+        if (s < d) ((d = s), (b = o));
+      }
+    if (!b) continue;
+    b.kind = 'gunstore';
+    b.h = 60;
+    guns(b.x + b.w / 2, b.y + b.d + 6);
+  }
+  for (const [k, ox] of [
+    ['distillery', 260],
+    ['compound', -260],
+  ]) {
+    const q = nodeKey[k],
+      [x, y] = clearLot(q.x + ox - 70, q.y - 190, 140, 90);
+    addB({ x, y, w: 140, d: 90, h: 60, kind: 'gunstore', rural: true });
+    guns(x + 70, y + 96);
+  }
   let i = 0;
   for (const [t, n, ox] of T) {
     const q = nodeKey[n],
@@ -824,7 +1041,6 @@ function buildShops() {
     const nm = {
       taco: ['Taquería El Milagro', 'Taquería Dos Salsas', 'Taquería La Tía Brava'],
       cantina: ['Cantina La Penúltima', 'Cantina El Grito', 'Cantina Media Luna'],
-      ferre: ['Ferretería (guiño, guiño)'],
     }[t];
     SHOPLIST.push({ t, x, y, name: nm[i++ % nm.length] });
     addD('stall_' + t, x, y - 16);
@@ -913,7 +1129,7 @@ function buildDecor() {
       b = N[e.b],
       nx = -(b.y - a.y) / e.len,
       ny = (b.x - a.x) / e.len,
-      o = e.hw + 9;
+      o = e.hw + 6;
     const horiz = Math.abs(b.x - a.x) > Math.abs(b.y - a.y);
     for (const t of [0.28, 0.72]) {
       const s = t < 0.5 ? 1 : -1,
@@ -928,8 +1144,8 @@ function buildDecor() {
     if (horiz && h2(e.id, 5) < 0.5)
       for (const t of [0.4, 0.5, 0.6]) {
         const x = lerp(a.x, b.x, t),
-          y = a.y + o + 6;
-        if (!rawWater(x, y)) addD(h2(x | 0, y | 0) < 0.5 ? 'planter' : 'jaca', x, y);
+          y = a.y + e.hw + 7;
+        if (!rawWater(x, y)) addD(h2(x | 0, y | 0) < 0.4 ? 'planter' : h2(x | 0, 3) < 0.5 ? 'jaca' : 'ficus', x, y);
       }
   }
   for (const e of E) {
@@ -1027,6 +1243,8 @@ function buildWorld() {
   buildRoads();
   indexRoads();
   buildCity();
+  buildVista();
+  buildGarages();
   buildRural();
   buildShops();
   buildDecor();
