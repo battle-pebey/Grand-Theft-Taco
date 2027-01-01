@@ -235,7 +235,7 @@ function bodies() {
       const q = vehPush(v, o.x, o.y);
       if (!q) return;
       const into = v.vx * q[0] + v.vy * q[1]; // how fast the vehicle is moving at the person
-      if (into > 90 && !v.dead && !(isP ? P.inv > 0 : o.keepSafe || o.kind === 'ally')) {
+      if (into > 90 && !v.dead && !(isP ? P.inv > 0 : o.keepSafe || o.kid || o.kind === 'ally')) {
         const sp = Math.hypot(v.vx, v.vy),
           ang = Math.atan2(v.vy, v.vx);
         if (isP) {

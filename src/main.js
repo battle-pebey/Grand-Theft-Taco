@@ -452,6 +452,7 @@ function tickGame(rdt) {
     hudUpd(rdt);
     fxUpd(0);
     if (G.garage) garageUpd(rdt);
+    Engine.upd();
     return;
   }
   let sl = 1;

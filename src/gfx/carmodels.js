@@ -33,7 +33,11 @@ const realOf = (k) => (REAL[k] && CARS.files[REAL[k].file] ? REAL[k] : null);
 function bakeNode(node) {
   const out = [];
   node.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
+  // the node's own scale belongs to the packed numbers, so it is baked in and only its place and turn are taken out
+  const wp = new THREE.Vector3(),
+    wq = new THREE.Quaternion();
+  node.matrixWorld.decompose(wp, wq, new THREE.Vector3());
+  const inv = new THREE.Matrix4().compose(wp, wq, new THREE.Vector3(1, 1, 1)).invert();
   node.traverse((o) => {
     if (!o.isMesh) return;
     const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld),
@@ -200,6 +204,19 @@ function cutBody(body, cut, B) {
   nodes.body = { at: [0, 0, 0], s: rest };
   return nodes;
 }
+/* move a part's origin to where it hinges: doors at the front edge, hood at the back, trunk at its front top edge */
+function hinge(o, n) {
+  const a = [1e9, 1e9, 1e9],
+    b = [-1e9, -1e9, -1e9];
+  for (const s of o.s)
+    for (let i = 0; i < s.p.length; i++) {
+      a[i % 3] = Math.min(a[i % 3], s.p[i]);
+      b[i % 3] = Math.max(b[i % 3], s.p[i]);
+    }
+  const d = n.startsWith('door') ? [n.endsWith('l') ? b[0] - 0.1 : a[0] + 0.1, (a[1] + b[1]) / 2, b[2]] : n === 'hood' ? [0, b[1], a[2]] : [0, b[1], b[2]];
+  for (const s of o.s) for (let i = 0; i < s.p.length; i++) s.p[i] -= d[i % 3];
+  for (let i = 0; i < 3; i++) o.at[i] += d[i];
+}
 function prepModel(file, scene, cut) {
   scene.updateMatrixWorld(true);
   const root = scene.getObjectByName(file) || scene.children[0] || scene,
@@ -216,6 +233,7 @@ function prepModel(file, scene, cut) {
     const q = new THREE.Quaternion();
     o.getWorldQuaternion(q);
     nodes[n] = { at: at.toArray(), q, s: joinSurfaces(bakeNode(o)) };
+    if (CAR_PARTS.includes(n)) hinge(nodes[n], n);
   }
   if (!any) nodes.body = { at: [0, 0, 0], s: joinSurfaces(bakeNode(root)) };
   for (const n in nodes)

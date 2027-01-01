@@ -111,6 +111,44 @@ function hornOf(v, dur = 0.38) {
   for (const f of n)
     for (const d of [1, 1.004]) tone(f * d, 0, dur, { type: 'sawtooth', v: 0.1 / Math.sqrt(n.length), at: 0.02, lp });
 }
+/* recordings from models/sounds; anything still loading falls back to the made-up sound */
+const REC = {};
+const RECS = 'bump_1 bump_2 bump_3 crash_1 crash_2 door_close door_open engine_high_loop engine_idle_loop engine_idle_v8_loop engine_low_loop engine_start_1 engine_start_2 engine_start_fail engine_start_v8 garage_door_close garage_door_open gear_shift hotwire_spark_1 hotwire_spark_2 skid_1 skid_2 trunk_close trunk_open'
+  .split(' ')
+  .map((n) => 'cars/' + n)
+  .concat(['glass/window_break', 'glass/crack_1', 'glass/crack_2', 'glass/crack_3', 'people/man_scream_fall', 'people/man_scream_2', 'world/chicken', 'weapons/explosion_1']);
+function recLoad() {
+  const l = new THREE.FileLoader();
+  l.setResponseType('arraybuffer');
+  for (const n of RECS)
+    l.load(
+      'models/sounds/' + n + '.ogg',
+      (b) => AU.ctx.decodeAudioData(b, (d) => (REC[n.split('/')[1]] = d), () => {}),
+      undefined,
+      () => {},
+    );
+}
+/* play a recording: volume, speed, delay, seconds. Returns false if it is not there */
+function rec(n, v = 1, rate = 1, t0 = 0, dur) {
+  if (Array.isArray(n)) n = pick(n);
+  const b = REC[n];
+  if (!b || !AU.ok) return false;
+  const s = AU.ctx.createBufferSource(),
+    g = AU.ctx.createGain(),
+    t = AU.ctx.currentTime + t0;
+  s.buffer = b;
+  s.playbackRate.value = rate * rnd(0.95, 1.05);
+  g.gain.value = v;
+  if (dur) {
+    g.gain.setValueAtTime(v, t + dur * 0.7);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    s.stop(t + dur);
+  }
+  s.connect(g);
+  g.connect(AU.sfx);
+  s.start(t);
+  return true;
+}
 const ring = (f, t, d, v) => {
   for (const [k, a] of [
     [1, 1],
@@ -128,6 +166,7 @@ Object.assign(SFX, {
     hornOf(v, 2.4);
   },
   crash(v = 1) {
+    if (v > 0.4 ? rec(['crash_1', 'crash_2'], 0.5 + v * 0.7, 1.12 - v * 0.25) : rec(['bump_1', 'bump_2', 'bump_3'], 0.3 + v)) v *= 0.45; // recording on top, synth body below
     // low body thump, folding sheet metal, then bits hitting the road
     tone(95, 0, 0.28, { to: 34, v: 0.75 * v });
     noise(0, 0.12, { f: 5200, fTo: 500, v: 0.85 * v });
@@ -145,21 +184,26 @@ Object.assign(SFX, {
     noise(0, 0.14, { ft: 'bandpass', f: rnd(600, 900), q: 3, v: 0.2 });
   },
   glass() {
+    if (rec('window_break', 1)) return void rec(['crack_1', 'crack_2', 'crack_3'], 0.6);
     noise(0, 0.07, { ft: 'highpass', f: 2600, v: 0.6 });
     noise(0.01, 0.35, { ft: 'highpass', f: 5200, v: 0.3 });
     for (let i = 0; i < 22; i++) tone(rnd(2600, 8800), 0.02 + rnd(0, 0.75) ** 1.7, rnd(0.03, 0.12), { type: 'sine', v: rnd(0.02, 0.07) });
   },
   doorOpen() {
+    if (rec('door_open', 0.9)) return;
     noise(0, 0.03, { ft: 'bandpass', f: 2600, q: 3, v: 0.4 });
     noise(0.05, 0.04, { ft: 'bandpass', f: 1300, q: 3, v: 0.35 });
     tone(150, 0.05, 0.08, { to: 90, v: 0.16 });
   },
   doorShut() {
+    if (rec('door_close', 1)) return;
     tone(105, 0, 0.17, { to: 46, v: 0.6 });
     noise(0, 0.09, { f: 1100, fTo: 200, v: 0.5 });
     noise(0.015, 0.03, { ft: 'bandpass', f: 2900, q: 4, v: 0.3 });
   },
-  starter() {
+  starter(v) {
+    const big = v && HND[v.m] && HND[v.m].snd[0] >= 8;
+    if (rec(big ? 'engine_start_v8' : ['engine_start_1', 'engine_start_2'], 0.75, v && VM[v.m].bike ? 1.6 : 1, 0, 1.9)) return;
     const n = rint(4, 7);
     for (let i = 0; i < n; i++) {
       tone(95 + i * 3, i * 0.085, 0.075, { type: 'sawtooth', to: 72, v: 0.13, lp: 900 });
@@ -168,9 +212,11 @@ Object.assign(SFX, {
     noise(n * 0.085, 0.4, { f: 520, fTo: 130, v: 0.5 });
   },
   crank() {
+    if (rec('engine_start_fail', 0.8, 1, 0, 0.9)) return;
     for (let i = 0; i < 4; i++) tone(88 - i * 4, i * 0.09, 0.08, { type: 'sawtooth', to: 60, v: 0.12, lp: 800 });
   },
   spark() {
+    if (rec(['hotwire_spark_1', 'hotwire_spark_2'], 0.6, 1, 0, 0.5)) return;
     for (let i = 0; i < 5; i++) noise(i * rnd(0.012, 0.03), 0.014, { ft: 'highpass', f: 5200, v: 0.35 });
   },
   clank() {
@@ -194,8 +240,15 @@ Object.assign(SFX, {
     ring(900, 0.47, 0.2, 0.06);
   },
   shutter() {
+    if (rec(G.garage ? 'garage_door_close' : 'garage_door_open', 0.7, 1.9, 0, 3.5)) return;
     for (let i = 0; i < 18; i++) noise(i * 0.05, 0.05, { ft: 'bandpass', f: 800 + (i % 3) * 300, q: 2, v: 0.22 });
     tone(70, 0.9, 0.2, { to: 40, v: 0.5 });
+  },
+  trunkOpen() {
+    if (!rec('trunk_open', 0.9)) SFX.doorOpen();
+  },
+  trunkShut() {
+    if (!rec('trunk_close', 1)) SFX.doorShut();
   },
   ding() {
     for (let i = 0; i < 3; i++) ring(1050, i * 0.5, 0.45, 0.05);
@@ -203,6 +256,7 @@ Object.assign(SFX, {
   yeet() {
     // a slide whistle, a long scream and a very distant landing
     tone(500, 0, 0.35, { type: 'sine', to: 1900, v: 0.13 });
+    if (rec('man_scream_fall', 0.8, 1, 0.1)) return;
     tone(760, 0.18, 2.3, { type: 'sawtooth', to: 190, v: 0.11, lp: 2400, lpTo: 500, vib: 0.05 });
     tone(1140, 0.18, 2, { type: 'triangle', to: 285, v: 0.06, vib: 0.05 });
     tone(80, 3, 0.18, { to: 40, v: 0.12 });
@@ -218,6 +272,7 @@ Object.assign(SFX, {
     }
   },
   chicken() {
+    if (rec('chicken', 1)) return;
     for (const [t, d, f] of [
       [0, 0.07, 900],
       [0.14, 0.07, 940],
@@ -278,7 +333,13 @@ const CarSound = {
       w.connect(g);
       g.connect(p);
       p.connect(AU.sfx);
-      this.v.push({ f, w, g, p, car: null, s: null });
+      const lay = {};
+      for (const n of ['lo', 'hi']) {
+        lay[n] = c.createGain();
+        lay[n].gain.value = 0;
+        lay[n].connect(f);
+      }
+      this.v.push({ f, w, g, p, lay, src: [], car: null, s: null });
     }
     this.wind = loop('lowpass', 420, 0.5);
     this.road = loop('bandpass', 190, 0.8);
@@ -289,6 +350,7 @@ const CarSound = {
     this.turbo = osc('sine', 3000);
     this.al = 0;
     this.ok = 1;
+    recLoad();
   },
   attach(o, v) {
     const c = AU.ctx;
@@ -297,6 +359,11 @@ const CarSound = {
       o.s.disconnect();
       o.s = null;
     }
+    for (const q of o.src) {
+      q.stop();
+      q.disconnect();
+    }
+    o.src = [];
     o.car = v;
     if (!v || !HND[v.m].snd[0]) return;
     o.s = c.createBufferSource();
@@ -304,6 +371,18 @@ const CarSound = {
     o.s.loop = true;
     o.s.connect(o.f);
     o.s.start(0, Math.random() * 0.4);
+    for (const [n, k] of [
+      ['lo', HND[v.m].snd[0] >= 8 ? 'engine_idle_v8_loop' : 'engine_low_loop'],
+      ['hi', 'engine_high_loop'],
+    ]) {
+      if (!REC[k]) continue;
+      const q = c.createBufferSource();
+      q.buffer = REC[k];
+      q.loop = true;
+      q.connect(o.lay[n]);
+      q.start(0, Math.random());
+      o.src.push(q);
+    }
   },
   upd() {
     if (!this.ok) this.init();
@@ -340,6 +419,10 @@ const CarSound = {
         // other cars rise in pitch coming at you and fall going away
         dop = v === me || d < 20 ? 1 : clamp(1 - (v.vx * ax + v.vy * ay) / d / 5200, 0.85, 1.18);
       if (o.s) S(o.s.playbackRate, clamp((rpm / ENGBASE) * dop, 0.15, 5.5), 0.03);
+      const real = VM[v.m].bike ? 0 : 0.5;
+      S(o.lay.lo.gain, real * (1 - u) * 0.9);
+      S(o.lay.hi.gain, real * u * (0.4 + 0.6 * load));
+      o.src.forEach((q, i) => S(q.playbackRate, (i ? 0.55 + u * 0.75 : 0.8 + u * 1.1) * dop * (red > 7500 ? 1.12 : 1), 0.03));
       S(o.f.frequency, 260 + 2300 * u * (0.35 + 0.65 * load) + growl * 500 + race * 2500);
       const fade = v === me ? (G.fp || CAM.fp ? 0.85 : 1) : Math.pow(1 - d / 620, 2) * 0.75;
       S(o.g.gain, (v.rpm > 0.05 ? 1 : 0) * fade * (0.1 + growl * 0.07 + race) * (0.45 + 0.4 * u + 0.4 * load));

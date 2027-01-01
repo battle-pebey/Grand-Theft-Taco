@@ -595,6 +595,7 @@ function carLights(v, o, d, night) {
     const q = lin(v.mod.neon);
     poolAt(v.x, v.y, v.gy + 0.8, m.l * 1.5, m.w * 2.1, -v.a, q[0], q[1], q[2], 0.5 + night * 0.8);
   }
+  if (v.fire && d < 1000) poolAt(v.x, v.y, v.gy + 1, 260, 260, 0, 1, 0.42, 0.1, 0.45 + Math.sin(G.t * 23) * 0.12);
   if (v.siren && !v.dead) {
     const k = Math.floor(G.t * 7) % 2;
     pxAdd(FXP.a, v.x - s * (k ? -6 : 6), h0 + m.top + 3, v.y + c * (k ? -6 : 6), 64, k ? 1 : 0.1, 0.08, k ? 0.08 : 1, 0.95);

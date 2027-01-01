@@ -369,7 +369,6 @@ function carFx(v, dt) {
     if (show) {
       for (let k = 0; k < 2; k++)
         part(ex + rnd(-9, 9), ey + rnd(-9, 9), { z: top, vz: rnd(60, 110), vx: v.vx * 0.5, vy: v.vy * 0.5, c: pick(['#ffb800', '#ff7a1a', '#fff3b0', '#e4572e']), r: rnd(5, 10), l: 0.4, glow: 1, gr: -9 });
-      poolAtFire.push([v.x, v.y, v.gy || 0]);
     }
     if (v.d && v.d.t === 'traffic' && !v.bail) {
       v.bail = 1;
@@ -390,7 +389,6 @@ function carFx(v, dt) {
   if (show && d < 380 && !m.ev && !m.bike && v.rpm > 0.1 && hasDoors(v.m) && rnd() < (v.shift > 0 ? 0.5 : v.thr > 0.6 && Math.abs(v.f) < 90 ? 0.3 : 0.03))
     part(v.x - c * m.l * 0.5 + s * m.w * 0.28, v.y - s * m.l * 0.5 - c * m.w * 0.28, { z: 4, vx: -c * 30, vy: -s * 30, vz: 10, c: '#a8a8ac', r: 2.4, l: 0.7, gr: 7, a: 0.3 });
 }
-const poolAtFire = []; // burning cars light the road; drained by the drawing code
 /* skid marks and tyre smoke: c, s = heading, sp = speed */
 function tyreFx(v, c, s, sp, dt) {
   const m = VM[v.m],

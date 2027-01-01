@@ -153,7 +153,7 @@ function takeVeh(v) {
   v.tmp = 0;
   for (const n in v.op || {}) if (n.startsWith('door')) openDoor(v, n, 0);
   sfxAt('doorShut', v.x, v.y);
-  if (!(v.hotw > 0) && !VM[v.m].ev) sfxAt('starter', v.x, v.y);
+  if (!(v.hotw > 0) && !VM[v.m].ev) sfxAt('starter', v.x, v.y, v);
   if (VM[v.m].k === 'tacotruck') SFX.jingle();
   const m = VM[v.m];
   toast(
@@ -356,7 +356,7 @@ function theftUpd(dt) {
       }
       if (v.hotw <= 0) {
         v.hotw = 0;
-        sfxAt('starter', v.x, v.y);
+        sfxAt('starter', v.x, v.y, v);
         v.alarm = Math.min(v.alarm || 0, 5);
         v.rpm = 0.5;
       }
@@ -444,7 +444,7 @@ function toggleTrunk() {
     return;
   }
   openDoor(v, 'trunk', open ? 0 : 1);
-  sfxAt(open ? 'doorShut' : 'doorOpen', v.x, v.y);
+  sfxAt(open ? 'trunkShut' : 'trunkOpen', v.x, v.y);
   if (!open && !v.looted && !v.own && !v.mission && !P.veh) {
     v.looted = 1;
     const [n, f] = pick(LOOT);
