@@ -29,7 +29,7 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Police | `src/game/police.js` |
 | Missions | `src/story.js` (what happens), `src/missions.js` (how each step works) |
 | Map | `src/map.js` |
-| Interface | `src/ui/`, `src/style.css` |
+| Interface | `src/ui/`, `src/style.css`: HUD in `hud.js`, weapon and character wheels in `wheels.js`, phone in `phone.js`, pause map in `mapscreen.js` |
 | Graphics | `src/gfx/`: terrain, streets, buildings, plants, sky, people, camera |
 | Sound and voices | `src/audio.js` |
 | Start-up and main loop | `src/main.js` |
@@ -43,11 +43,12 @@ These need [Playwright](https://playwright.dev) (`npm i -D playwright`).
 ```
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
 node test/missions.js    plays every mission, ending and side quest to the end
+node test/ui.js         wheels, phone, cab, GPS, stars, mission passed
 node test/desktop.js     the desktop app captures the mouse again after menus
 ```
 
 ## Credits
 
-People are Microsoft Rocketbox avatars (MIT, `models/LICENSE-Rocketbox.txt`). The title font is Anton (SIL Open Font License, `fonts/LICENSE-Anton.txt`). Graphics use Three.js (MIT).
+People are Microsoft Rocketbox avatars (MIT, `models/LICENSE-Rocketbox.txt`). Models and sounds are credited in `models/CREDITS.txt`, which the game shows under Credits. Fonts are Passion One and Hanken Grotesk (SIL Open Font License, `fonts/LICENSE-PassionOne.txt` and `fonts/LICENSE-HankenGrotesk.txt`), icons are Material Design Icons by Pictogrammers (Apache 2.0, `fonts/LICENSE-icons.txt`). Graphics use Three.js (MIT).
 
 The earlier Papeles game is kept in `app/` and `source/`.

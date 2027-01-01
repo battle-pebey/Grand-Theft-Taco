@@ -156,16 +156,17 @@ function onKey(e) {
   if (G.state !== 'play') return;
   if (G.paused) {
     if (c === 'Escape' || c === 'KeyP') UI.resume();
-    else if (c === 'KeyQ' || (c === 'ArrowLeft' && e.target.type !== 'range')) (UI.go(UI.tab - 1), SFX.pluck());
-    else if (c === 'KeyE' || (c === 'ArrowRight' && e.target.type !== 'range')) (UI.go(UI.tab + 1), SFX.pluck());
+    else if (c === 'KeyQ' || (c === 'ArrowLeft' && e.target.type !== 'range')) (UI.go(UI.tab - 1), SFX.hover());
+    else if (c === 'KeyE' || (c === 'ArrowRight' && e.target.type !== 'range')) (UI.go(UI.tab + 1), SFX.hover());
     return;
   }
-  if (e.repeat) return;
+  if (e.repeat && !(PHONE.on && /^Arrow/.test(c))) return;
   if (DLG.cut) {
     if (c === 'Escape') DLG.skip();
     else if (['Space', 'Enter', 'KeyE'].includes(c)) DLG.tap();
     return;
   }
+  if (UIK.key(e)) return;
   switch (c) {
     case 'Escape':
     case 'KeyP':
@@ -390,59 +391,13 @@ function toTitle(noSave) {
   BUL.length = 0;
   UI.title();
 }
-function fastTravel(p) {
-  if (M.a) {
-    toast('Not during a mission.');
-    SFX.bad();
-    UI.resume();
-    return;
-  }
-  if (HEAT.lv) {
-    toast('No driver will pick you up with heat.');
-    SFX.bad();
-    UI.resume();
-    return;
-  }
-  if (SAVE.cash < 50) {
-    toast('Ride Gringo costs $50. You have less than that.');
-    SFX.bad();
-    UI.resume();
-    return;
-  }
-  SAVE.cash -= 50;
-  $('#pause').classList.add('hide');
-  const t = $('#taxi');
-  t.innerHTML = `🚕 RIDE GRINGO<p>${esc(pick(['Your driver, Chucho, has opinions about your shoes.', 'You are sharing this ride with a goat.', "The meter is running. So is the driver's cousin.", 'Five stars, or he keeps your sandals.']))}</p>`;
-  t.classList.remove('hide');
-  SFX.taxi();
-  G.travel = true;
-  setTimeout(() => {
-    if (P.veh) exitVeh(true);
-    const [x, y] = isWater(p.x, p.y) || solidAt(p.x, p.y, 12) ? freeSpot(p.x, p.y, 120) : [p.x, p.y + 16];
-    P.x = x;
-    P.y = y;
-    P.vx = P.vy = 0;
-    P.gy = undefined;
-    CAM.x = P.x;
-    CAM.y = P.y;
-    G.way = null;
-    for (const v of VEH) if (!v.keep) v.gone = 1;
-    for (const q of PED) if (!q.keep) q.gone = 1;
-    purge(VEH);
-    purge(PED);
-    for (let i = 0; i < 24; i++) populate();
-    t.classList.add('hide');
-    G.travel = false;
-    UI.resume();
-    toast('Welcome to ' + p.n + '.');
-  }, 1500);
-}
 /* ---------- loop ---------- */
 function tickGame(rdt) {
   G.rdt = rdt;
   G.rt += rdt;
   const play = G.state === 'play',
     frozen = G.paused || (G.modal && !P.dead) || MINI.on || G.travel || UI.failOpen;
+  if (play) uiUpd(rdt);
   if (play && MINI.on) MINI.upd(rdt);
   if (play && frozen) {
     hudUpd(rdt);
@@ -451,6 +406,7 @@ function tickGame(rdt) {
   }
   let sl = 1;
   if (play && P.special && (P.who === 'brad' || P.who === 'kyle')) sl = 0.38;
+  if (play && WHEEL.on) sl = 0.12;
   G.slow = lerp(G.slow, sl, 0.14);
   const dt = rdt * G.slow * (DLG.cut ? 0.85 : 1),
     pdt = rdt * lerp(G.slow, 1, 0.62);
