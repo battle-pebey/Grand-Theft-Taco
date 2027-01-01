@@ -380,7 +380,11 @@ Object.assign(RChar.prototype, {
     let best = 1e9,
       hit = null,
       hi = 0;
-    for (const s of skins) {
+    // somebody bent over has their face in front of their chest, so go by the part of the body that was hit
+    const face = (s) => /head/i.test(s.m.material.name),
+      some = skins.filter((s) => face(s) === (q.zone === 'head')),
+      right = some.length ? some : skins;
+    for (const s of right) {
       const a = s.P3;
       for (let i = 0; i < a.length; i += 3) {
         _wv.set(a[i], a[i + 1], a[i + 2]).sub(_wO);
@@ -423,7 +427,7 @@ Object.assign(RChar.prototype, {
         v = Math.floor(rnd(3)),
         w = { parts: [], t: 0, grow: null };
       const add = (kind, R, off = 0) => {
-        const l = cutPatch(skins, R * U, off, woundMat(kind, v));
+        const l = cutPatch(right, R * U, off, woundMat(kind, v));
         w.parts.push(...l);
         return l;
       };
