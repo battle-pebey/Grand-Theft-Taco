@@ -258,11 +258,6 @@ const UI = {
     Voice.stop();
     if (G.state === 'title') this.title();
   },
-  credits() {
-    this.panel('Credits', (el) => {
-      el.innerHTML = '<iframe class="credits" title="Credits" src="models/CREDITS.txt"></iframe>';
-    });
-  },
   settings() {
     this.panel('Settings & Graphics', (el) => settingsHTML(el));
   },
@@ -464,6 +459,25 @@ const UI = {
       el.innerHTML = this.guideHTML();
     });
   },
+  /* several licences require models/CREDITS.txt to be readable in the game */
+  credits() {
+    this.panel('Credits', (el) => {
+      el.classList.add('credits');
+      el.textContent = 'Loading…';
+      new THREE.FileLoader().load(
+        'models/CREDITS.txt',
+        (t) => {
+          el.innerHTML = `<p>${esc(t.replace('Show this text on a credits screen.\n', '').trim())
+            .split(/\n{2,}/)
+            .join('</p><p>')}</p><p>Fonts: Passion One by Fontstage and Hanken Grotesk by the Hanken Grotesk Project Authors (SIL Open Font License 1.1).
+Icons: Material Design Icons by Pictogrammers (Apache License 2.0).
+3D engine: Three.js (MIT).</p>`;
+        },
+        undefined,
+        () => (el.textContent = 'The credits file is missing. It belongs at models/CREDITS.txt.'),
+      );
+    });
+  },
   /* --- pause --- */
   pause(tab) {
     if (G.state !== 'play' || UI.failOpen) return;
@@ -472,7 +486,7 @@ const UI = {
     G.paused = true;
     this.tune = false;
     freeMouse();
-    SFX.chord();
+    SFX.select();
     Voice.stop();
     $('#pause').classList.remove('hide');
     if (tab !== undefined) this.tab = tab;
@@ -488,7 +502,7 @@ const UI = {
       (b) =>
         (b.onclick = () => {
           this.go(+b.dataset.i);
-          SFX.pluck();
+          SFX.hover();
         }),
     );
     this.go(this.tab);
@@ -584,13 +598,14 @@ const UI = {
   },
   tSet(b) {
     b.innerHTML =
-      '<div class="scroll"><div id="ss"></div><div class="mbtns" style="margin:20px 0"><button class="btn" id="sv">Save game</button><button class="btn alt" id="gd">Controls & guide</button><button class="btn alt" id="rs">Reset progress</button><button class="btn alt" id="tt">Return to startup menu</button><button class="btn red" id="qq">Quit to desktop (.exe)</button></div></div>';
+      '<div class="scroll"><div id="ss"></div><div class="mbtns" style="margin:20px 0"><button class="btn" id="sv">Save game</button><button class="btn alt" id="gd">Controls & guide</button><button class="btn alt" id="cr">Credits</button><button class="btn alt" id="rs">Reset progress</button><button class="btn alt" id="tt">Return to startup menu</button><button class="btn red" id="qq">Quit to desktop (.exe)</button></div></div>';
     settingsHTML($('#ss'), ['Graphics', 'Gameplay', 'Cheats']);
     $('#sv').onclick = () => {
       saveGame();
       SFX.good();
     };
     $('#gd').onclick = () => this.guide();
+    $('#cr').onclick = () => this.credits();
     $('#rs').onclick = () =>
       modal('Reset all progress?', 'This erases your missions, cash, properties and Spanish. It cannot be undone.', [
         ['Keep my progress', null],

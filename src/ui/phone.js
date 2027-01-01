@@ -83,6 +83,8 @@ const PHONE = {
   on: false,
   stack: [],
   beep(k) {
+    const n = { msg: 'message_received', end: 'hang_up', open: 'phone_open', close: 'phone_close' }[k] || 'key_press';
+    if (k !== 'ring' && UISND.play(n, k === 'end' ? 0.3 : k ? 0.6 : 0.4)) return;
     if (k === 'msg') {
       tone(1046, 0, 0.09, { type: 'sine', v: 0.14 });
       tone(1568, 0.1, 0.22, { type: 'sine', v: 0.12 });
@@ -115,12 +117,13 @@ const PHONE = {
       },
       () => {},
     );
-    this.beep();
+    this.beep('open');
     this.show();
   },
   close() {
     if (!this.on) return;
     this.hang();
+    this.beep('close');
     this.on = false;
     const e = $('#phone');
     e.classList.add('down');
@@ -283,10 +286,12 @@ const PHONE = {
   dial(w, n) {
     const c = (this.call = { w, n, c: (CH[w] || VOX[w]).c, t: 0 });
     c.ring = 0;
+    c.tone = UISND.play('ringback_loop', 0.5, true);
     this.show();
   },
   hang() {
     if (!this.call) return;
+    if (this.call.tone) this.call.tone();
     this.call = null;
     this.beep('end');
     this.show();
@@ -307,11 +312,12 @@ const PHONE = {
     if (!c) return;
     c.t += dt;
     if (c.line === undefined) {
-      if ((c.ring -= dt) < 0) {
+      if (!c.tone && (c.ring -= dt) < 0) {
         c.ring = 1.7;
         this.beep('ring');
       }
       if (c.t < 2.6) return;
+      if (c.tone) c.tone();
       let r = null;
       if (VOICEMAIL[c.w]) r = { line: VOICEMAIL[c.w] };
       else if (typeof callChar === 'function') r = callChar(c.w);

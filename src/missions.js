@@ -156,7 +156,7 @@ const M = {
     else if (SAVE.time > 0.8 || SAVE.time < 0.25) SAVE.time = 0.36;
     this.crew();
     banner(m.t, '', CH[m.who].c, 4.2, m.side ? 'Strangers & Freaks' : '');
-    jingle('mission_start');
+    SFX.chord();
     logLine('Mission', m.t + '. ' + m.b, '#ffb800');
     Radio.crime('mission', m.t);
     this.step(0);

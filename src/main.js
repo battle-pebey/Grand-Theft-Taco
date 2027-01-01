@@ -181,8 +181,8 @@ function onKey(e) {
   if (G.state !== 'play') return;
   if (G.paused) {
     if (c === 'Escape' || c === 'KeyP') UI.resume();
-    else if (c === 'KeyQ' || (c === 'ArrowLeft' && e.target.type !== 'range')) (UI.go(UI.tab - 1), SFX.pluck());
-    else if (c === 'KeyE' || (c === 'ArrowRight' && e.target.type !== 'range')) (UI.go(UI.tab + 1), SFX.pluck());
+    else if (c === 'KeyQ' || (c === 'ArrowLeft' && e.target.type !== 'range')) (UI.go(UI.tab - 1), SFX.hover());
+    else if (c === 'KeyE' || (c === 'ArrowRight' && e.target.type !== 'range')) (UI.go(UI.tab + 1), SFX.hover());
     return;
   }
   if (G.sw || (e.repeat && !(PHONE.on && /^Arrow/.test(c)))) return;
