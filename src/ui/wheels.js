@@ -81,7 +81,10 @@ function weaponPic(c, w) {
       console.error(e);
       p = WPN[w] && WPN[w].mel ? 'knife' : 'pistol';
     }
-    if (!p) return false;
+    if (!p) {
+      c.width = c.width; // still loading: show nothing rather than the last weapon
+      return false;
+    }
     WPIC[w] = p;
   }
   g.setTransform(1, 0, 0, 1, 0, 0);

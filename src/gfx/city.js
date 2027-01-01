@@ -760,7 +760,7 @@ function buildParks() {
     wt.scale.set(p.rx, p.ry, 1);
     wt.position.set(p.cx, y + 1.6, p.cy);
     wt.receiveShadow = true;
-    SC.add(wt);
+    SC.add(inRefl(wt));
     S.color([0.75, 0.85, 0.9]);
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU;
@@ -1044,7 +1044,7 @@ function buildMovers() {
     mesh = (g) => {
       const m = new THREE.Mesh(g.geo(), mat);
       m.castShadow = true;
-      SC.add(m);
+      SC.add(inRefl(m));
       return m;
     };
   if (W3.taco) {

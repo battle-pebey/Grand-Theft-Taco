@@ -61,10 +61,10 @@ const MODS = [
   ],
   [
     'tyres',
-    'Tyres',
+    'Tires',
     [
       [0, 'Stock', 0, ''],
-      [1, 'Sport tyres', 500, 'More grip'],
+      [1, 'Sport tires', 500, 'More grip'],
       [2, 'Semi slicks', 1400, 'Much more grip'],
       [3, 'Racing slicks', 2900, 'Glue'],
     ],
@@ -81,7 +81,7 @@ const MODS = [
   ],
   [
     'armor',
-    'Armour',
+    'Armor',
     [
       [0, 'None', 0, ''],
       [1, 'Plates in the doors', 1200, '+25% strength'],

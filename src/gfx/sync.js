@@ -537,12 +537,12 @@ function syncFx(dt, night) {
       }
       L.push([d, l]);
       pxAdd(FXP.a, l.hx, l.gy + 63, l.hy, 44, 1, 0.72, 0.36, 0.62 * night);
-      if (d < 1100) poolAt(l.hx, l.hy, l.gy + 0.7, 210, 210, 0, 1, 0.66, 0.32, 0.5 * night);
+      if (d < 1100) poolAt(l.hx, l.hy, l.gy + 0.7, 210, 210, 0, 1, 0.66, 0.32, 0.26 * night);
     }
     L.sort((a2, b) => a2[0] - b[0]);
     W3.lp.forEach((p, i) => {
       const q = i < Q().lamps && L[i];
-      p.intensity = q ? 2.6 * night * (1 - smooth(500, 800, q[0])) : 0;
+      p.intensity = q ? 1.25 * night * (1 - smooth(500, 800, q[0])) : 0;
       if (q) p.position.set(q[1].hx, q[1].gy + 58, q[1].hy);
     });
     for (const s of SHOPLIST)
@@ -610,8 +610,8 @@ function syncFx(dt, night) {
   W3.fl.position.set(lx, lh, ly);
   const v = P.veh,
     hl = W3.hl;
-  if (v && night > 0.12 && !VM[v.m].boat && G.state === 'play') {
-    hl.intensity = 11 * night;
+  if (v && night > 0.12 && v.lts !== 2 && !v.dead && !VM[v.m].boat && G.state === 'play') {
+    hl.intensity = 4 * night;
     const c = Math.cos(v.a),
       s = Math.sin(v.a),
       L = VM[v.m].l * 0.5;

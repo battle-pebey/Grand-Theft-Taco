@@ -19,7 +19,7 @@ class Cells {
       m.castShadow = this.o.cast !== false;
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
-      SC.add(m);
+      SC.add(inRefl(m));
     }
   }
 }
@@ -185,7 +185,7 @@ const adBoard = (i) => {
     const w = a.split(' '),
       cut = a.length > 12 && w.length > 1 ? Math.ceil(w.length / 2) : w.length,
       L = [w.slice(0, cut).join(' '), w.slice(cut).join(' ')].filter((t) => t);
-    L.forEach((t, k) => fitText(g, t, 26, L.length > 1 ? 62 + k * 66 : 94, 290, 64, '900', 'Anton,Impact,sans-serif'));
+    L.forEach((t, k) => fitText(g, t, 26, L.length > 1 ? 62 + k * 66 : 94, 290, 64, '900', 'Hanken,Arial,sans-serif'));
     fitText(g, b, 28, 206, 300, 27, '700');
   });
 };

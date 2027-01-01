@@ -543,14 +543,17 @@ function aimArm(v, ch, fp) {
       bx = sh.x + 0.12 * U,
       by = sh.y + 0.02 * U,
       bz = sh.z;
-    reach(ch, 'R', bx + cx * (far - kick) * U, by + (pt * 0.5 + kick + (fp ? 0.14 : 0.06)) * U, bz + cz * (far - kick) * U);
-    fist(ch, 'R', 1.1);
+    // the same grip as on foot: wrist behind the gun, palm closed around it, barrel where you look
+    const pc = Math.cos(pt),
+      F = [cx * pc, Math.sin(pt), cz * pc],
+      Up = [-cx * F[1], pc, -cz * F[1]],
+      G = [bx / U + F[0] * (far - kick), by / U + pt * 0.1 + kick + (fp ? 0.17 : 0.06) + F[1] * 0.4, bz / U + F[2] * (far - kick)];
+    ch.reach('R', G[0] - F[0] * 0.075, G[1] - F[1] * 0.075 - 0.01, G[2] - F[2] * 0.075, -0.55, -1, -0.15);
+    ch.palm('R', [F[0] - Up[0] * 0.35, F[1] - Up[1] * 0.35, F[2] - Up[2] * 0.35], Up);
+    ch.grip('R', 0.9);
     if (ch.wm) {
-      ch.g.updateWorldMatrix(true, true);
-      ch.g.worldToLocal(ch.bone.R_Hand.getWorldPosition(ch.wm.position));
-      ch.wm.position.x += cx * 0.085 * U; // the grip is in the palm, not at the wrist
-      ch.wm.position.z += cz * 0.085 * U;
-      ch.wm.quaternion.premultiply(_q1.setFromAxisAngle(_v1.set(0, 1, 0), rel));
+      ch.wm.position.set(G[0] * U, G[1] * U, G[2] * U);
+      ch.wm.quaternion.setFromEuler(_em.set(-pt - kick * 3, rel, 0, 'YXZ'));
     }
   }
 }
@@ -600,7 +603,7 @@ function carLights(v, o, d, night) {
       }
     }
     if (on > 0 && night > 0.15 && !m.boat && !m.fly && d < 1200)
-      poolAt(v.x + c * (L + 76), v.y + s * (L + 76), v.gy + 0.9, 230, 130, -v.a, 1, 0.9, 0.68, 0.75 * on * night);
+      poolAt(v.x + c * (L + 76), v.y + s * (L + 76), v.gy + 0.9, 230, 130, -v.a, 1, 0.9, 0.68, 0.4 * on * night);
     if (blink)
       for (const q of [-1, 1])
         for (const e of [-1, 1])

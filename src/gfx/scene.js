@@ -125,7 +125,7 @@ function mkPts(cap, add) {
     blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
     uniforms: { uH: { value: 700 }, uL: { value: 1 } },
     vertexShader:
-      'attribute vec4 aC;attribute float aS;varying vec4 vC;uniform float uH;void main(){vC=aC;vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(aS*uH/max(1.,-p.z),1.,420.);gl_Position=projectionMatrix*p;}',
+      'attribute vec4 aC;attribute float aS;varying vec4 vC;uniform float uH;void main(){vC=aC;vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(aS*uH/max(1.,-p.z),1.,420.);gl_Position=projectionMatrix*p;vec4 q=projectionMatrix*(p+vec4(0.,0.,min(min(aS*.5,20.),-p.z*.5),0.));gl_Position.z=q.z/q.w*gl_Position.w;}', // drawn a little nearer, so the road does not cut a glow in half
     fragmentShader: add
       ? 'varying vec4 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.);gl_FragColor=vec4(pow(vC.rgb*a*vC.a,vec3(2.2))*2.2,a*vC.a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'
       : 'varying vec4 vC;uniform float uL;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;float a=smoothstep(1.,.35,d)*(.72+.28*smoothstep(.5,-.5,q.y));gl_FragColor=vec4(vC.rgb*(.82+.35*(.5-gl_PointCoord.y))*uL,a*vC.a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}',

@@ -125,7 +125,7 @@ function groundPaint(g, X, Y, w, h, fine) {
     (e) => e.hw * 2 + 10,
     'rgba(90,82,72,.6)',
   );
-  const RC = { dirt: '#9a7650', cob: '#8d8278', street: '#4b4a4b', ave: '#464547', hwy: '#4a494b' };
+  const RC = { dirt: '#9a7650', cob: '#73695f', street: '#4b4a4b', ave: '#464547', hwy: '#4a494b' };
   for (const t in RC) {
     strokeEdges(
       g,
@@ -171,7 +171,7 @@ function groundPaint(g, X, Y, w, h, fine) {
           const t = h2(i, e.id, 1) * e.len,
             o = (h2(i, e.id, 2) - 0.5) * 2 * (e.hw - 4),
             v = h2(i, e.id, 3);
-          g.fillStyle = v < 0.5 ? `rgba(60,52,45,${0.2 + v * 0.4})` : `rgba(215,205,188,${(v - 0.3) * 0.45})`;
+          g.fillStyle = v < 0.5 ? `rgba(60,52,45,${0.07 + v * 0.16})` : `rgba(215,205,188,${(v - 0.3) * 0.16})`;
           ell(g, a.x + ux * t - uy * o, a.y + uy * t + ux * o, 4.4, 3.3);
           g.fill();
         }
@@ -619,7 +619,7 @@ function buildStreets() {
         C = pt(t1, -hw),
         D = pt(t0, -hw);
       const dn = (q) => [q[0], q[1] - (pier ? 2.5 : 7), q[2]];
-      D2.color(pier ? shadeL(wood, 0.3) : e.t === 'cob' ? lin('#8d8278') : e.t === 'dirt' ? lin('#8a6d4c') : asph).quad(
+      D2.color(pier ? shadeL(wood, 0.3) : e.t === 'cob' ? lin('#73695f') : e.t === 'dirt' ? lin('#8a6d4c') : asph).quad(
         A,
         B,
         C,

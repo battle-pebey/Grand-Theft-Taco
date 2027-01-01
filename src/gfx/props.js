@@ -105,7 +105,7 @@ function propsUpd(night = 0) {
         p.im = new THREE.InstancedMesh(p.g, p.m, Math.ceil(l.length * 1.4) + 4);
         p.im.frustumCulled = false;
         p.im.castShadow = p.im.receiveShadow = true;
-        SC.add(p.im);
+        SC.add(inRefl(p.im));
       }
       l.forEach((t, i) => {
         M.makeRotationY(t[3]).scale(new THREE.Vector3(t[4], t[4], t[4])).setPosition(t[0], t[1], t[2]);
