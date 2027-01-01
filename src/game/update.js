@@ -67,6 +67,7 @@ function worldUpd(dt, pdt) {
   }
   vehPairs();
   for (const v of VEH) vehAlt(v, v === P.veh ? pdt : dt);
+  crowdUpd(dt);
   for (const p of PED) pedUpd(p, dt);
   bodies();
   bulUpd(dt);

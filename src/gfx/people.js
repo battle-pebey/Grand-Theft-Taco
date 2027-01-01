@@ -198,6 +198,7 @@ class RChar {
     }
     this.act.walk.timeScale = clamp(v / 1.4, 0.6, 2.2);
     this.act.run.timeScale = clamp(v / 4, 0.6, 1.8);
+    if (s.npc && s.npc.kind !== 'ally') npcGait(this, s, v); // the main characters keep their own funny walk
     this.mixer.update(dt);
     /* stay on the spot: the game moves people itself */
     this.inner.position.x = 0;
@@ -292,6 +293,7 @@ class RChar {
         [-0.2 + q * 0.5, lerp(1, -0.2, q), lerp(0.2, 1, q)],
       );
     }
+    if (s.npc) drop = npcPose(this, s, dt, drop); // npcpose.js
     if (s.look !== undefined && this.bone.Head) {
       const h = this.bone.Head;
       h.updateWorldMatrix(true, false);

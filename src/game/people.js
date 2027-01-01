@@ -62,20 +62,23 @@ function freeSpot(x, y, r = 90, water) {
 function panic(x, y, r) {
   for (const p of PED)
     if (p.kind === 'ped' && !p.keep && dist(x, y, p.x, p.y) < r && p.st !== 'flee') {
-      p.st = 'flee';
-      p.ft = rnd(4, 8);
-      p.fa = Math.atan2(p.y - y, p.x - x) + rnd(-0.5, 0.5);
+      if (p.kid || p.still) continue;
+      if (rnd() < 0.3) sayK(p, 'scream', 2);
+      runFrom(p, x, y, rnd(4, 8));
     }
 }
-function hurt(p, dmg, own, ang = 0, knock = 0) {
-  if (p.dead || p.inv) return;
-  p.hp -= dmg;
+/* zone: 'head', 'arm' or 'leg'; anything else counts as the torso. What a wound does to people is in pedestrians.js. */
+function hurt(p, dmg, own, ang = 0, knock = 0, zone) {
+  if (p.dead || p.inv || p.kid) return;
+  p.hp -= dmg * (zone === 'head' && p.boss ? 1.6 : ZONE[zone] || 1);
+  woundOf(p, dmg, own, zone, knock);
   if (own === 'p') {
     burst(p.x, p.y - 20, 5, { s: 90, up: 60, r: 3, c: ['#ff2a85', '#ffb800', '#fff'], l: 0.4 });
     if (p.guard) alertGuards();
     if (p.kind === 'ped') {
-      crime(4);
-      panic(p.x, p.y, 360);
+      if (!p.began) crime(4); // hitting back when they swung first is self-defence
+      if (WPN[P.wp].mel && !P.veh) onlookers(p);
+      else panic(p.x, p.y, 360);
     } else if (p.cop) crime(6);
   }
   if (knock) {
@@ -100,6 +103,7 @@ function hurt(p, dmg, own, ang = 0, knock = 0) {
     }
     if (M.a) M.onKill(p);
   }
+  hitBack(p, own, zone);
 }
 const ammoDrops = () => ['pistol', 'smg'].filter((w) => SAVE.own[w]);
 function drop(p) {

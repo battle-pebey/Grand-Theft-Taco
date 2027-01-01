@@ -167,6 +167,8 @@ function putChar(c) {
   SC.remove(c.g);
   if (c.g.parent) c.g.parent.remove(c.g);
   c.weapon(null);
+  c.g.scale.setScalar(1);
+  if (c.ph) c.ph.visible = false;
   (POOL3[c.L] = POOL3[c.L] || []).push(c);
 }
 function sweep(map, live, free) {
@@ -379,7 +381,7 @@ function syncPed(dt) {
     if (!o || o.L !== p.look) {
       if (o) putChar(o);
       o = getChar(LOOKS[p.look] ? p.look : 'civ0');
-      o.g.scale.setScalar(p.boss ? 1.22 : 1);
+      npcSize(o, p); // npcpose.js
       OB.ped.set(p, o);
     }
     const g = o.g;
@@ -391,7 +393,7 @@ function syncPed(dt) {
     const aimP =
       (p.pose === 'a' || p.fired > 0 || (p.kind === 'foe' && !p.guard && !p.wait && !p.leave && !WPN[p.wp].mel)) &&
       !p.dead;
-    const sp = p.moving ? (p.st === 'flee' ? 165 : p.sp || 60) : 0;
+    const sp = p.moving ? (p.spd === undefined ? p.sp || 60 : p.spd) : 0;
     let st =
       p.dead || p.down > 0
         ? 'down'
@@ -411,7 +413,7 @@ function syncPed(dt) {
     if (near) o.weapon(w === 'fists' ? null : w);
     const talk = p.cast
       ? G.speaker === p.cast
-      : p.st === 'talk' || (p.kind === 'ally' && DLG.cur && DLG.cur.w === p.look);
+       : p.talkT > 0 || p.st === 'talk' || (p.kind === 'ally' && DLG.cur && DLG.cur.w === p.look);
     if (near || (G.fr + o.g.id) % 3 === 0)
       o.pose(
         {
@@ -424,6 +426,7 @@ function syncPed(dt) {
           ph: (p.x + p.sp) % 6,
           talk,
           gest: p.cast && talk,
+          npc: p, // gestures, limping and so on: npcpose.js
         },
         near ? dt : dt * 3,
       );

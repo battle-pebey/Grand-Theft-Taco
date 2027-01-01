@@ -148,6 +148,7 @@ function aiDrive(v, dt) {
     m = VM[v.m];
   let tx, ty, want;
   const sp = Math.hypot(v.vx, v.vy);
+  if (d.t === 'speed') return speederUpd(v, dt); // drivers.js
   if (d.t === 'wait') {
     v.thr = 0;
     v.hb = 1;
@@ -258,6 +259,7 @@ function aiDrive(v, dt) {
     for (const o of VEH) if (o !== v && Math.abs(o.x - v.x) < 240 && Math.abs(o.y - v.y) < 240) chk(o);
     if (!P.veh && chk(P) && rnd() < 0.01) sfxAt('horn', v.x, v.y);
     for (const o of PED) if (!o.dead && Math.abs(o.x - v.x) < 120 && Math.abs(o.y - v.y) < 120) chk(o);
+    if (d.t === 'traffic') want = driverMind(v, dt, want, sp);
   }
   v.thr = clamp((want - sp) / 60, -1, 1);
   v.hb = 0;
