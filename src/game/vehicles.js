@@ -243,8 +243,14 @@ function aiDrive(v, dt) {
           : d.t === 'flee'
             ? m.mx * 0.74
             : m.mx * 0.74);
+      if (d.t === 'route' && d.path[(d.pi || 0) + 2]) {
+        // ease off before a sharp corner instead of sliding into the rail
+        const C = d.path[d.pi + 2],
+          turn = Math.abs(angDiff(Math.atan2(uy, ux), Math.atan2(C.y - B.y, C.x - B.x)));
+        if (turn > 0.6) want = Math.min(want, 190 + 150 * (1.6 - Math.min(1.6, turn)) + Math.max(0, L - pr - 60) * 1.3);
+      }
       if (d.rush) d.rush = Math.max(0, d.rush - dt);
-      if (d.t === 'traffic' && !(d.rush > 0)) want = Math.min(want, sigLimit(e, d.to, L - pr));
+      if (d.t === 'traffic' && !(d.rush > 0)) want = Math.min(want, sigLimit(e, d.to, L - pr - Math.max(0, m.l / 2 - 36)));
       if (L - pr < 150 && d.t === 'traffic' && !(e && e.t === 'fwy') && B.e.length > 2) want = Math.min(want, 130);
     }
   }
@@ -269,7 +275,7 @@ function aiDrive(v, dt) {
     if (!P.veh && chk(P) && rnd() < 0.01) sfxAt('horn', v.x, v.y);
     for (const o of PED) if (!o.dead && Math.abs(o.x - v.x) < 120 && Math.abs(o.y - v.y) < 120) chk(o);
   }
-  v.thr = clamp((want - sp) / 60, -1, 1);
+  v.thr = clamp((want - sp) / (want < sp ? 25 : 60), -1, 1); // brake firmly, pull away gently
   v.hb = 0;
   if (want <= 0 && sp < 30) {
     v.vx *= 0.8;
@@ -279,9 +285,9 @@ function aiDrive(v, dt) {
   if (sp < 16 && want > 60 && d.t !== 'air') {
     v.stuck += dt;
     if (v.stuck > 1.3) {
-      v.rev = 0.9;
-      v.stuck = 0;
       v.sc = (v.sc || 0) + 1;
+      v.rev = 0.9 + (v.sc % 3) * 0.5; // back up further each time it does not help
+      v.stuck = 0;
       if (v.sc > 3 && dist(v.x, v.y, CAM.x, CAM.y) > 1000 && d.t === 'traffic') v.gone = 1;
     }
   } else if (sp > 60) v.stuck = 0;

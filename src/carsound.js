@@ -156,7 +156,7 @@ const ring = (f, t, d, v) => {
     [5.4, 0.35],
     [8.9, 0.18],
   ])
-    tone(f * k, t, d / (0.6 + k * 0.4), { type: 'sine', v: v * a });
+    if (f * k < 18000) tone(f * k, t, d / (0.6 + k * 0.4), { type: 'sine', v: v * a });
 };
 Object.assign(SFX, {
   horn() {

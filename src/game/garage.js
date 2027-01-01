@@ -234,6 +234,7 @@ function closeGarage() {
   if (v) {
     undoPreview();
     keepCar(v);
+    if (v.op && v.op.hood) openDoor(v, 'hood', 0);
     // roll out nose first
     const a = (g.spot.a || 0) + PI;
     Object.assign(v, { x: g.spot.x, y: g.spot.y, a, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60 });
@@ -520,13 +521,13 @@ function garageUpd(dt) {
   CAM.px = at.x + cx * D2 * Math.cos(g.pitch);
   CAM.pz = at.y + cy * D2 * Math.cos(g.pitch);
   CAM.py = h + 11 + Math.sin(g.pitch) * D2;
-  const k = camBlock(at.x, h + 12, at.y, CAM.px, CAM.py, CAM.pz); // stay inside the walls
-  CAM.px = lerp(at.x, CAM.px, k);
-  CAM.pz = lerp(at.y, CAM.pz, k);
-  CAM.py = lerp(h + 12, CAM.py, k);
+  const near = camBlock(at.x, h + 12, at.y, CAM.px, CAM.py, CAM.pz); // stay inside the walls
+  CAM.px = lerp(at.x, CAM.px, near);
+  CAM.pz = lerp(at.y, CAM.pz, near);
+  CAM.py = lerp(h + 12, CAM.py, near);
   CAM.yaw = a + PI;
   CAM.pitch = Math.atan2(CAM.py - h - 9, D2 * Math.cos(g.pitch));
-  CAM.fov = lerp(CAM.fov || 50, 46, 0.2);
+  CAM.fov = lerp(CAM.fov || 50, near < 0.95 ? 66 : 46, 0.2);
   // the car sits to the right of the menu
   CAM.yaw -= 0.16;
   theftUpd(dt);

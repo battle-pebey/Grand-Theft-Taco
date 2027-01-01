@@ -223,7 +223,7 @@ function drive(v, f, l, dt, surface) {
     h = HND[v.m],
     mine = v === P.veh,
     star = P.special && P.who === 'kyle' && mine,
-    ai = !mine && v.d ? 1.9 : 1, // computer drivers brake and corner harder, or they would never stay on the road
+    ai = v.d ? 2.3 : 1, // computer drivers brake and corner harder, or they would never stay on the road
     off = v.hotw > 0 || v.stall > 0,
     top = topOf(v) * surface * (v.nitro > 0 ? 1.5 : 1) * (mine && P.who === 'kyle' ? 1.06 : 1),
     hurt = v.dead ? 0 : 0.72 + 0.28 * clamp(v.hp / (maxHp(v) * 0.4), 0, 1), // a battered engine is down on power
