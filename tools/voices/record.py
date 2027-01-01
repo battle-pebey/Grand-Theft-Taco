@@ -148,7 +148,7 @@ def main():
     old = {}
     if os.path.exists(index):
         s = open(index, encoding='utf8').read()
-        old = json.loads(s[s.index('{') : s.rindex('}') + 1].rstrip(';'))
+        old = json.loads(s[s.index('= {') + 2 : s.rindex('}') + 1].rstrip(';'))
     keep = {voice_id(w, t) for w, t, _ in lines}
     clips = {i: v for i, v in old.items() if i in keep}
     jobs = [
