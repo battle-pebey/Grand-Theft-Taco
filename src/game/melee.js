@@ -455,15 +455,6 @@ function combatUpd(dt) {
       for (let i = 0; i < 3; i++) gore(p, pick(['torso', 'leg', 'head']), rnd(TAU), 60);
     }
   }
-  for (const v of VEH)
-    if (v.hornT > 0) {
-      v.hornT -= dt;
-      v.hornN = (v.hornN || 0) - dt;
-      if (v.hornN < 0) {
-        v.hornN = 0.32;
-        sfxAt('horn', v.x, v.y);
-      }
-    }
   for (let i = SHELL.length - 1; i >= 0; i--) {
     const s = SHELL[i];
     s.t += dt;

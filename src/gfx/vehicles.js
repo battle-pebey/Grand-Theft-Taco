@@ -2313,6 +2313,8 @@ function vehGeo(k) {
   const r = v.done();
   r.sign = v.sign;
   r.stand = v.stand;
+  const q = REAL[k]; // real models know where their driver sits
+  if (q && q.seat) r.seat = [q.seat[2] * (q.k || 1), q.seat[1] * (q.k || 1), -q.seat[0] * (q.k || 1)];
   return (VGEO[k] = r);
 }
 const signC = {};

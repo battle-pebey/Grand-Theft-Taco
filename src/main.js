@@ -29,7 +29,7 @@ function context() {
         },
       };
     }
-  if (P.veh) return null;
+  if (P.veh) return garageNear();
   for (const s of SHOPLIST)
     if (dist(P.x, P.y, s.x, s.y + 10) < 58)
       return {
@@ -49,6 +49,9 @@ function context() {
         },
       };
   }
+  const g = garageNear();
+  if (g) return { k: 'E', t: g.t, f: g.f };
+  if (trunkNear()) return { k: 'K', t: 'Open or close the trunk', f: toggleTrunk };
   const v = nearVeh();
   if (v) return { k: 'F', t: `${v.d ? 'Steal' : 'Take'} <b>${esc(VM[v.m].n)}</b>`, f: () => enterVeh(v) };
   const b = chatty();
@@ -118,7 +121,7 @@ function vehSpecial() {
   const v = P.veh;
   if (!v) return;
   const m = VM[v.m];
-  if (m.hop) {
+  if (m.hop || modOf(v, 'hydro')) {
     if (!(v.hop > 0)) {
       v.hop = 1;
       SFX.hop();
@@ -126,12 +129,12 @@ function vehSpecial() {
         if (p.kind === 'foe' && !p.dead && dist(p.x, p.y, v.x, v.y) < 110)
           hurt(p, 20, 'p', Math.atan2(p.y - v.y, p.x - v.x), 1);
     }
-  } else if (m.nitro) {
+  } else if (m.nitro || modOf(v, 'nitro')) {
     if ((v.nt || 0) < G.t) {
       v.nitro = 2.2;
       v.nt = G.t + 7;
-      SFX.special();
-      SFX.jingle();
+      SFX.nitro();
+      if (v.m === 'tacotruck') SFX.jingle();
     } else toast('Nitro is cooling down.');
   } else SFX.horn();
 }
@@ -361,7 +364,8 @@ $('#dskip').addEventListener('click', (e) => {
 function resetWorld() {
   VEH.length = PED.length = BUL.length = PRT.length = PICKS.length = FIRES.length = SKID.length = 0;
   TRAIN.cars = [];
-  P.veh = null;
+  P.veh = P.ent = null;
+  DEB.length = SHARDS.length = BOOM.length = YEET.length = ANGRY.length = 0;
   P.dead = false;
   P.down = 0;
   P.special = false;
@@ -444,6 +448,8 @@ function tickGame(rdt) {
   if (play && frozen) {
     hudUpd(rdt);
     fxUpd(0);
+    if (G.garage) garageUpd(rdt);
+    Engine.upd();
     return;
   }
   let sl = 1;
@@ -536,6 +542,7 @@ function bootSteps() {
     ...BOOT3D,
     ['Getting everyone dressed', 8, (sub) => RB.load(sub)],
     ['Getting everyone dressed', 1, loadActions],
+    ['Washing the cars', 4, (sub) => CARS.load(sub)],
     [
       'Filling the streets',
       2,

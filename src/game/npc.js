@@ -81,6 +81,7 @@ function pedUpd(p, dt) {
   const dP = dist(p.x, p.y, P.x, P.y);
   p.pose = null;
   if (p.kind === 'ped') {
+    if (p.owner) return talkUpd(p, dt); // wants their car back: theft.js moves them
     if (p.still) {
       if (p.dance) {
         p.wk += dt * 7;
@@ -314,13 +315,7 @@ function populate() {
       const e = E[pick(n.e.filter((k) => E[k].drive && (!E[k].one || E[k].a === n.id)))],
         o = e.a === n.id ? e.b : e.a,
         a = Math.atan2(N[o].y - n.y, N[o].x - n.x);
-      const m = pick(
-        rg === 'pd'
-          ? ['sedan', 'taxi', 'lowrider', 'sport', 'scooter', 'suv']
-          : rg === 'sc'
-            ? ['sedan', 'sedan', 'taxi', 'taxi', 'lowrider', 'suv', 'scooter', 'pickup']
-            : ['pickup', 'pickup', 'sedan', 'suv', 'dirtbike'],
-      );
+      const m = trafficPick(rg);
       mkVeh(m, n.x - Math.sin(a) * e.hw * 0.46, n.y + Math.cos(a) * e.hw * 0.46, a, {
         gy: n.z,
         d: { t: 'traffic', from: n.id, to: o },
@@ -345,4 +340,5 @@ function populate() {
     if (!v.keep && v !== P.veh && dist(v.x, v.y, cx, cy) > (v.cop || v.dead ? 1700 : 2000)) v.gone = 1;
   for (const p of PED) if (!p.keep && p.kind !== 'ally' && dist(p.x, p.y, cx, cy) > 1500) p.gone = 1;
   parkUpd();
+  streetParking();
 }

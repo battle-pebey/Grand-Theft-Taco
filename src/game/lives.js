@@ -533,11 +533,20 @@ const SAY = {
   tail: ['Back off my bumper!', "What's this guy doing?", 'You want to sit in my trunk?'],
   tail2: ["That's it. Brake check!", 'Quit FOLLOWING me!', 'I know that car. Why is it still there?'],
   rammed: ['My CAR! Look at my car!', 'I just finished paying for that!', 'You hit me! You actually hit me!'],
+  mycar: [
+    'Hey! That is MY car!',
+    'Get out of my car!',
+    'Come back here, thief!',
+    'I still have payments on that!',
+    "My kid's car seat is in there!",
+  ],
+  gotback: ['And STAY out!', 'Learn to walk!', 'Get your own car!'],
+  thrown: ['My caaaar!', 'I just waxed iiiit!', 'Tell my wife!', 'Not agaaain!', 'I have insuraaance!'],
   carGun: ['Oh no. Oh no no no. GO!', 'Take the car! Take it!', "I'm not dying in a parking spot!"],
 };
 /* nobody repeats the line that was just heard */
 const SAID = {};
-function lineFor(k, v) {
+function npcLine(k, v) {
   const l = SAY[k].filter((_, i) => !v || knows(v, i));
   let t = pick(l);
   for (let i = 0; i < 4 && SAID[k] === t; i++) t = pick(l);
@@ -567,4 +576,4 @@ function npcSay(p, t, mood = 0) {
   npcVoice(p, me, t, mood, clip, d / far, len); // npcsound.js
   return true;
 }
-const sayK = (p, k, mood) => npcSay(p, lineFor(k, (p.me || (p.drv && p.drv.me) || {}).v), mood);
+const sayK = (p, k, mood) => npcSay(p, npcLine(k, (p.me || (p.drv && p.drv.me) || {}).v), mood);

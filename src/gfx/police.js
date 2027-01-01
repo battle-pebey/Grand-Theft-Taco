@@ -7,15 +7,15 @@ function barPhase(v) {
     q = (u * 2) % 1;
   return { l: u < 0.5 ? 1 : 0, k: q < 0.22 || (q > 0.34 && q < 0.6) ? 1 : 0.12 };
 }
-const BARX = { police: -4, federal: 5 }; // where the bar sits along the roof
+const barX = (v) => (REAL[v.m] && REAL[v.m].bar ? REAL[v.m].bar[2] * U * (REAL[v.m].k || 1) : 0); // along the roof
 const BARS3 = []; // light bars seen this frame, for the two real lights
 function lightbarFx(v, h, night) {
   const m = VM[v.m],
     { l, k } = barPhase(v),
     c = Math.cos(v.a),
     s = Math.sin(v.a),
-    x = v.x + c * (BARX[v.m] || 0),
-    y = v.y + s * (BARX[v.m] || 0),
+    x = v.x + c * barX(v),
+    y = v.y + s * barX(v),
     d = dist(x, y, CAM.px, CAM.pz),
     top = h + m.top + 3,
     R = l ? 1 : 0.06,

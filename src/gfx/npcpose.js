@@ -2,10 +2,10 @@
 /* ---------- gestures for everyday people ----------
    Drawn on top of the walk, run, idle and talk animations. Directions are in the person's own space:
    x to their left, y up, z forward. p.act names the gesture. Fights are in gfx/actions.js. */
-const PHONE = {};
+const HANDSET = {};
 function phoneMesh(nice) {
   if (NPCM.phone[nice]) return NPCM.phone[nice].clone(); // the real one: the screen faces +z
-  if (!PHONE[nice]) {
+  if (!HANDSET[nice]) {
     const b = new GB();
     b.color(lin(nice ? '#c9c4bb' : '#2b2d33')).box(0, 0, 0, nice ? 1.08 : 0.85, nice ? 2.3 : 1.75, nice ? 0.14 : 0.3);
     b.color(lin(nice ? '#0b0d12' : '#3c5a4a')).box(
@@ -16,10 +16,10 @@ function phoneMesh(nice) {
       nice ? 2.16 : 0.75,
       0.03,
     );
-    PHONE[nice] = b.geo();
-    PHONE.m = PHONE.m || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.3 });
+    HANDSET[nice] = b.geo();
+    HANDSET.m = HANDSET.m || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.3 });
   }
-  return new THREE.Mesh(PHONE[nice], PHONE.m);
+  return new THREE.Mesh(HANDSET[nice], HANDSET.m);
 }
 /* body size. Real child models are child-sized already; until they are there, a small figure stands in */
 function npcSize(o, p) {
@@ -29,7 +29,7 @@ function npcSize(o, p) {
   if (o.b && o.b.head) o.b.head.scale.setScalar(p.kid ? 1.35 : 1);
 }
 const mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
-const _e = new THREE.Vector3();
+const _ax = new THREE.Vector3();
 /* turn a bone about an axis of the person's own space */
 function twist(c, name, x, y, z, a) {
   const b = c.bone[name];
@@ -37,8 +37,8 @@ function twist(c, name, x, y, z, a) {
   b.parent.updateWorldMatrix(true, false);
   b.parent.getWorldQuaternion(_p).invert();
   c.g.getWorldQuaternion(_w);
-  _e.set(x, y, z).applyQuaternion(_w).applyQuaternion(_p).normalize();
-  _q.setFromAxisAngle(_e, a);
+  _ax.set(x, y, z).applyQuaternion(_w).applyQuaternion(_p).normalize();
+  _q.setFromAxisAngle(_ax, a);
   b.quaternion.premultiply(_q);
 }
 function armK(c, s, u, f, k) {
@@ -47,7 +47,7 @@ function armK(c, s, u, f, k) {
 }
 /* the phone lies in the right palm: screen away from the palm, top towards the index finger */
 const _f = new THREE.Vector3(),
-  _n = new THREE.Vector3(),
+  _nz = new THREE.Vector3(),
   _m4 = new THREE.Matrix4();
 function holdPhone(c, film) {
   const at = (n, v) => c.g.worldToLocal(c.bone[n].getWorldPosition(v)),
@@ -63,11 +63,11 @@ function holdPhone(c, film) {
   }
   at('R_Finger2', _f).sub(_a).normalize();
   at('R_Finger1', _d).sub(at('R_Finger4', _b)).normalize();
-  _n.crossVectors(_d, _f).normalize();
-  _d.crossVectors(_f, _n);
-  ph.position.copy(_a).addScaledVector(_f, 1.45).addScaledVector(_n, 0.42).addScaledVector(_d, 0.3);
-  _b.crossVectors(_d, _n);
-  ph.quaternion.setFromRotationMatrix(_m4.makeBasis(_b, _d, _n));
+  _nz.crossVectors(_d, _f).normalize();
+  _d.crossVectors(_f, _nz);
+  ph.position.copy(_a).addScaledVector(_f, 1.45).addScaledVector(_nz, 0.42).addScaledVector(_d, 0.3);
+  _b.crossVectors(_d, _nz);
+  ph.quaternion.setFromRotationMatrix(_m4.makeBasis(_b, _d, _nz));
 }
 /* returns how far the hips drop */
 function npcPose(c, s, dt, drop) {

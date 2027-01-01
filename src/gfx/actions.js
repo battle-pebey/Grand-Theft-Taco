@@ -426,7 +426,7 @@ function actionPost(rc, s, dt) {
     if (!rc.wm) rc.grip('R', 1);
   }
   if (p.crouch && up) rc.turn('Spine1', 1, 0, 0, s.aim ? -0.55 : -0.3);
-  if (up && !(me && P.wet)) holdWeapon(rc, s, dt);
+  if (up && !(me && P.wet)) gripWeapon(rc, s, dt);
   else if (rc.wm) followHand(rc);
   if (p.wnd && (rc.wn || 0) < p.wnd.length) {
     rc.wn = rc.wn || 0;
@@ -464,7 +464,7 @@ function followHand(rc) {
   rc.gp = null;
 }
 /* Guns: first decide where the gun is, then bring both hands to it. Everything is in metres from the feet. */
-function holdWeapon(rc, s, dt) {
+function gripWeapon(rc, s, dt) {
   const wm = rc.wm;
   if (!wm) return;
   const w = wm.userData.w,

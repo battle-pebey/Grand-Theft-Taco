@@ -33,7 +33,7 @@ function startNpcModels() {
         .then((g) => {
           g.scene.scale.setScalar(U);
           NPCM.phone[i] = g.scene;
-          PHONE[i] = null;
+          HANDSET[i] = null;
         })
         .catch(warn(f));
     const files = [...new Set(Object.values(RB.map))].filter((f) => !RB.models[f]);

@@ -30,6 +30,14 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Fists, hits, drivers and riders | `src/game/melee.js` |
 | Recorded moves, hands on weapons | `src/gfx/actions.js` |
 | Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js`, `src/gfx/vehicles.js` |
+| Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` |
+| Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js` (moving, traffic, leaving), `src/gfx/vehicles.js` (the ones drawn in code) |
+| Real car models: which file, size, seat, where doors are cut; what drives where | `src/game/carlist.js`, loaded by `src/gfx/carmodels.js`, drawn by `src/gfx/cars.js` |
+| How each vehicle drives | `src/game/handling.js` (the `HND` table) |
+| Crashes, dents, fire, flying parts, skid marks | `src/game/crash.js` |
+| Getting in, break-ins, alarms, thrown-out drivers, owners, trunks | `src/game/theft.js` |
+| Garages and upgrades | `src/game/garage.js`, `src/garage.css` |
+| Engines, tyres, horns, alarms | `src/carsound.js` |
 | NPCs | `src/game/npc.js`, `src/game/people.js` |
 | Everyday people | `src/game/lives.js` (jobs, tempers, everything they say), `pedestrians.js` (errands, reactions, fights, children), `sidewalks.js`, `drivers.js`, `npcsound.js` (all in `src/game/`) |
 | How everyday people look and move | `src/gfx/npcmodels.js` (who is loaded, which recorded moves), `src/gfx/npcpose.js` (gestures) |
@@ -62,6 +70,7 @@ node test/city.js        roads, freeway, bridge, garages, shops, traffic lights
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
 node test/combat.js      guns, hits by body part, fists, drivers, riders, jumping, children cannot be hurt
 node test/people.js      sidewalks, jobs, moods, reactions, children, speeding cars
+node test/cars.js        car models, driving, crashes, stealing, garages, car sounds
 node test/missions.js    plays every mission, ending and side quest to the end
 node test/ui.js         wheels, phone, cab, GPS, stars, mission passed
 node test/police.js      wanted stars, vision, search, pursuit, roadblocks
@@ -73,5 +82,6 @@ node test/desktop.js     the desktop app captures the mouse again after menus
 ## Credits
 
 People are Microsoft Rocketbox avatars (MIT, `models/LICENSE-Rocketbox.txt`). Models and sounds are credited in `models/CREDITS.txt`, which the game shows under Credits. Fonts are Passion One and Hanken Grotesk (SIL Open Font License, `fonts/LICENSE-PassionOne.txt` and `fonts/LICENSE-HankenGrotesk.txt`), icons are Material Design Icons by Pictogrammers (Apache 2.0, `fonts/LICENSE-icons.txt`). Graphics use Three.js (MIT).
+People are Microsoft Rocketbox avatars (MIT, `models/LICENSE-Rocketbox.txt`). The title font is Anton (SIL Open Font License, `fonts/LICENSE-Anton.txt`). Graphics use Three.js (MIT). Car models and car sounds are credited in `models/CREDITS.txt`.
 
 The earlier Papeles game is kept in `app/` and `source/`.

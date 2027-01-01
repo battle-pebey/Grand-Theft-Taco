@@ -426,7 +426,7 @@ function senses(p, dt, dP) {
   if (!v && dP < 60 && ps < 130 && !p.saidHi && p.st === 'walk' && !p.call && front) {
     p.saidHi = 1;
     const r = rnd();
-    if (r < 0.35) npcSay(p, r < 0.13 ? lineFor('hi', m.v) : pick(m.J.say), 0);
+    if (r < 0.35) npcSay(p, r < 0.13 ? npcLine('hi', m.v) : pick(m.J.say), 0);
   }
 }
 
@@ -672,17 +672,9 @@ function endFight(p) {
   return null;
 }
 
-/* ---------- one frame of an everyday person: returns [x, y, speed] to move, or null to stand ---------- */
-function lifeUpd(p, dt, dP) {
-  if (!p.me) {
-    p.me = persona(p.look, { rg: regionAt(p.x, p.y).id });
-    p.sp = p.me.sp;
-  }
-  p.act = null;
-  p.stare = 0;
-  p.la = undefined;
+/* the moving mouth, the speech bubble and the jolt of a hit */
+function talkUpd(p, dt) {
   if (p.talkT > 0) p.talkT -= dt;
-  if (p.glance > 0) p.glance -= dt;
   if (p.hitT > 0) p.hitT -= dt;
   if (p.bub) {
     if (p.bub.t >= p.bub.l) p.bub = null;
@@ -692,6 +684,18 @@ function lifeUpd(p, dt, dP) {
       p.bub.gh = p.gy;
     }
   }
+}
+/* ---------- one frame of an everyday person: returns [x, y, speed] to move, or null to stand ---------- */
+function lifeUpd(p, dt, dP) {
+  if (!p.me) {
+    p.me = persona(p.look, { rg: regionAt(p.x, p.y).id });
+    p.sp = p.me.sp;
+  }
+  p.act = null;
+  p.stare = 0;
+  p.la = undefined;
+  if (p.glance > 0) p.glance -= dt;
+  talkUpd(p, dt);
   if (p.kid) return kidUpd(p, dt);
   if (G.state === 'play' && !P.dead && !DLG.cut) {
     p.sn = (p.sn === undefined ? rnd(0.15) : p.sn) + dt;
