@@ -18,7 +18,7 @@ const _v1 = new THREE.Vector3(),
 class RealCar {
   constructor(v) {
     const R = (this.R = REAL[v.m]),
-      T = (this.T = (v.cop && CARS.files[R.cop]) || CARS.files[R.file]);
+      T = (this.T = (v.cop && !v.army && CARS.files[R.cop]) || CARS.files[R.file]);
     this.k = v.m;
     this.look = carLook(v);
     this.real = 1;
@@ -51,7 +51,7 @@ class RealCar {
       const col = n.startsWith('door') ? R.doors : null;
       for (const q of N2.g) {
         const rim = R.rim && n.startsWith('wheel') && q.name === 'wheel' ? null : undefined,
-          mo = { col, two: N2.two || (T.light && n === 'body') ? 1 : 0, rim };
+          mo = { col, two: N2.two || (T.light && n === 'body') ? 1 : 0, rim, wash: v.army ? v.col : 0 };
         if (v.mod && v.mod.rims && n.startsWith('wheel') && /rim|wheel|steel|palette/i.test(q.name))
           mo.rim = v.mod.rims;
         else if (R.rim && n.startsWith('wheel')) mo.rim = R.rim;
@@ -79,7 +79,7 @@ class RealCar {
     // the far copy
     this.far = new THREE.Group();
     for (const q of T.far) {
-      const m = new THREE.Mesh(q.geo, carMat(q.mat, q.name, v, {}));
+      const m = new THREE.Mesh(q.geo, carMat(q.mat, q.name, v, { wash: v.army ? v.col : 0 }));
       m.src = q.mat;
       m.castShadow = q.name === 'paint';
       if (q.name === 'glass') m.renderOrder = 3;
@@ -133,7 +133,7 @@ class RealCar {
       void gl;
     }
     if (R.sign) {
-      const t = signPlate(R.sign, v.m === 'humvee' ? '#1c1f12' : v.m === 'taxi' ? '#8c1743' : v.m === 'federal' ? '#ffffff' : '#12305a');
+      const t = signPlate(R.sign, v.m === 'humvee' ? '#1c1f12' : v.m === 'taxi' ? '#8c1743' : v.m === 'federal' || v.m === 'swat' ? '#ffffff' : '#12305a');
       for (const [n, q] of [
         ['door_fl', 1],
         ['door_fr', -1],
@@ -143,6 +143,15 @@ class RealCar {
           m.position.set(q * (R.w / 2 + 0.035 - Math.abs(T.nodes[n].at[0])), 0.66 - T.nodes[n].at[1] + (R.h > 1.6 ? 0.3 : 0), (q > 0 ? -1 : -1) * 0.62);
           m.rotation.y = (q * PI) / 2;
           this.n[n].add(m);
+        }
+      // solid models have no doors to hang it on
+      if (R.plate)
+        for (const q of [1, -1]) {
+          const m = new THREE.Mesh(CARS.sg || (CARS.sg = new THREE.PlaneGeometry(0.62, 0.13)), t);
+          m.scale.setScalar(2.2);
+          m.position.set(q * R.plate[0], R.plate[1], R.plate[2]);
+          m.rotation.y = (q * PI) / 2;
+          this.m.add(m);
         }
     }
     if (v.mod && v.mod.spoiler && !['muscle', 'sport', 'exotico'].includes(v.m)) {

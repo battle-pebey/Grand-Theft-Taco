@@ -148,6 +148,7 @@ const HND = {
     snd: [8, 750, 6200, 0.7],
   },
   federal: { pull: 0.45, brake: 320, grip: 265, lean: 1.3, gears: 6, drive: 'a', snd: [8, 650, 4600, 0.8] },
+  swat: { pull: 0.43, brake: 300, grip: 255, lean: 1.5, soft: 1.2, gears: 6, drive: 'r', snd: [8, 600, 4200, 0.8] },
   humvee: { pull: 0.42, brake: 300, grip: 265, lean: 1.3, soft: 1.5, gears: 4, drive: 'a', snd: [8, 600, 3800, 0.9] },
   tank: { pull: 0.5, brake: 400, grip: 420, lean: 0.35, gears: 4, drive: 'a', snd: [12, 500, 2600, 1] },
   scooter: { pull: 0.42, brake: 330, grip: 330, lock: 0.7, gears: 1, drive: 'r', snd: [1, 1500, 8500, 0.2] },

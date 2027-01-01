@@ -443,12 +443,12 @@ const UI = {
       ['F11', 'Fullscreen'],
     ];
     return `<div class="cols" style="height:auto"><div class="card"><h3>Controls</h3>${K.map(([k, t]) => `<div class="row"><kbd>${k}</kbd><span class="rt">${t}</span></div>`).join('')}</div><div><div class="card" style="margin-bottom:16px"><h3>The Spanish Meter</h3><p style="line-height:1.55;font-size:15px">Everyone starts at level 1, where shops charge gringos double. Chat with people on the street (<kbd>E</kbd>), pick the right meaning, and finish missions to level up. Each level lowers prices, adds a new line to shout with <kbd>T</kbd>, and makes it more likely to work.</p></div><div class="card"><h3>Wanted level</h3>${[
-      [1, 'Local patrol', 'One patrol car'],
-      [2, 'City police', 'More patrol cars'],
-      [3, 'State police', 'Roadblocks and a spotter helicopter'],
-      [4, 'Federal agents', 'Armored trucks, spike strips and an armed helicopter'],
-      [5, 'The army', 'Humvees, a tank and an attack helicopter'],
-      [6, 'Manhunt', 'Everyone, everywhere. You cannot hide from this one'],
+      [1, 'Local patrol', 'One patrol car, and up to three if it drags on'],
+      [2, 'City police', 'Three to five patrol cars'],
+      [3, 'State police', 'SUVs, rifles, roadblocks and a spotter helicopter'],
+      [4, 'SWAT', 'SWAT vans, spike strips and an armed helicopter'],
+      [5, 'SWAT and air units', 'More SWAT, two helicopters and several roadblocks'],
+      [6, 'The army', 'Humvees, tanks and attack helicopters. You cannot hide from this one'],
     ]
       .map(
         ([a, b, c]) =>

@@ -134,6 +134,7 @@ const REAL = {
     sign: 'FEDERAL',
     cut: { door: [-0.18, 0.96, 0.46, 1.72], gate: [-2.08, 0.72], hood: [1.14, 1.06] },
   },
+  swat: { file: 'police_van', x: 1, l: 5.6, w: 2.25, h: 3.1, seat: [0.5, 1.35, 0.9], bar: [0, 2.95, 1.0], sign: 'SWAT', plate: [1.14, 1.75, -1.5] },
   humvee: {
     file: 'traffic_offroad',
     k: 1.22,
@@ -179,6 +180,7 @@ Object.assign(VM, {
   offroad: { n: 'Montaña 4x4', mx: 560, acc: 450, hp: 150, cols: ['#38432a', '#8a3a22', '#c9b98a', '#2b2e33'] },
   deportiva: { n: 'Avispón 600', mx: 800, acc: 760, hp: 75, bike: 1, cols: ['#2f8fe0'] },
   crucero: { n: 'Lone Coyote', mx: 660, acc: 560, hp: 90, bike: 1, cols: ['#15161a'] },
+  swat: { n: 'SWAT Van', mx: 640, acc: 480, hp: 340, heavy: 2, cop: 1, cols: ['#14161a'] },
   copbike: { n: 'Police Motorcycle', mx: 740, acc: 660, hp: 90, bike: 1, cols: ['#f4f6f7'] },
   schoolbus: { n: 'School Bus', mx: 470, acc: 300, hp: 300, heavy: 2.8, cols: ['#f2c230'] },
   boxtruck: { n: 'Mudanzas Moving Truck', mx: 490, acc: 320, hp: 240, heavy: 2, cols: ['#eef0f0'] },

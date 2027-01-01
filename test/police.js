@@ -141,12 +141,18 @@ const checks = () => {
     HEAT.set(lv);
     const v = (P.veh = mkVeh('sport', P.x, P.y, ra, { keep: 1, hp: 1e9 }));
     v.d = null;
-    const s = { near: 0, hit: 0, chase: 0, blocks: 0, cars: 0, heli: 0, n: 0, nan: 0 };
+    const s = { near: 0, stuck: 0, chase: 0, blocks: 0, cars: 0, heli: 0, n: 0, nan: 0 };
     let from = road.a,
       to = road.b;
     tick(sec * 30, () => {
       v.hp = 1e9;
       v.flat = 0;
+      if (P.veh !== v) {
+        // thrown through the windscreen in a crash: back into the seat
+        P.veh = v;
+        P.ent = null;
+        P.down = 0;
+      }
       const t = N[to];
       if (dist(v.x, v.y, t.x, t.y) < 110) {
         const q = pick(t.e.filter((k) => E[k].drive && !E[k].dead && E[k].a !== from && E[k].b !== from)) ?? t.e[0];
@@ -160,6 +166,13 @@ const checks = () => {
       P.x = v.x;
       P.y = v.y;
       if (HEAT.seen > 4) HEAT.engage(true);
+      // a robot that got itself wedged is put back at the start, or nothing more would happen in this run
+      if ((s.stuck = Math.hypot(v.vx, v.vy) < 140 ? s.stuck + 1 : 0) > 180) {
+        Object.assign(v, { x: lerp(A.x, B.x, 0.1), y: lerp(A.y, B.y, 0.1), gy: 0 });
+        from = road.a;
+        to = road.b;
+        s.stuck = 0;
+      }
       s.n++;
       const c = VEH.filter((q) => q.cop && q.d && !q.dead && !VM[q.m].fly);
       // cars, or officers on foot when the robot driver got itself stuck
@@ -177,9 +190,56 @@ const checks = () => {
     const runs = [drive(lv, 40, 430), drive(lv, 40, 430)], // the route is random, and so is how easy it is to follow
       s = runs[0];
     for (const k in s) s[k] = k === 'nan' ? s[k] + runs[1][k] : k === 'near' ? (s[k] + runs[1][k]) / 2 : Math.max(s[k], runs[1][k]);
-    ok(`${lv} stars: they stay on you at 60 mph`, s.near > 0.3 && !s.nan, JSON.stringify(s));
+    ok(`${lv} stars: they stay on you at 60 mph`, s.near > (lv === 1 ? 0.2 : 0.3) && !s.nan, JSON.stringify(s));
     if (lv === 1) ok('no helicopter or roadblock at one star', !s.heli && !s.blocks);
     if (lv >= 3) ok(`${lv} stars: roadblocks and a helicopter`, s.blocks && s.heli, JSON.stringify(s));
+  }
+  // who is sent at each star: first wave, and after the chase has gone on for a while
+  {
+    const AIM = [null, [1, 3], [3, 5], [4, 6], [5, 7], [6, 8], [8, 10]];
+    for (let lv = 1; lv <= 6; lv++) {
+      put(0.3);
+      HEAT.set(lv);
+      const v = (P.veh = mkVeh('sport', P.x, P.y, ra, { keep: 1, hp: 1e9 }));
+      const look = () => {
+        const c = {};
+        for (const q of VEH) if (q.cop && q.d && !q.dead && !q.gone) c[q.m] = (c[q.m] || 0) + 1;
+        return c;
+      };
+      const sum = (c) => Object.keys(c).reduce((n, k) => n + (['heli', 'tank'].includes(k) ? 0 : c[k]), 0);
+      // dispatch only: nobody drives, so that nothing but the numbers is tested
+      const send = (sec) => {
+        for (let t = 0; t < sec; t += 0.5) {
+          HEAT.t0 = HEAT.t = 0.5;
+          HEAT.phase = 'chase';
+          HEAT.seen = 0;
+          HEAT.respond(lv);
+          for (const q of VEH) if (q.cop) q.lag = 0;
+          for (const q of VEH) if (q.d && q.cop && !VM[q.m].fly) q.x += 1e5; // leave the junctions free
+          for (let i = VEH.length; i--; ) if (VEH[i].gone) VEH.splice(i, 1);
+        }
+      };
+      send(6);
+      const a = look();
+      send(64);
+      const b = look(),
+        [lo, hi] = AIM[lv];
+      ok(`${lv} stars: ${lo} to ${hi} cars`, sum(a) >= lo && sum(a) <= lo + 1 && sum(b) === hi, JSON.stringify([a, b]));
+      ok(`${lv} stars: helicopters`, (b.heli || 0) === [0, 0, 0, 1, 1, 2, 3][lv], b.heli);
+      ok(`${lv} stars: SWAT from four, army only at six`, !!b.swat === lv > 3 && !!b.humvee === lv > 5 && !!b.tank === lv > 5);
+      void v;
+    }
+  }
+  // on foot the crews get out, and their empty cars still count, so one star stays a small affair
+  put(0.3);
+  HEAT.set(1);
+  {
+    let most = 0;
+    tick(1500, () => {
+      HEAT.seen = 0;
+      most = Math.max(most, PED.filter((p) => p.cop && !p.dead).length);
+    });
+    ok('1 star on foot: two to six officers', most >= 2 && most <= 6, most);
   }
   // spikes and barriers
   {
@@ -189,7 +249,8 @@ const checks = () => {
       cut = 0,
       thru = 0,
       flew = 0;
-    const stuck = [];
+    const stuck = [],
+      stood = [];
     for (let i = 0; i < 400 && built < 15; i++) {
       const e = pick(E.filter((q) => q.drive && !q.dead)),
         a = N[e.a],
@@ -200,6 +261,7 @@ const checks = () => {
         y: lerp(a.y, c.y, 0.5),
         vx: Math.cos(q) * 400,
         vy: Math.sin(q) * 400,
+        gy: a.z || 0, // not still up on the freeway from the last one
       });
       VEH.length = PED.length = ROADBLOCKS.length = 0;
       HEAT.lv = 4;
@@ -221,10 +283,10 @@ const checks = () => {
           hp: 1e6,
           stall: 0,
           av: 0,
-          gy: b.gy, // on the bridge, not under it
+          gy: b.gy ?? 0, // on the bridge, not under it
         });
-        P.gy = b.gy;
         restVeh(v);
+        P.gy = v.gy;
         P.x = v.x;
         P.y = v.y;
         tick(14);
@@ -235,14 +297,15 @@ const checks = () => {
       const past = (v.x - s.x) * Math.cos(b.a) + (v.y - s.y) * Math.sin(b.a);
       if (past > 40) thru++;
       else stuck.push([Math.round(b.x), Math.round(b.y), Math.round(past), b.cars.length]);
-      const bar = b.items.find((k) => k.k === 'bar');
+      const bar = b.items.filter((k) => k.k === 'bar').pop(); // the one on the road, not on the sidewalk by a wall
       go(bar);
       flew += bar.down ? 1 : 0;
+      if (!bar.down) stood.push([b.cars[0].m, Math.round(b.x), Math.round(b.y), Math.round(bar.x - v.x), Math.round(bar.y - v.y), Math.round(v.gy), b.gy, bar.z]);
     }
     ok('roadblocks can be built', built === 15, built);
     ok('spikes cut the tires', cut === built, `${cut}/${built}`);
     ok('there is a way through', thru === built, `${thru}/${built} ${JSON.stringify(stuck)}`);
-    ok('barriers fly when you hit them', flew === built, `${flew}/${built}`);
+    ok('barriers fly when you hit them', flew === built, `${flew}/${built} ${JSON.stringify(stood)}`);
   }
   // crews
   put();

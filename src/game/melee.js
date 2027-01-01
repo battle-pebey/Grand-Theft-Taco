@@ -177,11 +177,7 @@ function bulletPed(p, dmg, ang, zone, b) {
 const driverLook = (v) =>
   v.rider ||
   (v.cop
-    ? v.m === 'police'
-      ? 'cop1'
-      : v.m === 'federal'
-        ? 'cop2'
-        : 'cop3'
+    ? copType(v)
     : v.foe
       ? 'thug2'
       : driverOf(v).me.look);
