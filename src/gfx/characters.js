@@ -1623,6 +1623,8 @@ class Char3 {
     }
     if (w && w !== 'fists') {
       this.wm = weaponMesh(w);
+      this.wm.rotation.x = PI / 2;
+      this.wm.position.set(0, -0.075 * U, 0.02 * U);
       this.b.handR.add(this.wm);
     }
   }
@@ -1680,6 +1682,15 @@ class Char3 {
         T.armL = [0.1, 0, 0.12];
         T.foreL = [-0.3, 0, 0];
       }
+    }
+    if (s.guard) {
+      // fists up, side on
+      T.armR = [-1.1, 0.35, 0];
+      T.foreR = [-1.9, 0, 0];
+      T.armL = [-1.2, -0.25, 0];
+      T.foreL = [-1.6, 0, 0];
+      T.chest[1] = 0.25;
+      T.spine[0] = 0.1;
     }
     if (s.st === 'melee') {
       const k = s.k;

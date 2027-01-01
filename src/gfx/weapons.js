@@ -1,12 +1,48 @@
 'use strict';
-/* ---------- weapons (held in right hand; barrel along -Y of the hand = forward when aiming) ---------- */
+/* ---------- weapons ----------
+   Everything here has the barrel (or tip) along +Z, up along +Y and the origin where the right hand closes.
+   WPN[w].m names a file in models/weapons; they load the first time somebody holds one, and a simple shape stands in
+   until then. The joke weapons have no file and are built below. */
+const WMODEL = {};
+function weaponModel(file) {
+  const q = WMODEL[file];
+  if (q || !THREE.GLTFLoader) return q;
+  const m = (WMODEL[file] = { scene: null, muz: null, wait: [] });
+  new THREE.GLTFLoader().load(
+    `models/weapons/${file}.glb`,
+    (g) => {
+      g.scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(g.scene),
+        mark = g.scene.getObjectByName('muzzle');
+      m.muz = mark ? mark.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, box.max.y * 0.5, box.max.z);
+      g.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.material.envMapIntensity = 1.1;
+      });
+      m.scene = g.scene;
+      for (const f of m.wait) f();
+      m.wait = [];
+    },
+    undefined,
+    (e) => console.warn('weapon model missing: ' + file, e.message || ''),
+  );
+  return m;
+}
+/* load what the player owns, and what gangs and police carry, before it is needed */
+function warmWeapons() {
+  const l = new Set(WORD.filter((w) => SAVE.own[w]));
+  for (const t of [ARMS, COP_ARMS]) for (const r of Object.values(t)) for (const w of r) l.add(w);
+  const q = [...l].filter((w) => WPN[w].m);
+  const iv = setInterval(() => (q.length ? weaponModel(WPN[q.shift()].m) : clearInterval(iv)), 120);
+}
 const WG = {};
 let WMAT = null;
 function weaponGeo(w) {
   if (WG[w]) return WG[w];
   const b = new GB();
-  b.at(M4.mul(M4.s(U), M4.mul(M4.t(0, -0.075, 0.02), M4.rx(PI / 2))));
-  /* local: +Z forward (barrel), +Y up */ const c = (h) => b.color(h);
+  b.at(M4.s(U));
+  const c = (h) => b.color(h);
   const X = {
     pistol() {
       c('#2b2d31').rbox(0, 0.045, 0.06, 0.03, 0.042, 0.2, 0.3, 5);
@@ -123,7 +159,8 @@ function weaponGeo(w) {
       c('#8a5a3a').box(0.0, 0.0, 0.2, 0.006, 0.01, 0.1);
     },
   };
-  (X[w] || X.pistol)();
+  const q = WPN[w] || {};
+  (X[w] || X[{ pistol: 'pistol', smg: 'smg', heavy: 'smg' }[q.cat]] || X.shotgun)();
   return (WG[w] = b.geo());
 }
 function chanclaG(b, m) {
@@ -152,9 +189,33 @@ function chanclaG(b, m) {
       );
   });
 }
+/* a weapon to put in somebody's hand. userData.muz = the end of the barrel */
 function weaponMesh(w) {
-  if (!WMAT) WMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 });
-  const m = new THREE.Mesh(weaponGeo(w), WMAT);
-  m.castShadow = true;
-  return m;
+  const g = new THREE.Group(),
+    file = WPN[w] && WPN[w].m,
+    M2 = file && weaponModel(file);
+  g.userData.w = w;
+  g.userData.muz = new THREE.Vector3(0, 0.06, WPN[w] && WPN[w].hold === 2 ? 0.55 : 0.18).multiplyScalar(U);
+  const real = () => {
+    g.clear();
+    const o = M2.scene.clone(true);
+    o.scale.multiplyScalar(U);
+    g.add(o);
+    g.userData.muz.copy(M2.muz).multiplyScalar(U);
+  };
+  if (M2 && M2.scene) real();
+  else {
+    if (!WMAT) WMAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.35 });
+    const m = new THREE.Mesh(weaponGeo(w), WMAT);
+    m.castShadow = true;
+    g.add(m);
+    if (M2) M2.wait.push(real);
+  }
+  return g;
+}
+/* for menu icons: the finished model, or null while its file is loading */
+function weaponIconObj(w) {
+  const file = WPN[w] && WPN[w].m;
+  if (w === 'fists' || (file && !(weaponModel(file) || {}).scene)) return null;
+  return weaponMesh(w);
 }

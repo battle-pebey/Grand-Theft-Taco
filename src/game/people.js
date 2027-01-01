@@ -25,6 +25,8 @@ function mkPed(look, x, y, o = {}) {
 }
 function mkFoe(type, x, y, o = {}) {
   const t = FOE[type];
+  const arms = (t.cop ? COP_ARMS[type] : ARMS[t.w]) || [t.w],
+    w = rnd() < 0.45 ? t.w : pick(arms);
   const p = mkPed(
     t.look,
     x,
@@ -33,7 +35,7 @@ function mkFoe(type, x, y, o = {}) {
       {
         kind: 'foe',
         type,
-        wp: t.w,
+        wp: w,
         sp: t.sp * 0.86,
         hp: t.hp * (t.nk ? 1 : hpK()),
         cop: t.cop,
@@ -67,11 +69,17 @@ function panic(x, y, r) {
       p.fa = Math.atan2(p.y - y, p.x - x) + rnd(-0.5, 0.5);
     }
 }
-function hurt(p, dmg, own, ang = 0, knock = 0) {
-  if (p.dead || p.inv) return;
-  p.hp -= dmg;
+/* how much a hit counts by where it lands (see bodyHit in combat.js) */
+const ZONE_K = { head: 4, torso: 1, arm: 0.55, leg: 0.6 };
+function hurt(p, dmg, own, ang = 0, knock = 0, zone) {
+  if (p.dead || p.inv || p.kid) return;
+  p.hp -= dmg * (zone === 'head' && p.boss ? 1.6 : ZONE_K[zone] || 1);
+  if (zone === 'leg' && !p.boss && !p.limp) {
+    p.limp = 1;
+    p.sp *= 0.55;
+  }
+  if (zone === 'arm') p.armT = 5;
   if (own === 'p') {
-    burst(p.x, p.y - 20, 5, { s: 90, up: 60, r: 3, c: ['#ff2a85', '#ffb800', '#fff'], l: 0.4 });
     if (p.guard) alertGuards();
     if (p.kind === 'ped') {
       crime(4);
@@ -89,7 +97,7 @@ function hurt(p, dmg, own, ang = 0, knock = 0) {
     p.down = 99;
     p.kx = Math.cos(ang) * 200;
     p.ky = Math.sin(ang) * 200;
-    if (own === 'p') {
+    if (own === 'p' || own === 'bleed') {
       P.sp = Math.min(100, P.sp + 8);
       if (p.kind === 'foe') {
         SAVE.stats.sicarios++;
@@ -101,7 +109,7 @@ function hurt(p, dmg, own, ang = 0, knock = 0) {
     if (M.a) M.onKill(p);
   }
 }
-const ammoDrops = () => ['pistol', 'smg'].filter((w) => SAVE.own[w]);
+const ammoDrops = () => WORD.filter((w) => WPN[w].dmg && !WPN[w].mel && SAVE.own[w]);
 function drop(p) {
   const r = rnd();
   PICKS.push({
@@ -112,11 +120,13 @@ function drop(p) {
     v: rint(20, 90),
   });
 }
-function hurtP(dmg, x, y) {
+/* (x, y) = where it came from, zone = what it hit. A vest only covers the torso; a leg wound slows you down for a
+   while and an arm wound spoils your aim. */
+function hurtP(dmg, x, y, zone) {
   if (P.inv > 0 || P.dead || SET.god || G.state !== 'play') return;
-  dmg *= BAL.dmg;
+  dmg *= BAL.dmg * ({ head: 2.2, arm: 0.7, leg: 0.75 }[zone] || 1);
   if (P.special && P.who === 'cletus') dmg *= 0.1;
-  if (P.armor > 0) {
+  if (P.armor > 0 && (!zone || zone === 'torso')) {
     const a = Math.min(P.armor, dmg * 0.7);
     P.armor -= a;
     dmg -= a;
@@ -126,9 +136,19 @@ function hurtP(dmg, x, y) {
   G.hurt = 1;
   hudDirty = true;
   M.dmg = (M.dmg || 0) + dmg;
+  if (zone === 'leg') P.limp = 3.5;
+  if (zone === 'arm') P.armT = 4;
+  if (x !== undefined && zone && !P.veh) {
+    const a = Math.atan2(P.y - y, P.x - x);
+    if (!P.mv && P.fl === null) flinch(P, zone, a, 0.2);
+    if (dmg > 2) gore(P, zone, a, dmg * 1.5);
+  }
   if (rnd() < 0.4) SFX.hurt();
   shake(2);
-  if (P.hp <= 0) playerDown();
+  if (P.hp <= 0) {
+    P.fall = P.fall || pick(['back', 'front', 'knees', 'side']);
+    playerDown();
+  }
 }
 function crime(n) {
   if (M.a && M.a.noheat) return;

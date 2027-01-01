@@ -1,21 +1,29 @@
 'use strict';
 /* ---------- people AI ---------- */
+/* what one enemy bullet does to you. Their guns differ in rhythm and reach, not in how unfair they are */
+const FOE_DMG = { pistol: 5, smg: 3, rifle: 4, shotgun: 4, heavy: 4, sniper: 14 };
+const foeCat = (p) => WPN[p.wp].cat;
 function shootAt(p, tx, ty, vx, vy) {
-  const w = WPN[p.wp];
+  const w = WPN[p.wp],
+    shot = w.cat === 'shotgun';
   const d = dist(p.x, p.y, tx, ty),
     la = d / 1100;
   let a = Math.atan2(ty + vy * la * 0.8 - p.y, tx + vx * la * 0.8 - p.x);
-  const acc = (p.cop ? 1 : 0.95) * BAL.acc * (p.blind > 0 ? 0.1 : 1),
+  const acc = (p.cop ? 1 : 0.95) * BAL.acc * (p.blind > 0 ? 0.1 : 1) * (p.armT > 0 ? 0.35 : 1),
     s = (0.3 - 0.2 * clamp(acc, 0, 1.2)) * (P.special && P.who === 'brad' ? 1.5 : 1) * (P.veh ? 1 : ON_FOOT_SPREAD);
   a += rnd(-s, s);
   p.a = a;
-  fireBullet(p.x, p.y, a, { sp: 820, spr: 0.03, life: 0.8, n2: p.wp === 'shotgun' ? 5 : 1 }, 'e', {
-    dmg: p.wp === 'shotgun' ? 4 : p.wp === 'smg' ? 3 : 5,
-    h: (p.gy || 0) + 20,
-    to: playerTarget(),
-  });
-  sfxAt(p.wp, p.x, p.y);
+  fireBullet(
+    p.x,
+    p.y,
+    a,
+    { sp: 1000, spr: shot ? 0.07 : 0.025, life: 0.66, n2: shot ? 5 : 1, rc: w.rc, cat: w.cat, noshell: w.noshell },
+    'e',
+    { dmg: FOE_DMG[w.cat] || 4, h: (p.gy || 0) + 20, to: playerTarget(), who: p },
+  );
+  gunAt(p.wp, p.x, p.y);
   p.fired = 0.4;
+  p.rec = 1;
 }
 const ATK = { n: 0 };
 setInterval(() => {
@@ -25,6 +33,9 @@ function pedUpd(p, dt) {
   if (p.shot > 0) p.shot -= dt;
   if (p.mel > 0) p.mel -= dt;
   if (p.fired > 0) p.fired -= dt;
+  if (p.rec > 0) p.rec -= dt * 7;
+  if (p.armT > 0) p.armT -= dt;
+  p.guardUp = false;
   if (p.kx || p.ky) {
     p.x += p.kx * dt;
     p.y += p.ky * dt;
@@ -39,6 +50,10 @@ function pedUpd(p, dt) {
   }
   if (p.down > 0) {
     p.down -= dt;
+    return;
+  }
+  if (p.stag > 0) {
+    p.moving = 0;
     return;
   }
   if (p.blind > 0) {
@@ -139,10 +154,11 @@ function pedUpd(p, dt) {
         p.cd = rnd(0.5, 0.9);
         fireBullet(p.x, p.y, a + rnd(-0.05, 0.05), WPN.pistol, 'p', {
           dmg: 9,
+          who: p,
           h: (p.gy || 0) + 20,
           to: bodyTarget(t),
         });
-        sfxAt('pistol', p.x, p.y);
+        gunAt('pistol', p.x, p.y);
       }
       if (bd < 150) {
         mx = -Math.cos(a);
@@ -199,8 +215,9 @@ function pedUpd(p, dt) {
         reach = P.veh ? !!vehPush(P.veh, p.x, p.y, 15) && !vehHigh(P.veh) : dP < (p.boss ? 28 : 24),
         see = losClear(p.x, p.y, P.x, P.y);
       p.cd -= dt;
-      const R = mel ? (reach ? 1e9 : 0) : p.wp === 'shotgun' ? 130 : 210 + ((p.x * 7) % 90);
+      const R = mel ? (reach ? 1e9 : 0) : foeCat(p) === 'shotgun' ? 130 : 210 + ((p.x * 7) % 90);
       p.a = a;
+      p.guardUp = mel && dP < 130 && !P.veh;
       const flying = P.veh && VM[P.veh.m].fly;
       if (dP > R || !see) {
         mx = Math.cos(a);
@@ -235,10 +252,7 @@ function pedUpd(p, dt) {
       if (P.dead || DLG.cut) {
       } else if (mel) {
         if (reach && p.cd < 0 && !P.veh) {
-          p.cd = rnd(0.7, 1.1);
-          p.mel = 0.22;
-          SFX.punch();
-          hurtP(p.boss ? 11 : 6);
+          if (npcSwing(p, P)) p.cd = rnd(0.55, 1.15);
         } else if (P.veh && reach && p.cd < 0) {
           p.cd = 0.9;
           p.mel = 0.2;
@@ -251,10 +265,11 @@ function pedUpd(p, dt) {
           if (!p.boss && p.burst <= 0) {
             ATK.n++;
           }
-          if (p.burst <= 0) p.burst = p.wp === 'smg' ? rint(3, 6) : p.wp === 'shotgun' ? 1 : rint(1, 3);
+          const auto = WPN[p.wp].auto;
+          if (p.burst <= 0) p.burst = auto ? rint(3, 6) : foeCat(p) === 'shotgun' ? 1 : rint(1, 3);
           shootAt(p, P.x, P.y, P.vx, P.vy);
           p.burst--;
-          p.cd = p.burst > 0 ? (p.wp === 'smg' ? 0.1 : 0.28) : rnd(1, 2.1) / (p.boss ? 1.15 : 1);
+          p.cd = p.burst > 0 ? (auto ? 0.1 : 0.28) : rnd(1, 2.1) / (p.boss ? 1.15 : 1);
           if (p.rk && rnd() < 0.16) lob('rocket', p.x, p.y, a, 'e', { dmg: 60, h: (p.gy || 0) + 20 });
         }
       }

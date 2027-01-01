@@ -160,18 +160,13 @@ function fxInit() {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
     return g;
   };
-  FXP.tr = new THREE.LineSegments(
-    lg(200),
-    new THREE.LineBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.9 }),
-  );
   FXP.rain = new THREE.LineSegments(
     lg(900),
     new THREE.LineBasicMaterial({ color: 0xb8c8d8, transparent: true, opacity: 0.34 }),
   );
-  for (const o of [FXP.tr, FXP.rain]) {
-    o.frustumCulled = false;
-    SC.add(o);
-  }
+  FXP.rain.frustumCulled = false;
+  SC.add(FXP.rain);
+  combatFxInit();
   const pc = mk(128, 128),
     g = pc.getContext('2d'),
     q = g.createRadialGradient(64, 64, 0, 64, 64, 64);

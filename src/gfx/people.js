@@ -159,6 +159,8 @@ class RChar {
       if (o.isBone) this.bone[o.name.replace('Bip01_', '')] = o;
       if (o.isMesh && o.morphTargetDictionary) this.face.push(o);
     });
+    this.rest = {};
+    for (const n in this.bone) if (n.includes('Finger')) this.rest[n] = this.bone[n].quaternion.clone();
     this.g.updateMatrixWorld(true);
     this.home = this.g.worldToLocal(this.bone.Pelvis.getWorldPosition(new THREE.Vector3()));
     this.mixer = new THREE.AnimationMixer(this.inner);
@@ -185,6 +187,7 @@ class RChar {
     if (w && w !== 'fists') {
       this.wm = weaponMesh(w);
       this.g.add(this.wm);
+      this.gp = null;
     }
   }
   /* turn a bone so that it points along (x,y,z) in the character's own space (+Z is forward, +X is its left) */
@@ -215,8 +218,8 @@ class RChar {
     this.point(s + '_Calf', s + '_Foot', c[0], c[1], c[2]);
   }
   pose(s, dt) {
-    const st = s.st,
-      moving = st === 'walk' || st === 'panic',
+    let st = s.st;
+    const moving = st === 'walk' || st === 'panic',
       v = (s.sp || 0) / 1.12 / U; /* metres per second */
     this.clock += dt;
     const running = moving && v > 3,
@@ -234,7 +237,16 @@ class RChar {
     }
     this.act.walk.timeScale = clamp(v / 1.4, 0.6, 2.2);
     this.act.run.timeScale = clamp(v / 4, 0.6, 1.8);
+    // fights, falls, jumps and crouching are recorded moves (gfx/actions.js); they take over from the poses below
+    if (actionPre(this, s, dt)) st = 'act';
+    // The mixer only writes bones whose animated value changed, so first undo what the code below turned last frame.
+    if (this.raw) this.raw.forEach((q, i) => this.bones[i].quaternion.copy(q));
+    else {
+      this.bones = Object.values(this.bone);
+      this.raw = this.bones.map((b) => b.quaternion.clone());
+    }
     this.mixer.update(dt);
+    this.bones.forEach((b, i) => this.raw[i].copy(b.quaternion));
     /* stay on the spot: the game moves people itself */
     this.inner.position.x = 0;
     this.inner.position.z = 0;
@@ -315,7 +327,7 @@ class RChar {
       const h = this.bone.Head;
       if (h && q > 0.05) this.point('Neck', 'Head', 0, 0.45, 1, q * 0.8);
     }
-    if (s.aim) {
+    if (s.aim && !s.p) {
       const p = s.pitch || 0;
       this.arm('R', [-0.08, p - 0.06, 1], [0.05, p, 1]);
       if (s.aim !== 'one') this.arm('L', [-0.12, p - 0.4, 0.9], [-0.6, p + 0.15, 0.8]);
@@ -344,10 +356,11 @@ class RChar {
     this.m.rotation.x = (-this.by * PI) / 2 + this.prone * 1.38;
     this.m.position.y = this.by * 2.2 + this.prone * 9.5 - (st === 'swim' ? (1 - this.prone) * 3.5 : 0);
     this.m.position.z = this.by * 10 - this.prone * 13;
-    if (this.wm) {
+    if (s.p) actionPost(this, s, dt);
+    else if (this.wm) {
       this.g.updateWorldMatrix(true, true);
       this.g.worldToLocal(this.bone.R_Hand.getWorldPosition(this.wm.position));
-      this.wm.quaternion.setFromAxisAngle(_X, s.aim ? -PI / 2 - (s.pitch || 0) : 0);
+      this.wm.quaternion.setFromAxisAngle(_X, s.aim ? -(s.pitch || 0) : PI / 2);
     }
   }
   mouth(talk, dt) {

@@ -61,6 +61,7 @@ function worldUpd(dt, pdt) {
   for (const p of PED) pedUpd(p, dt);
   bodies();
   bulUpd(dt);
+  combatUpd(dt);
   HEAT.upd(dt);
   for (let i = FIRES.length - 1; i >= 0; i--) {
     const f = FIRES[i];
@@ -90,7 +91,7 @@ function worldUpd(dt, pdt) {
         SFX.coin();
       } else if (k.k === 'ammo') {
         const w = pick(ammoDrops()) || 'pistol';
-        SAVE.ammo[w] = Math.min(WPN[w].max, SAVE.ammo[w] + { pistol: 18, smg: 30 }[w]);
+        SAVE.ammo[w] = Math.min(WPN[w].max, SAVE.ammo[w] + Math.ceil(WPN[w].qty / 4));
         txtPop(k.x, k.y, WPN[w].n, '#ffb800');
         SFX.tick();
       } else if (k.k === 'hp') {

@@ -26,7 +26,9 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Skyscrapers, landmarks, curbs, street furniture, parks | `src/gfx/city.js` |
 | Street props from `models/props` | `src/gfx/props.js` |
 | Solid things and hitboxes | `src/game/collision.js` |
-| Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` |
+| Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` (models), `src/gfx/combat-fx.js` (flashes, tracers, casings, holes, blood, crosshair) |
+| Fists, hits, drivers and riders | `src/game/melee.js` |
+| Recorded moves, hands on weapons | `src/gfx/actions.js` |
 | Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js`, `src/gfx/vehicles.js` |
 | NPCs | `src/game/npc.js`, `src/game/people.js` |
 | Player | `src/game/player.js` |
@@ -43,6 +45,7 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Radio and music | `src/radio.js`, tracks in `models/sounds/music/` |
 | Look of the picture | `src/gfx/light.js` (sun, haze, shadows), `reflect.js` (live reflections), `surfaces.js` (asphalt, stone, facades, glass), `post.js` (contact shadows, bloom, film colours, smooth edges), `vendor/postprocessing.js` (three.js r128 examples, unmodified, MIT) |
 | Sound and voices | `src/audio.js` |
+| Sound and voices | `src/audio.js`, `src/combat-audio.js` (guns and fights) |
 | Start-up and main loop | `src/main.js` |
 
 `src/game/` decides what happens and never draws; `src/gfx/sync.js` copies it to the 3D scene every frame. One metre is 14.4 units.
@@ -54,6 +57,7 @@ These need [Playwright](https://playwright.dev) (`npm i -D playwright`).
 ```
 node test/city.js        roads, freeway, bridge, garages, shops, traffic lights
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
+node test/combat.js      guns, hits by body part, fists, drivers, riders, jumping, children cannot be hurt
 node test/missions.js    plays every mission, ending and side quest to the end
 node test/ui.js         wheels, phone, cab, GPS, stars, mission passed
 node test/police.js      wanted stars, vision, search, pursuit, roadblocks

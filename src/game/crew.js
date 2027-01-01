@@ -61,6 +61,9 @@ function setWho(w) {
   P.act = null;
   SET.station = c.station === undefined ? CH[w].station : c.station;
   if (!curList().includes(P.wp)) P.wp = 'fists';
+  P.rl = P.limp = P.armT = P.land = 0;
+  P.mv = P.fl = P.thr = null;
+  P.crouch = false;
   P.inv = Math.max(P.inv, 0.8);
   hudDirty = true;
 }
