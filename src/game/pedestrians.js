@@ -7,7 +7,8 @@ const CROWD = { aim: null, aimD: 0, bodies: [], t: 0, dash: { n: 0, hit: 0 } };
 const RUN = 74, // a real run, about 5 m/s
   HURRY = 58;
 const armed = () => !WPN[P.wp].mel && (!P.veh || P.fired > 0);
-const unarmed = (p) => !armed() || (P.fired <= 0 && !MOUSE.rdown && p.me.temper !== 'timid' && dist(p.x, p.y, P.x, P.y) < 60);
+const unarmed = (p) =>
+  !armed() || (P.fired <= 0 && !MOUSE.rdown && p.me.temper !== 'timid' && dist(p.x, p.y, P.x, P.y) < 60);
 
 /* once per frame: who the player is pointing a gun at, and which bodies lie around */
 function crowdUpd(dt) {
@@ -40,9 +41,24 @@ function mkKids(p, n) {
   p.kids = [];
   for (let i = 0; i < n; i++) {
     const k = mkPed('kid' + rint(0, 3), p.x + rnd(-10, 10), p.y + rnd(-10, 10), {
-      kid: 1, inv: 1, keepSafe: 1, par: p, slot: i, sp: p.sp,
+      kid: 1,
+      inv: 1,
+      keepSafe: 1,
+      par: p,
+      slot: i,
+      sp: p.sp,
     });
-    k.me = { ...p.me, look: k.look, v: 'npcw' + rint(0, 5), vp: rnd(0.95, 1.1), pat: 99, ht: rnd(0.9, 1.06), lean: 0, sway: 1, kid: 1 };
+    k.me = {
+      ...p.me,
+      look: k.look,
+      v: isWoman(k.look) ? 'kidg' : 'kidb',
+      vp: rnd(0.96, 1.08),
+      pat: 99,
+      ht: rnd(0.9, 1.06),
+      lean: 0,
+      sway: 1,
+      kid: 1,
+    };
     p.kids.push(k);
   }
 }
@@ -96,7 +112,10 @@ function kidDodge(p, v) {
     p.y += c * (side * out - w);
   }
 }
-const seen = (p) => (typeof inView === 'function' ? inView(p.x, p.y, 40) && dist(p.x, p.y, CAM.px, CAM.pz) < 900 : dist(p.x, p.y, P.x, P.y) < 700);
+const seen = (p) =>
+  typeof inView === 'function'
+    ? inView(p.x, p.y, 40) && dist(p.x, p.y, CAM.px, CAM.pz) < 900
+    : dist(p.x, p.y, P.x, P.y) < 700;
 
 /* ---------- getting around things ---------- */
 const COSTLY = [0, 0.5, 1, 1.6, 2.3];
@@ -108,9 +127,11 @@ function spotFree(p, a, r) {
   if (!P.veh && !P.dead && dist(x, y, P.x, P.y) < 11) return false;
   if (isWater(x, y)) return false;
   for (const v of VEH)
-    if (Math.abs(v.x - x) < 90 && Math.abs(v.y - y) < 90 && !vehHigh(v) && v !== p.car && vehPush(v, x, y, 6.5)) return false;
+    if (Math.abs(v.x - x) < 90 && Math.abs(v.y - y) < 90 && !vehHigh(v) && v !== p.car && vehPush(v, x, y, 6.5))
+      return false;
   for (const q of PED)
-    if (q !== p && !q.moving && !q.dead && !q.kid && q.par !== p && Math.abs(q.x - x) < 10 && Math.abs(q.y - y) < 10) return false;
+    if (q !== p && !q.moving && !q.dead && !q.kid && q.par !== p && Math.abs(q.x - x) < 10 && Math.abs(q.y - y) < 10)
+      return false;
   if (!p.onRoad) {
     const i = roadInfo(x, y);
     if (i && i.e.side && i.d < -7) return false; // stay off the road
@@ -330,6 +351,7 @@ function senses(p, dt, dP) {
   for (const b of CROWD.bodies)
     if (p.sawB !== b && dist(b.x, b.y, p.x, p.y) < 130 && losClear(p.x, p.y, b.x, b.y)) {
       p.sawB = b;
+      npcCry(p, 'gasp', 0.7);
       sayK(p, p.kids ? 'protect' : 'body', 2);
       if (p.kids || m.temper === 'timid') runFrom(p, b.x, b.y, rnd(4, 7));
       else {
@@ -404,7 +426,7 @@ function senses(p, dt, dP) {
   if (!v && dP < 60 && ps < 130 && !p.saidHi && p.st === 'walk' && !p.call && front) {
     p.saidHi = 1;
     const r = rnd();
-    if (r < 0.35) npcSay(p, r < 0.13 ? pick(SAY.hi) : pick(m.J.say), 0);
+    if (r < 0.35) npcSay(p, r < 0.13 ? lineFor('hi', m.v) : pick(m.J.say), 0);
   }
 }
 
@@ -493,7 +515,13 @@ function strollUpd(p, dt) {
   if (!p.goal || G.t - p.goalT > 150) newGoal(p);
   const net = walkNet();
   // close to the errand: leave the pavement for the last steps
-  if (p.goal && p.goal.shop && !p.xs && dist(p.x, p.y, p.goal.x, p.goal.y) < 150 && losClear(p.x, p.y, p.goal.x, p.goal.y)) {
+  if (
+    p.goal &&
+    p.goal.shop &&
+    !p.xs &&
+    dist(p.x, p.y, p.goal.x, p.goal.y) < 150 &&
+    losClear(p.x, p.y, p.goal.x, p.goal.y)
+  ) {
     const i = roadInfo(p.x, p.y);
     if (!i || i.d > 2 || dist(p.x, p.y, p.goal.x, p.goal.y) < 40) {
       p.tx = p.goal.x;
@@ -558,7 +586,16 @@ function strollUpd(p, dt) {
   if (p.xs === 2) p.onRoad = 1;
   else if (p.via === 'corner') p.onRoad = 0;
   // in a hurry: run across the middle of the street now and then
-  if (m.late && p.via === 'along' && p.legT > 2 && !p.xs && !p.noDash && rnd() < dt * 0.09 && byPlayer(p, 1000) && startDash(p)) {
+  if (
+    m.late &&
+    p.via === 'along' &&
+    p.legT > 2 &&
+    !p.xs &&
+    !p.noDash &&
+    rnd() < dt * 0.09 &&
+    byPlayer(p, 1000) &&
+    startDash(p)
+  ) {
     p.noDash = 1;
     return null;
   }
@@ -567,13 +604,16 @@ function strollUpd(p, dt) {
     p.to = undefined;
     p.legT = 0;
   }
-  const sp = (p.xs === 2 ? Math.max(m.sp * 1.3, 24) : m.sp) * (p.hurryT > 0 ? 1.45 : m.late ? 1.18 : 1) * (p.act === 'text' ? 0.8 : 1);
+  const sp =
+    (p.xs === 2 ? Math.max(m.sp * 1.3, 24) : m.sp) *
+    (p.hurryT > 0 ? 1.45 : m.late ? 1.18 : 1) *
+    (p.act === 'text' ? 0.8 : 1);
   return go2(p, Math.atan2(p.ty - p.y, p.tx - p.x), p.kids ? Math.min(sp, 24) : sp, dt);
 }
 const byPlayer = (p, r) => dist(p.x, p.y, P.x, P.y) < r;
 
 /* ---------- a fist fight with the player ---------- */
-const MOVES = [
+const BLOWS = [
   // gesture, seconds, reach, damage, how often
   ['jab', 0.34, 22, 4, 5],
   ['cross', 0.44, 23, 6, 3],
@@ -613,7 +653,11 @@ function fightUpd(p, dt, dP) {
           hurtVeh(P.veh, 2, 'e');
           sfxAt('thud', p.x, p.y);
         }
-      } else if (dP < w.m[2] + 4 && Math.abs(angDiff(p.a, Math.atan2(P.y - p.y, P.x - p.x))) < 0.8 && (P.jz || 0) < 16) {
+      } else if (
+        dP < w.m[2] + 4 &&
+        Math.abs(angDiff(p.a, Math.atan2(P.y - p.y, P.x - p.x))) < 0.8 &&
+        (P.jz || 0) < 16
+      ) {
         SFX.punch();
         hurtP(w.m[3], p.x, p.y);
         const a = Math.atan2(P.y - p.y, P.x - p.x);
@@ -633,8 +677,9 @@ function fightUpd(p, dt, dP) {
     return go2(p, a, dP > 60 ? RUN * 1.15 : 36, dt);
   }
   if (p.cd < 0 && !DLG.cut) {
-    const bag = MOVES.flatMap((q) => Array(q[4]).fill(q));
+    const bag = BLOWS.flatMap((q) => Array(q[4]).fill(q));
     p.sw = { m: pick(bag), t: 0, hit: 0 };
+    if (rnd() < 0.3) npcCry(p, 'effort', 0.7);
     // combinations now and then, otherwise a breather
     p.cd = rnd() < 0.35 ? 0.1 : rnd(0.7, 1.5);
     return null;
@@ -704,7 +749,7 @@ function lifeUpd(p, dt, dP) {
         }
         return null;
       }
-      if (rnd() < dt * 0.25) sayK(p, 'scream', 2);
+      if (rnd() < dt * 0.3) rnd() < 0.45 ? npcCry(p, 'scream', 0.8) : sayK(p, 'scream', 2);
       const tx = p.x + Math.cos(p.fa) * 26,
         ty = p.y + Math.sin(p.fa) * 26;
       if (solidAt(tx, ty, 8) || isWater(tx, ty)) p.fa += p.str0 || (p.str0 = pick([-1.2, 1.2]));
@@ -731,6 +776,7 @@ function lifeUpd(p, dt, dP) {
           p.ct = rnd(3.5, 5.5);
           p.turn = !p.turn;
           const s = p.turn ? p : q;
+          if (rnd() < 0.15) npcCry(p.turn ? q : p, 'laugh', 0.5);
           if (!sayK(s, p.turn ? 'chatA' : 'chatB', 0)) s.talkT = 2.6; // too far to hear, but still seen talking
         }
       }
@@ -814,6 +860,7 @@ function lifeUpd(p, dt, dP) {
 const ZONE = { head: 4, arm: 0.55, leg: 0.6 };
 function woundOf(p, dmg, own, zone, knock) {
   if (p.boss) return;
+  npcCry(p, p.hp <= 0 ? 'death' : 'hurt');
   p.hitT = 0.45;
   p.hitZ = zone || 'torso';
   if (zone === 'leg') {

@@ -413,7 +413,7 @@ function syncPed(dt) {
     if (near) o.weapon(w === 'fists' ? null : w);
     const talk = p.cast
       ? G.speaker === p.cast
-       : p.talkT > 0 || p.st === 'talk' || (p.kind === 'ally' && DLG.cur && DLG.cur.w === p.look);
+      : p.talkT > 0 || p.st === 'talk' || (p.kind === 'ally' && DLG.cur && DLG.cur.w === p.look);
     if (near || (G.fr + o.g.id) % 3 === 0)
       o.pose(
         {

@@ -108,7 +108,8 @@ function driverMind(v, dt, want, sp) {
   } else D.mad = Math.max(0, D.mad - dt * 0.25);
   if (D.mad >= m.pat) return driverSnap(v, D, want);
   // being tailgated
-  const close = P.veh && f < 0 && f > -half - 150 && Math.abs(w) < 34 && Math.abs(angDiff(v.a, P.veh.a)) < 0.5 && ps > 25;
+  const close =
+    P.veh && f < 0 && f > -half - 150 && Math.abs(w) < 34 && Math.abs(angDiff(v.a, P.veh.a)) < 0.5 && ps > 25;
   D.tail = close ? D.tail + dt : Math.max(0, D.tail - dt * 0.5);
   const t = D.tail / (3 + m.pat * 0.5);
   if (!D.tail) D.ts = 0;
@@ -214,7 +215,9 @@ function riskPlan(e, k, s, gap = 620) {
         const [x, y] = at(d),
           r = roadAt(x, y, -6);
         ok = r && r.drive && !isWater(x, y) && !solidAt(x, y, 14);
-        if (ok) for (const v of VEH) if (dist(v.x, v.y, x, y) < 48 && (Math.hypot(v.vx, v.vy) < 60 || d > D - 120)) ok = false;
+        if (ok)
+          for (const v of VEH)
+            if (dist(v.x, v.y, x, y) < 48 && (Math.hypot(v.vx, v.vy) < 60 || d > D - 120)) ok = false;
       }
       if (!ok) continue;
       const [x, y] = at(D);
@@ -243,7 +246,13 @@ function speederUpd(v, dt) {
     oy = w.y - v.y,
     f = ox * d.dx + oy * d.dy;
   d.life -= dt;
-  const kid = PED.some((p) => p.kid && Math.abs((p.x - v.x) * d.dy - (p.y - v.y) * d.dx) < 45 && (p.x - v.x) * d.dx + (p.y - v.y) * d.dy > 0 && dist(p.x, p.y, v.x, v.y) < 260);
+  const kid = PED.some(
+    (p) =>
+      p.kid &&
+      Math.abs((p.x - v.x) * d.dy - (p.y - v.y) * d.dx) < 45 &&
+      (p.x - v.x) * d.dx + (p.y - v.y) * d.dy > 0 &&
+      dist(p.x, p.y, v.x, v.y) < 260,
+  );
   if (f < -10 || d.life < 0 || w.dead || w.gone || w.down > 0 || (w === P && (P.veh || P.dead || DLG.cut)) || kid) {
     if (kid) sfxAt('horn', v.x, v.y);
     v.d = { t: 'traffic', rush: kid ? 0 : 6 };
@@ -294,7 +303,10 @@ function crossRisk(dt) {
     if (Math.abs((P.vx * ux + P.vy * uy) / ps) > 0.65) continue; // running along it, not across
     const k = (x - a.x) * ux + (y - a.y) * uy;
     // crossing at a crosswalk is safe
-    if ([N[e.a], N[e.b]].some((n) => n.e.length > 2 && dist(n.x, n.y, x, y) < Math.max(...n.e.map((q) => E[q].hw)) + 48)) return;
+    if (
+      [N[e.a], N[e.b]].some((n) => n.e.length > 2 && dist(n.x, n.y, x, y) < Math.max(...n.e.map((q) => E[q].hw)) + 48)
+    )
+      return;
     const q = riskPlan(e, k, 1, 560);
     if (!q) continue;
     RISK.t = 4;

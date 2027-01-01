@@ -25,6 +25,9 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` |
 | Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js`, `src/gfx/vehicles.js` |
 | NPCs | `src/game/npc.js`, `src/game/people.js` |
+| Everyday people | `src/game/lives.js` (jobs, tempers, everything they say), `pedestrians.js` (errands, reactions, fights, children), `sidewalks.js`, `drivers.js`, `npcsound.js` (all in `src/game/`) |
+| How everyday people look and move | `src/gfx/npcmodels.js` (who is loaded, which recorded moves), `src/gfx/npcpose.js` (gestures) |
+| Recording the passers-by | `tools/npc-voices/` |
 | Player | `src/game/player.js` |
 | Police | `src/game/police.js` |
 | Missions | `src/story.js` (what happens), `src/missions.js` (how each step works) |
@@ -42,6 +45,7 @@ These need [Playwright](https://playwright.dev) (`npm i -D playwright`).
 
 ```
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
+node test/people.js      sidewalks, jobs, moods, reactions, children, speeding cars
 node test/missions.js    plays every mission, ending and side quest to the end
 node test/desktop.js     the desktop app captures the mouse again after menus
 ```

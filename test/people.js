@@ -1,6 +1,15 @@
 // Checks the people in the city: sidewalks, crosswalks, jobs, moods, reactions, children, speeding cars.
 // node test/people.js        add -v to list every check
 const open = require('./browser');
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const ROOT = path.join(__dirname, '..');
+const lineId = (t) => {
+  let h = 2166136261;
+  for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0).toString(36);
+};
 
 const checks = () => {
   const out = [],
@@ -21,14 +30,35 @@ const checks = () => {
     VEH.length = PED.length = BUL.length = PICKS.length = FIRES.length = 0;
     for (const k in KEY) KEY[k] = false;
     MOUSE.down = MOUSE.rdown = false;
-    Object.assign(P, { veh: null, hp: 100, armor: 0, down: 0, inv: 0, vx: 0, vy: 0, kx: 0, ky: 0, fired: 0, wp: 'fists', dead: false, jz: 0 });
+    Object.assign(P, {
+      veh: null,
+      hp: 100,
+      armor: 0,
+      down: 0,
+      inv: 0,
+      vx: 0,
+      vy: 0,
+      kx: 0,
+      ky: 0,
+      fired: 0,
+      wp: 'fists',
+      dead: false,
+      jz: 0,
+    });
     HEAT.clear(true);
     SAVE.own = {};
     CROWD.bodies = [];
   };
   const at = (x, y) => Object.assign(P, { x, y, gy: undefined }) && Object.assign(CAM, { x, y, px: x, pz: y });
   /* a long straight city street with sidewalks, and the person walking along it */
-  const e = E.find((q) => !q.dead && q.t === 'street' && q.len > 560 && regionAt(N[q.a].x, N[q.a].y).id === 'sc' && !isWater(N[q.a].x, N[q.a].y));
+  const e = E.find(
+    (q) =>
+      !q.dead &&
+      q.t === 'street' &&
+      q.len > 560 &&
+      regionAt(N[q.a].x, N[q.a].y).id === 'sc' &&
+      !isWater(N[q.a].x, N[q.a].y),
+  );
   const A = N[e.a],
     B = N[e.b],
     ux = (B.x - A.x) / e.len,
@@ -84,7 +114,11 @@ const checks = () => {
     if (CIV.includes(m.look)) (seenLooks[m.look] = seenLooks[m.look] || []).push(m.pay);
   }
   const avg = Object.values(seenLooks).map((l) => l.reduce((a, b) => a + b, 0) / l.length);
-  ok('pay does not depend on looks', Object.keys(seenLooks).length >= 14 && Math.max(...avg) - Math.min(...avg) < 0.5, avg.map((n) => n.toFixed(2)).join(' '));
+  ok(
+    'pay does not depend on looks',
+    Object.keys(seenLooks).length >= 14 && Math.max(...avg) - Math.min(...avg) < 0.5,
+    avg.map((n) => n.toFixed(2)).join(' '),
+  );
   const pats = Array.from({ length: 300 }, () => persona('civ0').pat);
   ok('patience is different for everybody', Math.min(...pats) < 5 && Math.max(...pats) > 18);
 
@@ -209,7 +243,11 @@ const checks = () => {
       else if (v.d && v.d.ram > 0) ram++;
       else other++;
     }
-    ok('blocking a car: some run you over, some get out and fight', ram > 0 && out_ > 0 && other < 3, `${ram} ram, ${out_} out, ${other} neither`);
+    ok(
+      'blocking a car: some run you over, some get out and fight',
+      ram > 0 && out_ > 0 && other < 3,
+      `${ram} ram, ${out_} out, ${other} neither`,
+    );
     SET.god = false;
   }
   {
@@ -253,7 +291,10 @@ const checks = () => {
       fireBullet(q.x - 40, q.y, 0, WPN.shotgun, 'p', { h: 15 });
     }
     tick(40);
-    ok('nothing hurts a child', p.kids.every((q) => !q.dead && !(q.down > 0) && !q.gone && q.hp === 40));
+    ok(
+      'nothing hurts a child',
+      p.kids.every((q) => !q.dead && !(q.down > 0) && !q.gone && q.hp === 40),
+    );
     empty();
     const p2 = person('calm');
     mkKids(p2, 1);
@@ -316,7 +357,11 @@ const checks = () => {
       if (!!doom !== h) wrong++;
     }
     ok('people can run across the street', n >= 50, n);
-    ok('the speeding car hits whoever it was sent for, and nobody else', wrong <= n * 0.08, `${wrong} of ${n} wrong, ${planned} sent, ${hitN} hit`);
+    ok(
+      'the speeding car hits whoever it was sent for, and nobody else',
+      wrong <= n * 0.08,
+      `${wrong} of ${n} wrong, ${planned} sent, ${hitN} hit`,
+    );
     ok('about half of them are hit', hitN / n > 0.28 && hitN / n < 0.72, `${hitN} of ${n}`);
   }
   {
@@ -372,7 +417,24 @@ const checks = () => {
 
 (async () => {
   const g = await open();
+  // the people, children and moves that load in the background
+  const late = await g.run(async () => {
+    await NPCM.done;
+    return {
+      people: Object.values(RB.map).filter((f) => !RB.models[f]),
+      clips: Object.keys(PACE).filter((n) => !npcClipOf('Male_Child_01', n) || !npcClipOf('Female_Adult_02', n)),
+      names: Object.fromEntries(Object.entries(window.NPC_CLIPS || {}).map(([v, c]) => [v, Object.keys(c)])),
+    };
+  });
   const out = await g.run(checks);
+  out.push([!late.people.length, 'every person in the list has a model', late.people.join()]);
+  out.push([!late.clips.length, 'every walk and run exists for men, women and children', late.clips.join()]);
+  const lines = JSON.parse(execFileSync('node', [path.join(ROOT, 'tools/npc-voices/lines.js')]));
+  const mute = lines.filter(([v, t]) => {
+    const id = lineId(t);
+    return !(late.names[v] || []).includes(id) || !fs.existsSync(path.join(ROOT, `models/sounds/npc/${v}/${id}.ogg`));
+  });
+  out.push([!mute.length, 'every line is recorded', `${lines.length - mute.length} of ${lines.length}`]);
   if (g.errors.length) out.push([false, 'console errors', g.errors.slice(0, 4).join('\n')]);
   await g.close();
   for (const [ok, n, x] of out) if (!ok || process.argv.includes('-v')) console.log(ok ? 'ok  ' : 'FAIL', n, '|', x);

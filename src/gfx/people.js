@@ -126,12 +126,10 @@ class RChar {
     this.g.updateMatrixWorld(true);
     this.home = this.g.worldToLocal(this.bone.Pelvis.getWorldPosition(new THREE.Vector3()));
     this.mixer = new THREE.AnimationMixer(this.inner);
-    const C = RB.clips[file.startsWith('Female') ? 'f' : 'm'];
+    const C = (k) => this.mixer.clipAction(npcClipOf(file, k)); // npcmodels.js
     this.act = {};
-    for (const k of ['idle', 'walk', 'run']) {
-      this.act[k] = this.mixer.clipAction(C[k]);
-    }
-    this.act.talk = this.mixer.clipAction((L.length + L.charCodeAt(0)) % 2 ? C.talk2 : C.talk);
+    for (const k of ['idle', 'walk', 'run']) this.act[k] = C(k);
+    this.act.talk = C((L.length + L.charCodeAt(0)) % 2 ? 'talk2' : 'talk');
     for (const k in this.act) {
       const a = this.act[k];
       a.play();
@@ -198,6 +196,7 @@ class RChar {
     }
     this.act.walk.timeScale = clamp(v / 1.4, 0.6, 2.2);
     this.act.run.timeScale = clamp(v / 4, 0.6, 1.8);
+    this.pdt = dt;
     if (s.npc && s.npc.kind !== 'ally') npcGait(this, s, v); // the main characters keep their own funny walk
     this.mixer.update(dt);
     /* stay on the spot: the game moves people itself */
