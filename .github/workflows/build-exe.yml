@@ -40,6 +40,7 @@ jobs:
           ls -lh dist/*.exe
           test -f dist/Chancla-Heat-Setup.exe
           npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | grep -E '^.index\.html'
+          npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | grep -E 'people\.js'
           test -f dist/Chancla-Heat-Portable.exe
 
       - name: Upload to Actions artifacts
