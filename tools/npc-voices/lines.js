@@ -7,7 +7,7 @@ const c = vm.createContext({ out, RB: { map: {} }, LOOKS: {}, VOX: {} });
 vm.runInContext(
   fs.readFileSync(path.join(__dirname, '../../src/game/lives.js'), 'utf8') +
     `
-const LOUD = 'yell fight taunt quit gun beg rob scream body police hurt leg near late carYell ram getout rammed carGun'.split(' ');
+const LOUD = 'yell fight taunt quit gun beg rob scream body police hurt leg near late carYell ram getout rammed carGun mycar gotback thrown'.split(' ');
 const CROSS = 'blocked warn walkaway sawgun bump honk tail tail2 protect won'.split(' ');
 for (const g of ['w', 'm'])
   for (let i = 0; i < 7; i++) {

@@ -315,8 +315,11 @@ function populate() {
       const e = E[pick(n.e.filter((k) => E[k].drive && (!E[k].one || E[k].a === n.id)))],
         o = e.a === n.id ? e.b : e.a,
         a = Math.atan2(N[o].y - n.y, N[o].x - n.x);
-      const m = trafficPick(rg);
-      mkVeh(m, n.x - Math.sin(a) * e.hw * 0.46, n.y + Math.cos(a) * e.hw * 0.46, a, {
+      const m = trafficPick(rg),
+        on = n.sig ? Math.min(170, e.len * 0.5) : 0, // never in the middle of a junction with lights
+        x = n.x + Math.cos(a) * on,
+        y = n.y + Math.sin(a) * on;
+      mkVeh(m, x - Math.sin(a) * e.hw * 0.46, y + Math.cos(a) * e.hw * 0.46, a, {
         gy: n.z,
         d: { t: 'traffic', from: n.id, to: o },
         vx: Math.cos(a) * 120,

@@ -33,7 +33,7 @@ module.exports = async function open({ width = 320, height = 180, render = false
     if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text()))
       errors.push(m.type() + ': ' + m.text().slice(0, 500));
   });
-  page.on('pageerror', (e) => errors.push('uncaught: ' + e.stack));
+  page.on('pageerror', (e) => errors.push('uncaught: ' + (e.stack || e.message || e)));
   if (init) await page.addInitScript(init);
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
   await page.waitForFunction('LOAD.ready', null, { timeout: +process.env.LOAD_MS || 120000 });

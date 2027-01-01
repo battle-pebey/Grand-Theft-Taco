@@ -123,7 +123,7 @@ function recLoad() {
   for (const n of RECS)
     l.load(
       'models/sounds/' + n + '.ogg',
-      (b) => AU.ctx.decodeAudioData(b, (d) => (REC[n.split('/')[1]] = d), () => {}),
+      (b) => AU.ctx.decodeAudioData(b.slice(0), (d) => (REC[n.split('/')[1]] = d), () => {}),
       undefined,
       () => {},
     );

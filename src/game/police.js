@@ -495,7 +495,7 @@ function copDrive(v, dt, sp) {
   if (m.boat) return [gx + (hot ? P.vx * 0.4 : 0), gy + (hot ? P.vy * 0.4 : 0), d < 90 ? 60 : mx];
   if (!hot) return copSearch(v, dt, sp, mx);
   v.goal = null;
-  if (d > 420 || !losClear(v.x, v.y, gx, gy)) return copRoad(v, CHF, sp, mx);
+  if (d > 420 || apart(v, P) || !losClear(v.x, v.y, gx, gy)) return copRoad(v, CHF, sp, mx);
   v.d.to = undefined; // off the road network from here, so find it again later
   if (!P.veh) return [gx, gy, d > 420 ? mx : d > 150 ? 240 : 0];
   return copTactic(v, dt, d, mx);
@@ -515,13 +515,13 @@ function copRoad(v, field, sp, mx) {
     return b === null ? from : b;
   };
   if (d.to === undefined) {
-    const ri = roadAt(v.x, v.y, 20);
+    const ri = roadAt(v.x, v.y, 20, v.gy);
     if (ri && ri.drive) {
       const b = field[ri.a] < field[ri.b] ? ri.a : ri.b;
       d.to = b;
       d.from = b === ri.a ? ri.b : ri.a;
     } else {
-      const n = nearestNode(v.x, v.y, true);
+      const n = nearestNode(v.x, v.y, true, v.gy);
       d.to = n.id;
       d.from = next(-1, n);
     }
@@ -707,8 +707,8 @@ function copsOut(v, d, search) {
   if (!search) {
     if (HEAT.phase !== 'chase' || d > 230) return;
     if (P.veh) {
-      v.hold = Math.hypot(P.veh.vx, P.veh.vy) < 50 ? (v.hold || 0) + 1 / 60 : 0;
-      if (v.hold < 1 || VM[P.veh.m].fly) return;
+      v.boxT = Math.hypot(P.veh.vx, P.veh.vy) < 50 ? (v.boxT || 0) + 1 / 60 : 0;
+      if (v.boxT < 1 || VM[P.veh.m].fly) return;
     }
     if (Math.hypot(v.vx, v.vy) > 130) return;
   }
@@ -718,7 +718,6 @@ function copsOut(v, d, search) {
     mkFoe(copType(v), x, y, { car: v });
   }
   v.crew -= n;
-  v.out = (v.out || 0) + n;
   if (search && v.crew > 0) return; // the driver carries on
   v.crew = 0;
   v.d = null;
@@ -732,7 +731,7 @@ function copFoot(p, dt) {
     if (vehPush(c, p.x, p.y, BODY_R + 8)) {
       p.gone = 1;
       c.crew = (c.crew || 0) + 1;
-      c.hold = 0;
+      c.boxT = 0;
       if (!c.d) c.d = { t: 'chase' };
       return [0, 0, 0];
     }

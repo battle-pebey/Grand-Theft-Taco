@@ -10,7 +10,7 @@ const UISND = {
     l.setResponseType('arraybuffer');
     l.load(
       `models/sounds/ui/${n}.ogg`,
-      (d) => AU.ctx.decodeAudioData(d).then((b) => (this.buf[n] = b), () => {}),
+      (d) => AU.ctx.decodeAudioData(d.slice(0)).then((b) => (this.buf[n] = b), () => {}),
       undefined,
       () => {},
     );

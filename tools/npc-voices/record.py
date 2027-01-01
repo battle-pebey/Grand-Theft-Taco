@@ -72,7 +72,7 @@ def main():
     clips = {}
     if os.path.exists(index):
         s = open(index, encoding='utf8').read()
-        clips = json.loads(s[s.index('{') : s.rindex('}') + 1])
+        clips = json.loads(s[s.index('= {') + 2 : s.rindex('}') + 1])
     want = {(w, line_id(t)) for w, t, _ in lines}
     clips = {w: {i: d for i, d in c.items() if (w, i) in want} for w, c in clips.items()}
     jobs = [l for l in lines if line_id(l[1]) not in clips.get(l[0], {})]

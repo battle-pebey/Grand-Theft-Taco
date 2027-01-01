@@ -229,9 +229,13 @@ const checks = () => {
     const src = [...document.scripts].length;
     for (const k in SFX)
       try {
-        SFX[k](k === 'crash' ? 1 : { m: 'sedan' }, 1);
-      } catch (e) {
-        bad.push(k + ': ' + e.message);
+        SFX[k](k === 'crash' ? 1 : { m: 'sedan' }, 1); // car sounds take the car
+      } catch {
+        try {
+          SFX[k](1, 1); // the others take a loudness
+        } catch (e) {
+          bad.push(k + ': ' + e.message);
+        }
       }
     for (const k in HND) if (HND[k].snd[0]) engineBuf(k);
     P.veh = mkVeh('muscle', P.x, P.y, 0, { taken: 1 });

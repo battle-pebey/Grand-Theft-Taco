@@ -66,7 +66,7 @@ function loadSound(f) {
     f,
     (d) =>
       AU.ctx.decodeAudioData(
-        d,
+        d.slice(0), // two callers can be handed the same file, and decoding empties it
         (b) => (q.b = b),
         () => {},
       ),
