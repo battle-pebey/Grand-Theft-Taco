@@ -18,18 +18,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Get the game files
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: "24.15.0"
 
       - name: Install and build
         shell: bash
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npm install --no-audit --no-fund && npm run build-win
+        run: |
+          npm install --no-audit --no-fund
+          node node_modules/electron/install.js
+          npm run build-win
 
       - name: Check that both EXE files exist
         shell: bash
@@ -39,7 +42,7 @@ jobs:
           test -f dist/Chancla-Heat-Portable.exe
 
       - name: Upload to Actions artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: Chancla-Heat-Windows
           path: dist/*.exe
@@ -50,7 +53,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" \
-            dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe \
-            --title "Chancla Heat build ${{ github.run_number }}" \
-            --notes "Setup installs the game. Portable runs without installing."
+          TAG="build-${{ github.run_number }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe --clobber
+          else
+            gh release create "$TAG" \
+              dist/Chancla-Heat-Setup.exe dist/Chancla-Heat-Portable.exe \
+              --title "Chancla Heat build ${{ github.run_number }}" \
+              --notes "Setup installs the game. Portable runs without installing."
+          fi
