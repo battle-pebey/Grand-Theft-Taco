@@ -9,14 +9,16 @@
 <body>
 <canvas id="game"></canvas><canvas id="bloom" style="display:none"></canvas><div id="vig" class="ov"></div><div id="spv" class="ov"></div><div id="flash" class="ov"></div><div id="pops"></div><div id="xh" style="display:none"></div>
 <div id="hud" class="hide">
- <div id="htl"><div id="cash"></div><div id="pes"></div><div id="obj" class="hide"><div id="timer" class="hide"></div><span id="otx"></span></div></div>
- <div id="htc"><div id="heat"></div><div id="hname"></div></div>
- <div id="htr"><canvas id="radar"></canvas><div id="where"></div><div id="clock"></div></div>
+ <div id="hmap"><canvas id="radar"></canvas><div id="hbars"><div class="hb" id="hhp"><i></i></div><div class="hb" id="har"><i></i></div><div class="hb" id="hsp"><i></i></div></div></div>
+ <div id="htr"><div id="heat"></div><div id="htags"></div><div id="cash"></div><div id="cashd"></div><div id="wrow"><canvas id="wpic" width="220" height="84"></canvas><div id="wam"></div></div></div>
+ <div id="hbr"><div id="place"></div><div id="spd"></div><div id="hstat"><div id="timer" class="hide"></div><div id="otag" class="hide"></div></div></div>
+ <div id="htl"><div id="prompt" class="hide"></div></div>
  <div id="fps" class="hide"></div><div id="boss" class="hide"><span></span><div><i></i></div></div>
- <div id="hbl"><canvas id="pcard" width="148" height="192"></canvas><div><div id="cname"></div><div class="hb" id="hhp"><i></i></div><div class="hb" id="har"><i></i></div><div class="hb" id="hsp"><i></i></div></div></div>
- <div id="hbr"><div id="spd"></div><div id="wic"></div><div id="wnm"></div><div id="wam"></div></div>
- <div id="prompt" class="hide"></div><div id="tick" style="opacity:0"></div><div id="toasts"></div><div id="ban" class="hide"></div><div id="subs"></div>
+ <div id="tick" style="opacity:0"></div><div id="toasts"></div><div id="ban" class="hide"></div><div id="mtitle" class="hide"></div><div id="low"><div id="obj"></div><div id="subs"></div></div>
 </div>
+<div id="wheel" class="full hide"></div>
+<div id="passed" class="full hide"></div>
+<div id="phone" class="hide"></div>
 <div id="touch" class="hide"><div id="stick"><div id="knob"><i></i></div></div>
  <button class="b" data-t="fire" style="right:26px;bottom:40px;width:86px;height:86px;font-size:34px" aria-label="Fire">✊</button><button class="b" data-k="KeyE" style="right:124px;bottom:34px" aria-label="Interact">E</button><button class="b" data-t="sprint" style="right:128px;bottom:106px" aria-label="Sprint or handbrake">💨</button><button class="b" data-k="KeyF" style="right:44px;bottom:138px" aria-label="Special ability">★</button><button class="b" data-k="KeyX" style="right:112px;bottom:178px;width:48px;height:48px" aria-label="Next weapon">🔁</button><button class="b" data-k="KeyC" style="right:40px;bottom:208px;width:48px;height:48px" aria-label="Vehicle special">🚀</button><button class="b" data-k="Escape" style="left:50%;margin-left:-22px;bottom:14px;width:44px;height:44px" aria-label="Pause">⏸</button></div>
 <div id="dlg" class="full hide"><div id="dbox"><canvas id="dport" width="280" height="280"></canvas><div><div id="dname"></div><div id="dtext"></div><div id="dhint"><span>Click or press Space to continue</span><button id="dskip">Skip scene</button></div></div></div></div>
@@ -53,11 +55,16 @@ document.write('<script src="node_modules/three/build/three.min.js"><\/script>')
 <script src="src/map.js"></script>
 <script src="src/story.js"></script>
 <script src="src/missions.js"></script>
+<script src="src/ui/icons.js"></script>
 <script src="src/ui/portraits.js"></script>
 <script src="src/ui/dialogue.js"></script>
 <script src="src/ui/minigames.js"></script>
 <script src="src/ui/hud.js"></script>
 <script src="src/ui/menus.js"></script>
+<script src="src/ui/mapscreen.js"></script>
+<script src="src/ui/wheels.js"></script>
+<script src="src/ui/phone.js"></script>
+<script src="src/ui/results.js"></script>
 <script src="src/ui/title.js"></script>
 <script src="src/gfx/geometry.js"></script>
 <script src="src/gfx/textures.js"></script>

@@ -25,12 +25,11 @@ function closeModal() {
   grabMouse();
   $('#modal').classList.add('hide');
   $('#modal').innerHTML = '';
+  $('#modal').classList.remove('failed');
   G.modal = false;
   MOUSE.down = false;
 }
-const MED = ['', '🥉', '🥈', '🥇'],
-  MEDN = ['', 'Bronze Sombrero', 'Silver Taco', 'Gold Avocado'],
-  MEDI = ['', '👒', '🌮', '🥑'];
+const MEDN = ['', 'Bronze Sombrero', 'Silver Taco', 'Gold Avocado'];
 const ACTN = { 1: 'Act I', 2: 'Act II', 3: 'Act III', 4: 'Act IV' };
 const SETDEF = [
   [
@@ -72,12 +71,12 @@ const SETDEF = [
         ],
       ],
       [
-        'minimap',
-        'Minimap',
+        'radar',
+        'Radar',
         'seg',
         [
-          ['north', 'Fixed north'],
-          ['rotate', 'Rotating'],
+          ['rotate', 'Turns with you'],
+          ['north', 'North up'],
         ],
       ],
     ],
@@ -299,8 +298,10 @@ const UI = {
       }, 50);
     });
   },
+  /* finished missions can be replayed here; new ones start by travelling to their letter on the map */
   missionList(el, launch) {
-    let f = '1';
+    const live = new Map(M.a ? [] : blips().filter((b) => b.m).map((b) => [b.m, b]));
+    let f = String((M.next() || { act: 1 }).act);
     const draw = () => {
       const L =
         f === 'h'
@@ -323,7 +324,14 @@ const UI = {
           .join('')}</div>` +
         L.map((m) => {
           const d = SAVE.done[m.id] || SAVE.side[m.id] || (SAVE.ending === m.id ? 1 : 0);
-          return `<div class="mrow"><div class="no" style="background:${CH[m.who].c}">${m.id}</div><div><h4>${d ? '✔ ' : ''}${esc(m.t)}</h4><p>${esc(m.b)}</p></div><div class="medal" title="${MEDN[d] || ''}">${MEDI[d] || ''}</div><button class="btn sm" data-m="${m.id}">Launch</button></div>`;
+          const open = live.get(m);
+          return `<div class="mrow"><div class="no" style="background:${CH[m.who].c}">${m.id}</div><div><h4>${esc(m.t)}</h4><p>${esc(m.b)}</p></div><div class="medal" style="color:${MEDC[d] || ''}" title="${MEDN[d] || ''}">${d ? ico('medal') : ''}</div>${
+            d
+              ? `<button class="btn sm" data-m="${m.id}">Replay</button>`
+              : open && G.started
+                ? `<button class="btn sm" data-gps="${m.id}">Set GPS</button>`
+                : `<span class="lockd">${open ? 'On the map' : 'Locked'}</span>`
+          }</div>`;
         }).join('');
       $$('[data-f]', el).forEach(
         (b) =>
@@ -331,6 +339,16 @@ const UI = {
             f = b.dataset.f;
             SFX.blip();
             draw();
+          }),
+      );
+      $$('[data-gps]', el).forEach(
+        (b) =>
+          (b.onclick = () => {
+            const q = [...live.values()].find((o) => String(o.m.id) === b.dataset.gps);
+            SFX.select();
+            setGPS(q.x, q.y);
+            this.resume();
+            toast(`GPS set: ${q.m.t}.`);
           }),
       );
       $$('[data-m]', el).forEach(
@@ -367,7 +385,7 @@ const UI = {
       }
       w.insertAdjacentHTML(
         'beforeend',
-        `<h3 style="margin:18px 0 8px;color:var(--gold);font-family:var(--slab)">Soundboard</h3><div class="mbtns">${[
+        `<div class="set"><h3>Soundboard</h3></div><div class="mbtns">${[
           ['trumpets', 'pass'],
           ['slap', 'slap'],
           ['explosion', 'boom'],
@@ -390,35 +408,40 @@ const UI = {
   },
   guideHTML() {
     const K = [
-      ['W A S D / arrows', 'Move and drive'],
-      ['Mouse', 'Look around and aim'],
-      ['Left / right click', 'Fire / aim over the shoulder'],
-      ['V', 'Camera: Close, Far, First person, Cinematic'],
-      ['Scroll', 'Zoom the camera'],
-      ['E', 'Enter or exit vehicles, start missions, shop, chat'],
-      ['F', 'Special ability'],
+      ['W A S D', 'Move and drive'],
+      ['Mouse', 'Look and aim'],
+      ['Left / right click', 'Fire / aim'],
+      ['Hold Tab', 'Weapon wheel. Scroll to change within a slot'],
+      ['Hold Left Alt', 'Character wheel, with the number of jobs each one has'],
+      ['F5  F6  F7', `Switch to ${WHO.map((w) => CH[w].s).join(', ')}`],
+      ['Up arrow', 'Phone: calls, messages, jobs, cab, bank'],
+      ['Z or Down arrow', 'Bigger radar'],
+      ['F', 'Enter or leave a vehicle'],
+      ['E', 'Talk, shop, horn'],
+      ['Caps Lock', 'Special ability'],
       ['Shift', 'Sprint'],
-      ['1  2  3', 'Tag in Brad, Kyle or Cletus'],
-      ['Space', 'Jump on foot, handbrake in vehicles, climb when flying'],
-      ['Z / X or Q', 'Change weapon'],
-      ['C', 'Nitro or hydraulics'],
-      ['T', 'Shout a Spanglish threat'],
-      ['R', 'Next radio station'],
-      ['H', 'Horn'],
-      ['M', 'Map'],
-      ['Esc or P', 'Pause'],
+      ['Space', 'Jump, handbrake'],
+      ['R', 'Reload'],
+      ['G', 'Throw'],
+      ['Ctrl', 'Crouch'],
+      ['C', 'Look behind'],
+      ['H', 'Headlights'],
+      ['V', 'Change the camera'],
+      ['Q and .', 'Change the radio station'],
+      ['Esc or P', 'Menu and map'],
       ['F11', 'Fullscreen'],
     ];
-    return `<div class="cols" style="height:auto"><div class="card"><h3>Controls</h3>${K.map(([k, t]) => `<div class="row"><kbd>${k}</kbd><span style="text-align:right;font-size:15px">${t}</span></div>`).join('')}</div><div><div class="card" style="margin-bottom:16px"><h3>The Spanish Meter</h3><p style="line-height:1.55;font-size:15px">Everyone starts at level 1, where shops charge gringos double. Chat with people on the street (<kbd>E</kbd>), pick the right meaning, and finish missions to level up. Each level lowers prices, adds a new line to shout with <kbd>T</kbd>, and makes it more likely to work.</p></div><div class="card"><h3>Wanted level</h3>${[
-      ['★', 'Local patrol', 'One patrol car'],
-      ['★★', 'City police', 'More patrol cars'],
-      ['★★★', 'State police', 'Roadblocks'],
-      ['★★★★', 'Federal agents', 'Armored trucks and tactical squads'],
-      ['★★★★★', 'The army', 'Humvees, a tank and an attack helicopter'],
+    return `<div class="cols" style="height:auto"><div class="card"><h3>Controls</h3>${K.map(([k, t]) => `<div class="row"><kbd>${k}</kbd><span class="rt">${t}</span></div>`).join('')}</div><div><div class="card" style="margin-bottom:16px"><h3>The Spanish Meter</h3><p style="line-height:1.55;font-size:15px">Everyone starts at level 1, where shops charge gringos double. Chat with people on the street (<kbd>E</kbd>), pick the right meaning, and finish missions to level up. Each level lowers prices, adds a new line to shout with <kbd>T</kbd>, and makes it more likely to work.</p></div><div class="card"><h3>Wanted level</h3>${[
+      [1, 'Local patrol', 'One patrol car'],
+      [2, 'City police', 'More patrol cars'],
+      [3, 'State police', 'Roadblocks and a spotter helicopter'],
+      [4, 'Federal agents', 'Armored trucks, spike strips and an armed helicopter'],
+      [5, 'The army', 'Humvees, a tank and an attack helicopter'],
+      [6, 'Manhunt', 'Everyone, everywhere. You cannot hide from this one'],
     ]
       .map(
         ([a, b, c]) =>
-          `<div class="row"><span>${a}</span><span style="text-align:right;font-size:14.5px"><b>${b}.</b> ${c}</span></div>`,
+          `<div class="row"><span class="gst">${ico('star').repeat(a)}</span><span class="rt"><b>${b}.</b> ${c}</span></div>`,
       )
       .join(
         '',
@@ -432,6 +455,8 @@ const UI = {
   /* --- pause --- */
   pause(tab) {
     if (G.state !== 'play' || UI.failOpen) return;
+    WHEEL.close(false);
+    PHONE.close();
     G.paused = true;
     this.tune = false;
     freeMouse();
@@ -441,11 +466,11 @@ const UI = {
     if (tab !== undefined) this.tab = tab;
     document.documentElement.style.setProperty('--ac', CH[P.who].c);
     const r = regionAt(P.x, P.y);
+    const h = Math.floor(SAVE.time * 24);
     $('#pstat').innerHTML =
-      `<div><b>$${fmt(SAVE.cash)} USD</b><br>${fmt(SAVE.cash * 18)} MXN<br>Spanish LVL ${SAVE.spanish} · ${r.name}</div><canvas width="120" height="120"></canvas><button class="btn sm" id="rsm">Resume</button>`;
-    $('#rsm').onclick = () => this.resume();
-    portrait($('#pstat canvas'), P.who, 1, 0, shade(CH[P.who].c, 0.4));
-    const T = ['Map', 'Brief', 'Stats', 'Missions', 'Radio & Audio', 'Settings & Cheats'];
+      `<div><b>${esc(CH[P.who].s)}</b><span>${h % 12 || 12}:${String(Math.floor(((SAVE.time * 24) % 1) * 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}, ${esc(r.name)}</span><em>$${fmt(SAVE.cash)}</em></div><canvas width="160" height="160"></canvas>`;
+    portrait($('#pstat canvas'), P.who, 1, 0, shade(CH[P.who].c, -0.35));
+    const T = ['Map', 'Brief', 'Stats', 'Missions', 'Audio', 'Settings'];
     $('#tabs').innerHTML = T.map((t, i) => `<button role="tab" data-i="${i}">${t}</button>`).join('');
     $$('#tabs button').forEach(
       (b) =>
@@ -475,224 +500,7 @@ const UI = {
     [this.tMap, this.tBrief, this.tStats, this.tMis, this.tRadio, this.tSet][this.tab].call(this, b);
   },
   tMap(b) {
-    b.innerHTML =
-      '<div id="mapwrap"><canvas id="mapc"></canvas></div><div id="maphelp"><span>Click a landmark for a ride. Click anywhere else to set a waypoint.</span><span>Scroll to zoom, drag to pan.</span><span>🎴 mission 💀 heist 🌮 heal 🍺 save 🔧 weapons 🏠 for sale</span></div>';
-    const c = $('#mapc'),
-      w = $('#mapwrap');
-    const fit = () => {
-      const d = Math.min(2, devicePixelRatio || 1);
-      c.width = w.clientWidth * d;
-      c.height = w.clientHeight * d;
-    };
-    fit();
-    const V2 = { z: 1, x: P.x, y: P.y };
-    const base = () => Math.min(w.clientWidth / W, w.clientHeight / H);
-    const clampV = () => {
-      const s = base() * V2.z,
-        hw = w.clientWidth / 2 / s,
-        hh = w.clientHeight / 2 / s;
-      V2.x = hw >= W / 2 ? W / 2 : clamp(V2.x, hw, W - hw);
-      V2.y = hh >= H / 2 ? H / 2 : clamp(V2.y, hh, H - hh);
-    };
-    const pts = () => [
-      ...Object.values(PLACES)
-        .filter((p) => !p.sea)
-        .map((p) => ({ x: p.x, y: p.y, n: p.name, ic: p.key === 'arena' ? '🤼' : '◆', k: 'lm' })),
-      ...SHOPLIST.map((s) => ({
-        x: s.x,
-        y: s.y + 26,
-        n: s.name,
-        ic: { taco: '🌮', cantina: '🍺', ferre: '🔧' }[s.t],
-        k: 'shop',
-      })),
-      ...blips().map((q) => ({
-        x: q.x,
-        y: q.y,
-        ic: q.ic,
-        c: q.c,
-        n: q.m ? q.m.t : q.pr ? q.pr.t : 'Objective',
-        m: q.m,
-        k: 'b',
-      })),
-    ];
-    const S = (x, y) => {
-      const s = base() * V2.z;
-      return [(x - V2.x) * s + w.clientWidth / 2, (y - V2.y) * s + w.clientHeight / 2];
-    };
-    const draw = () => {
-      if (!c.isConnected) return;
-      const d = c.width / w.clientWidth,
-        g = c.getContext('2d'),
-        s = base() * V2.z;
-      clampV();
-      g.setTransform(d, 0, 0, d, 0, 0);
-      g.fillStyle = '#3aa6c0';
-      g.fillRect(0, 0, c.width, c.height);
-      const [ox, oy] = S(0, 0);
-      g.drawImage(MAPC, ox, oy, W * s, H * s);
-      if (M.route) {
-        g.strokeStyle = CH[P.who].c;
-        g.lineWidth = 5;
-        g.lineJoin = 'round';
-        g.beginPath();
-        g.moveTo(...S(P.x, P.y));
-        for (const n of M.route) g.lineTo(...S(n.x, n.y));
-        g.stroke();
-      }
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      for (const [t, x, y] of [
-        ['SIERRA MADRE NORTE', 9600, 1500],
-        ['LOS ALTOS & TIERRA ROJA', 2300, 5600],
-        ['SAN CRISTÓBAL', 8000, 3000],
-        ['LA SELVA & COSTA VERDE', 13200, 7700],
-        ['PUERTO DORADO', 7600, 9250],
-      ]) {
-        const [a, b2] = S(x, y);
-        g.font = `800 ${clamp(13 * V2.z, 12, 24)}px Rockwell,Georgia,serif`;
-        g.lineWidth = 5;
-        g.strokeStyle = 'rgba(255,246,223,.9)';
-        g.strokeText(t, a, b2);
-        g.fillStyle = INK;
-        g.fillText(t, a, b2);
-      }
-      for (const p of pts()) {
-        const [a, b2] = S(p.x, p.y);
-        const r = p.k === 'b' ? 13 : p.k === 'shop' ? 10 : 6;
-        if (p.k === 'shop' && V2.z < 1.3) continue;
-        g.fillStyle = INK;
-        circ(g, a, b2, r + 2);
-        g.fill();
-        g.fillStyle = p.c || (p.k === 'lm' ? '#ff2a85' : '#fff6df');
-        circ(g, a, b2, r);
-        g.fill();
-        if (p.k !== 'lm' || p.ic !== '◆') {
-          g.font = r * 1.25 + 'px serif';
-          g.fillStyle = '#fff';
-          g.fillText(p.ic, a, b2 + 1);
-        }
-        if (p.k === 'lm' && V2.z > 1.7) {
-          g.font = '700 12.5px "Trebuchet MS",sans-serif';
-          g.lineWidth = 4;
-          g.strokeStyle = '#fff6df';
-          g.strokeText(p.n, a, b2 - 16);
-          g.fillStyle = INK;
-          g.fillText(p.n, a, b2 - 16);
-        }
-      }
-      if (G.way) {
-        const [a, b2] = S(G.way.x, G.way.y);
-        g.strokeStyle = '#ff2a85';
-        g.lineWidth = 5;
-        g.beginPath();
-        g.moveTo(a - 8, b2 - 8);
-        g.lineTo(a + 8, b2 + 8);
-        g.moveTo(a + 8, b2 - 8);
-        g.lineTo(a - 8, b2 + 8);
-        g.stroke();
-      }
-      const [a, b2] = S(P.x, P.y);
-      g.save();
-      g.translate(a, b2);
-      g.rotate(P.a);
-      g.fillStyle = CH[P.who].c;
-      g.strokeStyle = '#fff';
-      g.lineWidth = 3;
-      poly(g, [14, 0, -9, -9, -4, 0, -9, 9]);
-      g.fill();
-      g.stroke();
-      g.restore();
-    };
-    draw();
-    addEventListener(
-      'resize',
-      () => {
-        if (c.isConnected) {
-          fit();
-          draw();
-        }
-      },
-      { once: true },
-    );
-    c.addEventListener(
-      'wheel',
-      (e) => {
-        V2.z = clamp(V2.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), 1, 7);
-        pop(null);
-        draw();
-      },
-      { passive: true },
-    );
-    let dr = null;
-    c.onpointerdown = (e) => {
-      dr = { x: e.clientX, y: e.clientY, vx: V2.x, vy: V2.y, m: 0 };
-      c.setPointerCapture(e.pointerId);
-    };
-    c.onpointermove = (e) => {
-      if (!dr) return;
-      const dx = e.clientX - dr.x,
-        dy = e.clientY - dr.y;
-      if (Math.hypot(dx, dy) > 6) dr.m = 1;
-      if (dr.m) {
-        const s = base() * V2.z;
-        V2.x = dr.vx - dx / s;
-        V2.y = dr.vy - dy / s;
-        pop(null);
-        draw();
-      }
-    };
-    const pop = (p, a, b2) => {
-      const o = $('#mappop');
-      if (o) o.remove();
-      if (!p) return;
-      const d = document.createElement('div');
-      d.id = 'mappop';
-      d.style.left = clamp(a - 125, 6, w.clientWidth - 256) + 'px';
-      d.style.top = (b2 > w.clientHeight * 0.55 ? Math.max(6, b2 - 190) : b2 + 18) + 'px';
-      d.innerHTML = `<h4>${esc(p.n)}</h4><p>${esc(p.m ? p.m.b : regionAt(p.x, p.y).name)}</p><button class="btn" id="ft">Fast travel: Ride Gringo ($50)</button><button class="btn alt" id="wp">Set waypoint</button>`;
-      w.appendChild(d);
-      $('#ft').onclick = () => {
-        fastTravel(p);
-      };
-      $('#wp').onclick = () => {
-        G.way = { x: p.x, y: p.y };
-        M.routeT = 0;
-        SFX.blip();
-        pop(null);
-        draw();
-      };
-    };
-    c.onpointerup = (e) => {
-      const was = dr;
-      dr = null;
-      if (!was || was.m) return;
-      const r = c.getBoundingClientRect(),
-        x = e.clientX - r.left,
-        y = e.clientY - r.top;
-      let b3 = null,
-        bd = 20;
-      for (const p of pts()) {
-        if (p.k === 'shop' && V2.z < 1.3) continue;
-        const [a, q] = S(p.x, p.y),
-          d = Math.hypot(a - x, q - y) - (p.k === 'b' ? 4 : 0);
-        if (d < bd) {
-          bd = d;
-          b3 = p;
-        }
-      }
-      SFX.tick();
-      if (b3) {
-        pop(b3, ...S(b3.x, b3.y));
-      } else {
-        pop(null);
-        const s = base() * V2.z;
-        const wx = (x - w.clientWidth / 2) / s + V2.x,
-          wy = (y - w.clientHeight / 2) / s + V2.y;
-        G.way = G.way && dist(G.way.x, G.way.y, wx, wy) < 300 ? null : { x: wx, y: wy };
-        M.routeT = 0;
-        draw();
-      }
-    };
+    mapScreen(b);
   },
   tBrief(b) {
     const m = M.a || M.next();
@@ -794,35 +602,37 @@ const UI = {
     $('#qq').onclick = quitDesktop;
   },
   /* --- mission results --- */
-  passed(m, md, rw, t) {
-    banner(
-      '¡MISIÓN CUMPLIDA!',
-      `${m.t}  ·  ${MEDI[md]} ${MEDN[md]}  ·  +$${fmt(rw)}  ·  ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
-      CH[P.who].c,
-      5.5,
-    );
+  passed(m, md, rw, t, goals) {
+    missionPassed(m, md, rw, t, goals);
     const n = M.next();
-    if (n && !m.side) setTimeout(() => toast(`Next up: ${n.t}, at ${pl(n.at).name}. It is on your map.`), 3000);
+    if (n && !m.side)
+      setTimeout(
+        () => G.state === 'play' && phoneMsg(CH[n.who].s, `New job: ${n.t}. Meet me at ${pl(n.at).name}.`, CH[n.who].c),
+        10000,
+      );
   },
   fail(t, why) {
     this.failOpen = true;
-    const x = modal('Misión fallida', `<b>${esc(t)}</b><br>${esc(why || '')}`, [
+    WHEEL.close(false);
+    PHONE.close();
+    const x = modal('mission failed', `<b>${esc(t)}</b><br>${esc(why || '')}`, [
       ['Retry from checkpoint', () => M.retry()],
       ['Give up', () => M.abandon(), 'alt'],
     ]);
+    x.classList.add('failed');
   },
   choice(cb) {
     const m = $('#modal');
     G.modal = true;
     freeMouse();
     m.innerHTML = `<div class="mbox" style="width:min(860px,97vw)"><h2>Three phones. One Kyle.</h2><p>Pick how it ends. You can replay the other two from Missions.</p><div class="endo">${[
-      ['A', '📝', 'Sign with Don Chente', 'Adiós, Cletus. Dental is included.'],
-      ['B', '🌇', 'Testify for Morales', 'Sunset on the Pyramid. Bring a net.'],
-      ['C', '🔔', "Ring Don Beto's bell", '¡Viva la Fiesta! Everybody in the ring.'],
+      ['A', 'sign', 'Sign with Don Chente', 'Adiós, Cletus. Dental is included.'],
+      ['B', 'sunset', 'Testify for Morales', 'Sunset on the Pyramid. Bring a net.'],
+      ['C', 'bell', "Ring Don Beto's bell", '¡Viva la Fiesta! Everybody in the ring.'],
     ]
       .map(
         ([k, i, t, d]) =>
-          `<button class="opt" data-e="${k}"><span class="big">${i}</span><span>${t}<small>${d}</small></span></button>`,
+          `<button class="opt" data-e="${k}"><span class="big">${ico(i)}</span><span>${t}<small>${d}</small></span></button>`,
       )
       .join('')}</div></div>`;
     m.classList.remove('hide');
@@ -918,15 +728,17 @@ const UI = {
         ...Object.entries(WPN)
           .filter(([k, w]) => w.price && canUse(k) && !(w.mel && SAVE.own[k]))
           .map(([k, w]) => [
-            w.ic + ' ' + w.n,
-            w.mel ? 'Melee weapon. Never runs out.' : `${w.qty} rounds · you have ${SAVE.ammo[k]}`,
+            w.n,
+            (w.desc ? w.desc + ' ' : '') +
+              (w.mel ? 'Never runs out.' : `${w.qty} ${w.thr ? 'pieces' : 'rounds'}. You have ${SAVE.ammo[k] || 0}.`),
             pr(w.price),
             () => {
               SAVE.own[k] = 1;
-              if (!w.mel) SAVE.ammo[k] = Math.min(w.max, SAVE.ammo[k] + w.qty);
-              P.wp = k;
+              if (!w.mel) SAVE.ammo[k] = Math.min(w.max, (SAVE.ammo[k] || 0) + w.qty);
+              holdWeapon(k);
               SFX.coin();
             },
+            k,
           ]),
       ];
     const say =
@@ -935,18 +747,25 @@ const UI = {
         : SAVE.spanish < 7
           ? '“Your accent hurts, but I admire it.”'
           : '“¡Pásale, vecino! Friend price.”';
+    let top = 0;
     const draw = () => {
-      m.innerHTML = `<div class="mbox"><h2>${esc(s.name)}</h2><p>${say} You have <b>$${fmt(SAVE.cash)}</b>.</p>${L.map((l, i) => `<button class="opt" data-b="${i}" ${SAVE.cash < l[2] ? 'disabled' : ''}><span>${l[0]}<small>${l[1]}</small></span><span>$${l[2]}</span></button>`).join('')}<div class="mbtns" style="margin-top:14px"><button class="btn" id="lv">Leave</button></div></div>`;
-      $$('[data-b]', m).forEach(
-        (b) =>
-          (b.onclick = () => {
-            const l = L[b.dataset.b];
-            if (SAVE.cash < l[2]) return;
-            SAVE.cash -= l[2];
-            l[3]();
-            draw();
-          }),
-      );
+      m.innerHTML = `<div class="mbox shop"><div class="shead"><h2>${esc(s.name)}</h2><b>$${fmt(SAVE.cash)}</b></div><p>${say}</p><div class="slist scroll">${L.map(
+        (l, i) =>
+          `<button class="opt" data-b="${i}" ${SAVE.cash < l[2] ? 'disabled' : ''}>${l[4] ? '<canvas width="220" height="84"></canvas>' : `<i>${ico(s.t === 'taco' ? 'food' : s.t === 'cantina' ? 'bar' : 'shield')}</i>`}<span>${esc(l[0])}<small>${esc(l[1])}</small></span><span class="price">$${fmt(l[2])}</span></button>`,
+      ).join('')}</div><div class="mbtns"><button class="btn" id="lv">Leave</button></div></div>`;
+      const sl = $('.slist', m);
+      sl.scrollTop = top;
+      sl.onscroll = () => (top = sl.scrollTop);
+      $$('[data-b]', m).forEach((b) => {
+        const l = L[b.dataset.b];
+        if (l[4]) weaponPic($('canvas', b), l[4]);
+        b.onclick = () => {
+          if (SAVE.cash < l[2]) return;
+          SAVE.cash -= l[2];
+          l[3]();
+          draw();
+        };
+      });
       $('#lv').onclick = closeModal;
     };
     draw();

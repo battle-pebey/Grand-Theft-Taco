@@ -150,26 +150,28 @@ function weatherUpd(dt) {
 }
 /* ---------- world map bitmap (radar + pause map) ---------- */
 let MAPC = null;
-const MS = 1 / 12;
+const MAPCOL = { sea: '#5b7f96', land: '#7d8167' };
+const ROADCOL = { dirt: '#a8977a', cob: '#c2bfb6', pier: '#a08a6c', ave: '#ecebe6', hwy: '#e8c372', fwy: '#eeb04f', ramp: '#eeb04f' };
 function buildMap() {
-  const c = mk(W * MS, H * MS),
+  const MS = Math.min(1 / 8, 3072 / Math.max(W, H)),
+    c = mk(W * MS, H * MS),
     g = c.getContext('2d');
   g.scale(MS, MS);
   const b = [0, 0, W, H];
-  g.fillStyle = '#d8d08c';
+  g.fillStyle = MAPCOL.land;
   g.fillRect(0, 0, W, H);
-  layer(g, F.red, 0, '#d98a62', b);
-  layer(g, F.jungle, 0, '#7cb87a', b);
-  layer(g, F.rock, 0, '#bdb5a2', b);
-  layer(g, F.snow, 0, '#f2f7fa', b);
-  layer(g, F.city, 0, '#e9d8b6', b);
-  layer(g, F.sand, 0, '#f7e3b4', b);
-  layer(g, F.water, 0, '#58bfd0', b);
-  layer(g, F.water, 1.5, '#3aa6c0', b);
-  g.fillStyle = 'rgba(150,95,70,.55)';
+  layer(g, F.red, 0, '#8f7862', b);
+  layer(g, F.jungle, 0, '#5f7353', b);
+  layer(g, F.rock, 0, '#85827a', b);
+  layer(g, F.snow, 0, '#c9cdd0', b);
+  layer(g, F.city, 0, '#85847f', b);
+  layer(g, F.sand, 0, '#b9ab87', b);
+  layer(g, F.water, 0, '#7397aa', b);
+  layer(g, F.water, 1.5, MAPCOL.sea, b);
+  g.fillStyle = 'rgba(62,62,60,.62)';
   for (const q of BLD) if (q.kind !== 'hedge') g.fillRect(q.x, q.y, q.w, q.d);
-  g.strokeStyle = '#4a3a4a';
-  g.lineWidth = 22;
+  g.strokeStyle = '#3d3b39';
+  g.lineWidth = 18;
   g.setLineDash([60, 40]);
   g.beginPath();
   for (let s = 0; s <= TRACK.len; s += 60) {
@@ -178,138 +180,229 @@ function buildMap() {
   }
   g.stroke();
   g.setLineDash([]);
-  const l = E.filter((e) => !e.dead);
-  strokeEdges(g, l, (e) => e.hw * 1.5 + 46, '#6b5560');
-  strokeEdges(
-    g,
-    l,
-    (e) => e.hw * 1.5 + 10,
-    (e) => '#fff',
+  const l = E.filter((e) => !e.dead),
+    big = (e) => e.t === 'fwy' || e.t === 'ramp',
+    wide = (e) => e.hw * 1.5 + 10;
+  const paint = (list, order) => {
+    strokeEdges(g, list, (e) => wide(e) + 34, '#4b4b49');
+    for (const t of order)
+      strokeEdges(
+        g,
+        list.filter((e) => e.t === t),
+        wide,
+        ROADCOL[t] || '#dad9d4',
+      );
+  };
+  const kinds = [...new Set(l.map((e) => e.t))],
+    rank = ['dirt', 'cob', 'pier'],
+    top = ['ave', 'hwy'];
+  paint(
+    l.filter((e) => !big(e)),
+    [...rank, ...kinds.filter((t) => !rank.includes(t) && !top.includes(t)), ...top],
   );
-  for (const t of ['dirt', 'cob', 'street', 'ave', 'hwy', 'pier'])
-    strokeEdges(
-      g,
-      l.filter((e) => e.t === t),
-      (e) => e.hw * 1.5 + 10,
-      { dirt: '#e8c89c', cob: '#fff3dc', street: '#ffffff', ave: '#ffe08a', hwy: '#ffc04d', pier: '#c99a6a' }[t],
-    );
+  // motorways pass over everything else
+  paint(l.filter(big), ['ramp', 'fwy']);
   MAPC = c;
 }
-function drawRadar(c, size) {
+/* ---------- markers, shared by the radar and the pause map ---------- */
+const SHOPICO = { taco: 'food', cantina: 'bar', ferre: 'pistol', gun: 'pistol', garage: 'wrench', clothes: 'shirt' };
+const GPSCOL = { job: '#f2c640', way: '#a65fe0' };
+const gpsCol = () => (M.a ? GPSCOL.job : GPSCOL.way);
+/* every marker: x, y, n (name), and a letter `l` or an icon `i`, in colour `c`; `main` ones stay on the radar's edge */
+function mapMarks(all) {
+  const o = [];
+  if (!M.a || HEAT.lv === 0 || all) {
+    for (const s of SHOPLIST) o.push({ x: s.x, y: s.y, n: s.name, i: SHOPICO[s.t] || 'store', c: '#fff', k: 'shop', s: s.t });
+    if (typeof GARAGES !== 'undefined')
+      for (const s of GARAGES) o.push({ x: s.x, y: s.y, n: s.name || 'Garage', i: 'wrench', c: '#fff', k: 'shop', s: 'garage' });
+  }
+  for (const w of WHO) {
+    const q = w !== P.who && typeof charSpot === 'function' && charSpot(w);
+    if (q) o.push({ x: q.x, y: q.y, n: CH[w].s, i: 'person', c: CH[w].c, k: 'char', who: w });
+  }
+  for (const b of blips()) {
+    const q = { x: b.x, y: b.y, c: b.c, m: b.m, main: b.main, k: 'b' };
+    if (b.m) {
+      q.n = b.m.t;
+      q.l = b.letter || (b.m.side ? '?' : CH[b.m.who].s[0]);
+      q.who = b.who || b.m.who;
+      q.k = 'job';
+    } else if (b.pr) {
+      q.n = b.pr.t;
+      q.i = 'house';
+      q.c = '#7fd08a';
+      q.k = 'sale';
+    } else {
+      q.n = 'Objective';
+      q.dot = 1;
+      q.c = GPSCOL.job;
+    }
+    o.push(q);
+  }
+  return o;
+}
+function drawMark(g, m, x, y, s) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.95)';
+  g.shadowBlur = s * 0.14;
+  if (m.l || m.dot) {
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    if (m.dot) {
+      circ(g, x, y, s * 0.36);
+      g.fillStyle = m.c;
+      g.fill();
+      g.lineWidth = s * 0.1;
+      g.strokeStyle = '#111';
+      g.stroke();
+    } else {
+      g.font = `700 ${s * 1.4}px Passion, Impact, sans-serif`;
+      g.lineWidth = s * 0.26;
+      g.strokeStyle = '#0c0c0c';
+      g.strokeText(m.l, x, y);
+      g.fillStyle = m.c;
+      g.fillText(m.l, x, y);
+    }
+  } else {
+    drawIco(g, m.i, x + 0.6, y + 0.8, s * 1.12, '#0c0c0c');
+    drawIco(g, m.i, x, y, s, m.c);
+  }
+  g.restore();
+}
+/* what the police can see. HEAT.cones() is exact; without it, guess from the officers nearby */
+function copCones() {
+  if (HEAT.cones) return HEAT.cones() || [];
+  if (!HEAT.lv || HEAT.seen < 1) return [];
+  const o = [];
+  for (const p of PED) if (p.cop && !p.dead) o.push({ x: p.x, y: p.y, a: p.a, r: 440, w: 0.6 });
+  for (const v of VEH) if (v.cop && !v.dead && v.d) o.push({ x: v.x, y: v.y, a: v.a, r: 520, w: 0.5 });
+  return o;
+}
+const heatPhase = () => (HEAT.phase !== undefined ? HEAT.phase : HEAT.lv ? (HEAT.seen > 1 ? 'search' : 'chase') : null);
+const RAD = { big: 0, z: 0.09 };
+function drawRadar(c, w, h) {
   const g = c.getContext('2d'),
     d = Math.min(2, window.devicePixelRatio || 1);
-  if (c.width !== size * d) {
-    c.width = c.height = size * d;
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) {
+    c.width = Math.round(w * d);
+    c.height = Math.round(h * d);
   }
   g.setTransform(d, 0, 0, d, 0, 0);
-  g.clearRect(0, 0, size, size);
-  const R = size / 2;
+  g.fillStyle = MAPCOL.sea;
+  g.fillRect(0, 0, w, h);
+  const cx = w / 2,
+    cy = h * (SET.radar === 'north' ? 0.5 : 0.62), // more of the road ahead than behind
+    sp = P.veh ? Math.hypot(P.vx, P.vy) : 0,
+    want = (RAD.big > 0 ? 0.045 : lerp(0.1, 0.055, clamp(sp / 700, 0, 1))) * (w / 260),
+    z = (RAD.z = lerp(RAD.z, want, 0.1)),
+    rot = SET.radar === 'north' ? 0 : -(CAM.yaw === undefined ? P.a : CAM.yaw) - PI / 2;
+  G.rrot = rot;
   g.save();
-  circ(g, R, R, R - 5);
-  g.clip();
-  g.fillStyle = '#3aa6c0';
-  g.fillRect(0, 0, size, size);
-  const sp = P.veh ? Math.hypot(P.vx, P.vy) : 0,
-    z = lerp(0.105, 0.062, clamp(sp / 700, 0, 1));
-  const rot = SET.minimap === 'rotate' ? -(P.veh ? P.veh.a : P.a) - PI / 2 : 0;
-  G.rrot = G.rrot === undefined ? rot : G.rrot + angDiff(G.rrot, rot) * 0.12;
-  g.translate(R, R);
-  g.rotate(G.rrot);
+  g.translate(cx, cy);
+  g.rotate(rot);
   g.scale(z, z);
   g.translate(-P.x, -P.y);
   g.drawImage(MAPC, 0, 0, W, H);
+  const zone = HEAT.zone;
+  if (zone) {
+    g.fillStyle = 'rgba(214,40,40,.3)';
+    circ(g, zone.x, zone.y, zone.r);
+    g.fill();
+  }
   if (M.route && M.route.length) {
-    g.strokeStyle = M.col || '#ff2a85';
-    g.lineWidth = 58;
-    g.lineJoin = 'round';
-    g.lineCap = 'round';
+    g.lineJoin = g.lineCap = 'round';
+    for (const [lw, col] of [
+      [8.5, 'rgba(0,0,0,.45)'],
+      [5.5, gpsCol()],
+    ]) {
+      g.strokeStyle = col;
+      g.lineWidth = lw / z;
+      g.beginPath();
+      g.moveTo(P.x, P.y);
+      for (const n of M.route) g.lineTo(n.x, n.y);
+      g.stroke();
+    }
+  }
+  for (const q of copCones()) {
+    g.fillStyle = 'rgba(92,160,255,.38)';
     g.beginPath();
-    g.moveTo(P.x, P.y);
-    for (const n of M.route) g.lineTo(n.x, n.y);
-    g.stroke();
+    if (q.w < PI) g.moveTo(q.x, q.y);
+    g.arc(q.x, q.y, q.r, q.a - q.w, q.a + q.w);
+    g.fill();
   }
   const dot = (x, y, r, col) => {
-    g.fillStyle = INK;
-    circ(g, x, y, (r + 1.6) / z);
+    circ(g, x, y, (r + 1.3) / z);
+    g.fillStyle = '#0c0c0c';
     g.fill();
-    g.fillStyle = col;
     circ(g, x, y, r / z);
-    g.fill();
-  };
-  for (const p of PED)
-    if (p.kind === 'foe' && !p.dead && !p.leave)
-      dot(p.x, p.y, 3, p.cop ? (Math.floor(G.t * 4) % 2 ? '#ff2040' : '#2d7bff') : '#ff2a55');
-    else if (p.kind === 'ally' && !p.hid) dot(p.x, p.y, 3, '#fff');
-  for (const v of VEH)
-    if (v.cop && !v.dead && v.d) dot(v.x, v.y, 4, Math.floor(G.t * 4) % 2 ? '#ff2040' : '#2d7bff');
-    else if (v.foe || v.tgt) dot(v.x, v.y, 4.5, v.good ? '#2ecc71' : '#ff2a55');
-  for (const t of M.props) if (!t.dead) dot(t.x, t.y, 3.6, '#ffb800');
-  g.restore();
-  const icon = (x, y, ic, col, clampIt) => {
-    let dx = (x - P.x) * z,
-      dy = (y - P.y) * z;
-    const c2 = Math.cos(G.rrot),
-      s2 = Math.sin(G.rrot),
-      q = dx * c2 - dy * s2;
-    dy = dx * s2 + dy * c2;
-    dx = q;
-    const l = Math.hypot(dx, dy),
-      mR = R - 15;
-    if (l > mR) {
-      if (!clampIt) return;
-      dx *= mR / l;
-      dy *= mR / l;
-    }
-    g.fillStyle = INK;
-    circ(g, R + dx, R + dy, 10);
-    g.fill();
     g.fillStyle = col;
-    circ(g, R + dx, R + dy, 8.2);
     g.fill();
-    g.font = '11px serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = '#fff';
-    g.fillText(ic, R + dx, R + dy + 0.5);
   };
-  if (!M.a || HEAT.lv === 0)
-    for (const s of SHOPLIST) icon(s.x, s.y, { taco: '🌮', cantina: '🍺', ferre: '🔧' }[s.t], '#fff6df');
-  for (const b of blips()) icon(b.x, b.y, b.ic, b.c, b.main);
-  if (G.way) icon(G.way.x, G.way.y, '✕', '#ff2a85', true);
-  g.save();
-  g.translate(R, R);
-  g.rotate(G.rrot + (P.veh ? P.veh.a : P.a));
+  const rb = Math.floor(G.rt * 4) % 2 ? '#e5383b' : '#3d8bff';
+  for (const p of PED)
+    if (p.kind === 'foe' && !p.dead && !p.leave) dot(p.x, p.y, p.cop ? 2.8 : 3, p.cop ? rb : '#e5383b');
+    else if (p.kind === 'ally' && !p.hid) dot(p.x, p.y, 3, '#6fb7ff');
+  for (const v of VEH)
+    if (v.cop && !v.dead && v.d) dot(v.x, v.y, 4, rb);
+    else if (v.foe || v.tgt) dot(v.x, v.y, 4.5, v.good ? '#6fb7ff' : '#e5383b');
+  for (const t of M.props) if (!t.dead) dot(t.x, t.y, 3.2, '#58c26a');
+  g.restore();
+  const cs = Math.cos(rot),
+    sn = Math.sin(rot),
+    pad = 11;
+  const at = (x, y, clampIt) => {
+    const a = (x - P.x) * z,
+      b = (y - P.y) * z;
+    let dx = a * cs - b * sn,
+      dy = a * sn + b * cs;
+    const k = Math.min(
+      1,
+      (dx > 0 ? w - pad - cx : cx - pad) / Math.max(1e-6, Math.abs(dx)),
+      (dy > 0 ? h - pad - cy : cy - pad) / Math.max(1e-6, Math.abs(dy)),
+    );
+    if (k < 1 && !clampIt) return null;
+    return [cx + dx * k, cy + dy * k];
+  };
+  const marks = mapMarks();
+  if (G.way) marks.push({ x: G.way.x, y: G.way.y, i: 'map', c: GPSCOL.way, main: 1 });
+  for (const m of marks) {
+    const q = at(m.x, m.y, m.main || (m.k === 'job' && m.who === P.who && !m.m.side));
+    if (q) drawMark(g, m, q[0], q[1], 15);
+  }
+  const ph = heatPhase();
+  if (ph === 'chase' || ph === 'search') {
+    const q = g.createLinearGradient(0, 0, w, 0),
+      f = ph === 'chase' ? 0.5 + 0.5 * Math.sin(G.rt * 9) : 0,
+      k = ph === 'chase' ? 0.5 : 0.22;
+    q.addColorStop(0, `rgba(230,40,50,${k * (1 - f)})`);
+    q.addColorStop(0.45, 'rgba(230,40,50,0)');
+    q.addColorStop(0.55, 'rgba(50,110,255,0)');
+    q.addColorStop(1, `rgba(50,110,255,${k * f})`);
+    g.fillStyle = q;
+    g.fillRect(0, 0, w, h);
+  }
+  // north
+  const nk = at(P.x, P.y - 1e6, true);
+  g.font = '700 16px Passion, Impact, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 3.5;
+  g.strokeStyle = '#0c0c0c';
+  g.strokeText('N', ...nk);
   g.fillStyle = '#fff';
-  g.strokeStyle = INK;
-  g.lineWidth = 2.4;
-  poly(g, [10, 0, -7, -7, -3, 0, -7, 7]);
+  g.fillText('N', ...nk);
+  // you
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(rot + (P.veh ? P.veh.a : P.a));
+  g.shadowColor = 'rgba(0,0,0,.9)';
+  g.shadowBlur = 3;
+  g.fillStyle = '#fff';
+  g.strokeStyle = '#0c0c0c';
+  g.lineWidth = 1.6;
+  poly(g, [9, 0, -6, -6, -3, 0, -6, 6]);
   g.fill();
   g.stroke();
   g.restore();
-  g.lineWidth = 5;
-  g.strokeStyle = INK;
-  circ(g, R, R, R - 4);
-  g.stroke();
-  g.lineWidth = 2.4;
-  g.strokeStyle = CH[P.who].c;
-  circ(g, R, R, R - 4);
-  g.stroke();
-  if (HEAT.lv && HEAT.seen < 0.1) {
-    g.globalAlpha = 0.4 + 0.4 * Math.sin(G.rt * 8);
-    g.strokeStyle = '#ff2040';
-    g.lineWidth = 5;
-    circ(g, R, R, R - 8);
-    g.stroke();
-    g.globalAlpha = 1;
-  }
-  const nx = R + Math.sin(-G.rrot) * (R - 12) * -1 * -1,
-    ny = R - Math.cos(G.rrot) * (R - 12);
-  g.fillStyle = '#fff';
-  g.font = '800 11px "Trebuchet MS",sans-serif';
-  g.strokeStyle = INK;
-  g.lineWidth = 3;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.strokeText('N', nx, ny);
-  g.fillText('N', nx, ny);
 }

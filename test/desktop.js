@@ -70,6 +70,8 @@ const path = require('path');
   await check('a shop frees the mouse', '!document.pointerLockElement');
   await page.evaluate(() => closeModal());
   await check('captured again after the shop', locked);
+  await page.evaluate(() => PHONE.open());
+  await check('the phone model loads from the installed files', '$("#phone").classList.contains("real")');
   if (errors.length) {
     bad++;
     console.log('FAIL errors', errors.slice(0, 3));
