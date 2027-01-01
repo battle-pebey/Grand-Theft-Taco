@@ -27,11 +27,14 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | NPCs | `src/game/npc.js`, `src/game/people.js` |
 | Player | `src/game/player.js` |
 | Police | `src/game/police.js` |
-| Missions | `src/story.js` (what happens), `src/missions.js` (how each step works) |
+| Missions | `src/story.js` (what happens), `src/missions.js` (where they start and how each step works), `src/gfx/mission-props.js` (rings and things to pick up) |
+| The three main characters | `src/game/crew.js`: where each one is, switching, calling them over, what they say and when |
+| Lines and conversations | `src/lines.js` (everyday lines and banter), `src/ui/talk.js` (Spanish conversations) |
 | Map | `src/map.js` |
 | Interface | `src/ui/`, `src/style.css`: HUD in `hud.js`, weapon and character wheels in `wheels.js`, phone in `phone.js`, pause map in `mapscreen.js` |
 | Graphics | `src/gfx/`: terrain, streets, buildings, plants, sky, people, camera |
-| Sound and voices | `src/audio.js` |
+| Sound effects and voices | `src/audio.js`, recordings in `assets/voices/` (made with [tools/voices](tools/voices/README.md)) |
+| Radio and music | `src/radio.js`, tracks in `models/sounds/music/` |
 | Start-up and main loop | `src/main.js` |
 
 `src/game/` decides what happens and never draws; `src/gfx/sync.js` copies it to the 3D scene every frame. One metre is 14.4 units.
@@ -43,11 +46,14 @@ These need [Playwright](https://playwright.dev) (`npm i -D playwright`).
 ```
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
 node test/missions.js    plays every mission, ending and side quest to the end
-node test/ui.js         wheels, phone, cab, GPS, stars, mission passed
+node test/crew.js        character switching and calling, mission rings, conversations, radio, recorded lines
+node test/ui.js          wheels, phone, cab, GPS, stars, mission passed
 node test/desktop.js     the desktop app captures the mouse again after menus
 ```
 
 ## Credits
+
+Models, sounds and music: `models/CREDITS.txt`, also shown in the game under Credits. Voices are made with Kokoro-82M (Apache 2.0) and imitate nobody.
 
 People are Microsoft Rocketbox avatars (MIT, `models/LICENSE-Rocketbox.txt`). Fonts are Passion One and Hanken Grotesk (SIL Open Font License, `fonts/LICENSE-PassionOne.txt` and `fonts/LICENSE-HankenGrotesk.txt`), icons are Material Design Icons by Pictogrammers (Apache 2.0, `fonts/LICENSE-icons.txt`). Graphics use Three.js (MIT).
 

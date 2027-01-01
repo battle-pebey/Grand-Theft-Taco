@@ -6,7 +6,7 @@ const RB = {
   models: {},
   clips: {},
   map: {
-    brad: 'Jose',
+    brad: 'Male_Adult_01',
     tourist: 'Male_Adult_01',
     kyle: 'Male_Adult_04',
     cletus: 'Male_Adult_16',
@@ -22,6 +22,12 @@ const RB = {
     mariachi: 'Business_Male_01',
     investor: 'Business_Male_06',
     tanner: 'Male_Adult_10',
+    mayor: 'Business_Male_01',
+    luthier: 'Male_Adult_14',
+    hunter: 'Male_Adult_13',
+    flor: 'Female_Adult_17',
+    manager: 'Female_Adult_08',
+    angry: 'Business_Male_06',
     civ0: 'Male_Adult_02',
     civ1: 'Female_Adult_01',
     civ2: 'Male_Adult_08',
@@ -36,6 +42,16 @@ const RB = {
     civ11: 'Female_Adult_08',
     civ12: 'Male_Adult_02',
     civ13: 'Female_Adult_17',
+  },
+  files: {
+    brad: 'Jose',
+    abuela: 'Lupe',
+    mayor: 'Male_Adult_03',
+    luthier: 'Gardener_Male_01',
+    hunter: 'Male_Adult_05',
+    flor: 'Female_Adult_09',
+    manager: 'Business_Female_01',
+    angry: 'Business_Male_05',
   },
   has(L) {
     return this.ready && !!this.models[this.map[L]];
@@ -59,17 +75,24 @@ const RB = {
         list.push(await one(n));
         progress(list.length / names.length);
       }
-      // José is a separate file, hat and all
-      await new Promise((ok) =>
-        loader.load(
-          'models/people/Jose.glb',
-          (g) => ok(list.push(['Jose', g])),
-          undefined,
-          (e) => {
-            console.error('José is missing, a stand-in takes his place', e);
-            this.map.brad = 'Male_Adult_01';
-            ok();
-          },
+      // José, Abuela Lupe and people with one big scene are separate files; map names the stand-in if one is missing
+      await Promise.all(
+        Object.entries(this.files).map(
+          ([w, n]) =>
+            new Promise((ok) =>
+              loader.load(
+                `models/people/${n}.glb`,
+                (g) => {
+                  this.map[w] = n;
+                  ok(list.push([n, g]));
+                },
+                undefined,
+                (e) => {
+                  console.error(n + ' is missing, a stand-in takes their place', e);
+                  ok();
+                },
+              ),
+            ),
         ),
       );
       return list;

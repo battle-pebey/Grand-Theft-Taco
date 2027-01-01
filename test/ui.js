@@ -57,6 +57,9 @@ const open = require('./browser');
     WHEEL.aim(60, 35);
     const want = WHO[WHEEL.cur];
     key('AltLeft', true);
+    const flying = !!G.sw; // the camera flies over to the other character first
+    step(140);
+    if (!flying || G.sw) return 'no flight, or it never ended';
     return (n > 0 && P.who === want && want !== was) || [n, was, want, P.who];
   });
   await check('Up opens the phone and the arrow does not move the player', () => {
@@ -107,12 +110,18 @@ const open = require('./browser');
   await check('a cab takes the fare and drops you at the door', () => {
     step(2);
     const d = dist(P.x, P.y, dest.x, dest.y);
-    return (SAVE.cash === 1000 - dest.f && d < 220 && !G.travel && !G.way && !solidAt(P.x, P.y, 6)) || [SAVE.cash, dest.f, d];
+    return (
+      (SAVE.cash === 1000 - dest.f && d < 220 && !G.travel && !G.way && !solidAt(P.x, P.y, 6)) || [SAVE.cash, dest.f, d]
+    );
   });
   await check('clicking the map sets and clears the GPS', () => {
     key('Escape');
-    const b = $('#maplist button');
-    b.click();
+    // the first one in the list that is not the place you are standing at
+    const b = [...document.querySelectorAll('#maplist button')].find((q) => {
+      q.click();
+      if (G.way && dist(G.way.x, G.way.y, P.x, P.y) > 600) return true;
+      clearGPS();
+    });
     const on = !!G.way && !!M.route;
     b.click();
     const off = !G.way;

@@ -4,18 +4,12 @@
    ===================================================================== */
 const LOOKOF = {
   chad: 'investor',
-  angry: 'investor',
   gary: 'civ4',
   guru: 'civ1',
   guard: 'cop1',
   director: 'civ5',
   guest: 'civ7',
-  manager: 'civ3',
   ghost: 'catrina',
-  flor: 'civ5',
-  mayor: 'mariachi',
-  luthier: 'civ8',
-  hunter: 'civ6',
   star: 'civ7',
   judge: 'civ12',
 };
