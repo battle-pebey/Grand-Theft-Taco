@@ -211,7 +211,7 @@ function throwDriver(v, side = -1) {
   YEET.push({ look, x, y, h: (v.gy || 0) + 20, vx: Math.cos(a) * 760, vy: Math.sin(a) * 760, vh: 520, a, t: 0 });
   sfxAt('yeet', x, y);
   burst(x, y, 12, { s: 130, up: 70, r: 6, c: ['#e9e4d8', '#cfc6b4'], l: 0.6, gr: 12, a: 0.6 });
-  txtPop(x, y, pick(['Mi carro!', 'I just waxed iiiit!', 'Tell my wife!', 'Not agaaain!', 'I have insuraaance!']), '#ffe14d');
+  txtPop(x, y, pick(['My car!', 'I just waxed iiiit!', 'Tell my wife!', 'Not agaaain!', 'I have insuraaance!']), '#ffe14d');
   toast(pick(FLEWN));
 }
 /* p wants car v back: runs after it, pulls the player out, drives off */
@@ -409,7 +409,7 @@ function toggleLights() {
   SFX.tick();
   toast(['Headlights: automatic', 'Headlights: on', 'Headlights: off'][v.lts]);
 }
-const hasTrunk = (v) => hasDoors(v.m) && realOf(v.m) && !(v.off && v.off.trunk);
+const hasTrunk = (v) => hasDoors(v.m) && !REAL[v.m]?.x && realOf(v.m) && !(v.off && v.off.trunk);
 /* the car whose trunk the player is standing at, if any */
 function trunkNear() {
   if (P.veh || P.ent) return null;

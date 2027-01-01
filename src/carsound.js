@@ -142,11 +142,11 @@ function rec(n, v = 1, rate = 1, t0 = 0, dur) {
   if (dur) {
     g.gain.setValueAtTime(v, t + dur * 0.7);
     g.gain.linearRampToValueAtTime(0, t + dur);
-    s.stop(t + dur);
   }
   s.connect(g);
   g.connect(AU.sfx);
   s.start(t);
+  if (dur) s.stop(t + dur);
   return true;
 }
 const ring = (f, t, d, v) => {

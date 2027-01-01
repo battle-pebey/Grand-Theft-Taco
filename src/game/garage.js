@@ -310,6 +310,7 @@ function garageRows() {
       if (q[0] === 'hydro' && VM[v.m].hop) return;
       if (q[0] === 'nitro' && VM[v.m].nitro) return;
       if (!REAL[v.m] && ['finish', 'rims', 'tint', 'spoiler', 'suspension'].includes(q[0])) return;
+      if (REAL[v.m] && REAL[v.m].x && ['col', 'finish', 'rims', 'tint', 'spoiler'].includes(q[0])) return; // one-piece models keep their paint
       if (VM[v.m].bike && ['hydro', 'neon', 'armor'].includes(q[0])) return;
       if (q[0] === 'engine' && VM[v.m].ev) q = ['engine', 'Motor', q[2]];
       if (q[0] === 'turbo' && VM[v.m].ev) return;

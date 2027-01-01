@@ -6,13 +6,13 @@
 /* lampF, lampR, lampL: lamp materials that get brighter at night (see lampsUpd in cars.js) */
 const CARS = { files: {}, ready: false, lampF: [], lampR: [], lampL: [] };
 const CAR_PARTS = ['hood', 'trunk', 'door_fl', 'door_fr', 'door_rl', 'door_rr'];
-const WHEELS = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
+const WHEELS = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr', 'wheel_f', 'wheel_r'];
 
 /* ---------- loading ---------- */
 CARS.load = async function (progress = () => {}) {
   if (!THREE.GLTFLoader) return;
   const loader = new THREE.GLTFLoader(),
-    want = [...new Set(Object.values(REAL).map((r) => r.file)), 'police_lightbar', 'taxi_sign'];
+    want = [...new Set(Object.values(REAL).flatMap((r) => (r.cop ? [r.file, r.cop] : [r.file]))), 'police_lightbar', 'taxi_sign'];
   let n = 0;
   for (const f of want) {
     try {
@@ -157,6 +157,34 @@ function splitBox(s, box) {
   }
   return [I, O];
 }
+/* take out the flat baked-in seats and dashboard: cabin() draws proper ones */
+function gut(body, cut, B) {
+  const z0 = cut.trunk ? cut.trunk[0] + 0.25 : cut.gate[2] === 'down' ? cut.door[0] - 0.2 : cut.gate[0] + 0.3,
+    z1 = cut.hood[0] + 0.1,
+    x = B.w / 2 - 0.17,
+    y0 = cut.door[2] + 0.06,
+    y1 = B.h - 0.14;
+  for (const s of body) {
+    if (s.mat.name === 'glass') continue;
+    const keep = [];
+    for (let t = 0; t < s.i.length; t += 3) {
+      const P = [0, 1, 2].map((k) => s.i[t + k] * 3),
+        V = P.map((q) => [s.p[q], s.p[q + 1], s.p[q + 2]]),
+        mid = (a) => (V[0][a] + V[1][a] + V[2][a]) / 3,
+        hit = (q) => Math.abs(q[0]) < x && q[1] > y0 && q[1] < y1 && q[2] > z0 && q[2] < z1,
+        ux = V[1].map((e, a) => e - V[0][a]),
+        uy = V[2].map((e, a) => e - V[0][a]),
+        nx = ux[1] * uy[2] - ux[2] * uy[1],
+        ny = ux[2] * uy[0] - ux[0] * uy[2],
+        nz = ux[0] * uy[1] - ux[1] * uy[0],
+        flat = Math.abs(ny) > 0.75 * Math.hypot(nx, ny, nz) && V.every((q) => q[1] < y1 - 0.1 && q[2] < z1 + 0.05);
+      // small pieces wholly inside, and the big flat sheets that close the cab off at window height
+      const inside = V.every(hit) || (flat && hit([mid(0), mid(1), mid(2)]));
+      if (!inside) keep.push(s.i[t], s.i[t + 1], s.i[t + 2]);
+    }
+    s.i = keep;
+  }
+}
 /* Cut a one-piece body into doors, hood and trunk. cut = {door:[z0,z1,y0,y1], trunk|gate:[z,y,how], hood:[z,y]} */
 function cutBody(body, cut, B) {
   let rest = body;
@@ -222,7 +250,7 @@ function prepModel(file, scene, cut) {
   const root = scene.getObjectByName(file) || scene.children[0] || scene,
     nodes = {},
     light = file.startsWith('traffic_');
-  const named = ['body', 'steering_wheel', ...CAR_PARTS, ...WHEELS];
+  const named = ['body', 'rotor', 'steering_wheel', ...CAR_PARTS, ...WHEELS];
   let any = false;
   for (const n of named) {
     const o = scene.getObjectByName(n);
@@ -247,13 +275,14 @@ function prepModel(file, scene, cut) {
       for (let k = 0; k < s.p.length; k += 3) for (let a = 0; a < 3; a++) s.p[k + a] += b.at[a];
     const spec = Object.values(REAL).find((r) => r.file === file),
       B = { l: spec.l, w: spec.w, h: spec.h };
+    gut(b.s, cut, B);
     Object.assign(nodes, cutBody(b.s, cut, B));
   }
   // seams open: the cut edges of one-piece cars are paper thin, so show both sides
   for (const n in nodes) nodes[n].g = nodes[n].s.map((s) => ({ mat: s.mat, geo: toGeo(s), name: s.mat.name }));
   // one merged copy for the distance: same look, a third of the draw calls
   const all = [];
-  for (const n of ['body', ...CAR_PARTS, 'steering_wheel'])
+  for (const n of ['body', ...CAR_PARTS, 'steering_wheel', 'rotor'])
     if (nodes[n]) for (const s of nodes[n].s) if (!nodes[n].q || n !== 'steering_wheel') all.push({ ...s, at: nodes[n].at });
   T.far = joinSurfaces(all).map((s) => ({ mat: s.mat, geo: toGeo(s), name: s.mat.name }));
   for (const n in nodes) delete nodes[n].s;
@@ -516,13 +545,15 @@ function dentGeo(base, at, dents, prev) {
 
 /* ---------- interiors for the cars that come without one ---------- */
 const CABIN = {};
+/* the driver's door: [back, front, bottom, top] in metres */
+const doorOf = (k) => (REAL[k].cut ? REAL[k].cut.door : [REAL[k].seat[2] - 0.5, REAL[k].seat[2] + 0.72, REAL[k].seat[1] - 0.4, REAL[k].seat[1] + 1]);
 function cabin(k) {
   if (CABIN[k]) return CABIN[k];
   const R = REAL[k],
     [sx, sy, sz] = R.seat,
     b = new GB(),
     W2 = R.w / 2 - 0.1,
-    [d0, d1, dy0] = R.cut.door,
+    [d0, d1, dy0] = doorOf(k),
     seats = R.w < 1.7 ? 0.42 : 0.48,
     dash = d1 - 0.02,
     belt = sy + 0.38,
@@ -556,6 +587,28 @@ function cabin(k) {
   }
   b.color('#3a3c40').box(sx - 0.08, dy0 + 0.13, dash + 0.1, 0.07, 0.1, 0.02).box(sx + 0.06, dy0 + 0.13, dash + 0.1, 0.05, 0.12, 0.02);
   b.color('#0d0d0f').cyl(0, sy + 0.08, sz + 0.34, 0.016, 0.016, 0.14, 8).sph(0, sy + 0.24, sz + 0.34, 0.03, 0.035, 0.03, 10, 7);
+  if (R.x) {
+    // solid model: draw the frame around the driver as well
+    const top = sy + 0.98,
+      fz = dash + 0.42;
+    b.color('#26272b');
+    for (const q of [-1, 1]) {
+      b.tube([[q * W2, belt + 0.02, fz], [q * (W2 - 0.08), top, dash - 0.12]], 0.045, 8, 0);
+      b.tube([[q * W2, belt, d0], [q * (W2 - 0.08), top, d0]], 0.05, 8, 0);
+      b.tube([[q * (W2 - 0.08), top, dash - 0.12], [q * (W2 - 0.08), top, d0]], 0.05, 8, 0);
+      // door mirrors
+      b.tube([[q * (W2 + 0.04), belt + 0.12, dash], [q * (W2 + 0.2), belt + 0.2, dash]], 0.014, 6, 0);
+      b.rbox(q * (W2 + 0.24), belt + 0.26, dash, 0.16, 0.26, 0.06, 0.4, 7);
+    }
+    b.tube([[-W2 + 0.08, top, dash - 0.12], [W2 - 0.08, top, dash - 0.12]], 0.05, 8, 0);
+    b.box(0, sy + 0.2, sz - 0.62, W2 * 2, 1.5, 0.05);
+    b.color('#8f8b82').box(0, top + 0.03, (d0 + dash) / 2 - 0.1, W2 * 1.85, 0.02, dash - d0 + 0.1);
+    b.color('#15161a').rbox(0, top - 0.12, dash - 0.16, 0.24, 0.07, 0.03, 0.5, 6);
+    return (CABIN[k] = b.geo());
+  }
+  const [hz, hy] = R.cut.hood; // bulkhead, so nobody looks into the nose from behind
+  b.color('#0c0d0e').box(0, (dy0 + hy) / 2 + 0.04, hz + 0.02, W2 * 2, hy - dy0 + 0.1, 0.02);
+  b.box(0, (belt + hy) / 2 + 0.03, (hz + dash) / 2 + 0.1, W2 * 1.96, 0.02, Math.max(0.1, hz - dash - 0.1));
   b.color('#8f8b82').box(0, R.h - 0.075, sz - 0.15, W2 * 1.35, 0.012, 1.0); // roof lining
   b.color('#15161a').rbox(0, R.h - 0.19, d1 - (R.h > 1.6 ? 0.3 : 0.42), 0.22, 0.07, 0.03, 0.5, 6); // mirror
   return (CABIN[k] = b.geo());

@@ -165,6 +165,19 @@ const HND = {
   cart: { pull: 0.5, brake: 300, grip: 250, lean: 0.8, soft: 1.8, mass: 0.35, gears: 1, snd: [1, 1600, 7000, 0.2] },
   float: { pull: 0.5, brake: 240, grip: 230, lean: 0.8, gears: 3, snd: [6, 500, 2800, 0.8] },
 };
+Object.assign(HND, {
+  deportiva: { pull: 0.55, brake: 460, grip: 420, lock: 0.6, slide: 0.3, gears: 6, drive: 'r', snd: [4, 1300, 13000, 0.6] },
+  crucero: { pull: 0.5, brake: 340, grip: 310, lock: 0.56, slide: 0.35, drive: 'r', snd: [2, 850, 5600, 1] },
+  copbike: { pull: 0.52, brake: 430, grip: 380, lock: 0.6, gears: 6, drive: 'r', snd: [2, 1050, 8200, 0.6] },
+  schoolbus: { pull: 0.48, brake: 230, grip: 190, lock: 0.62, lean: 2, soft: 1.4, drive: 'r', snd: [6, 540, 3000, 0.9] },
+  boxtruck: { pull: 0.44, brake: 245, grip: 200, lock: 0.56, lean: 2.1, soft: 1.3, drive: 'r', snd: [4, 600, 3600, 0.9] },
+  ambulance: { pull: 0.44, brake: 290, grip: 235, lean: 1.8, soft: 1.3, drive: 'r', snd: [8, 650, 4800, 0.6] },
+  firetruck: { pull: 0.46, brake: 250, grip: 205, lock: 0.6, lean: 1.5, gears: 6, drive: 'r', snd: [6, 560, 2800, 1] },
+  garbage: { pull: 0.46, brake: 230, grip: 190, lock: 0.6, lean: 1.8, gears: 6, drive: 'r', snd: [6, 520, 2700, 1] },
+  limo: { pull: 0.4, brake: 290, grip: 230, lock: 0.66, lean: 1.5, soft: 1.6, drive: 'r', snd: [8, 600, 5200, 0.35] },
+  rancho: { pull: 0.43, brake: 270, grip: 230, slide: 0.45, lean: 1.7, soft: 1.7, gears: 4, drive: 'r', snd: [8, 620, 4600, 0.9] },
+  abuelo: { pull: 0.38, brake: 220, grip: 205, slide: 0.35, lean: 2, soft: 2, gears: 3, drive: 'r', snd: [6, 550, 3600, 0.8] },
+});
 for (const k in VM) HND[k] = Object.assign({}, HND0, HND[k]);
 /* cars people lock. Bikes, carts and boats have no door to lock. */
 const hasDoors = (k) => !VM[k].bike && !VM[k].open && !VM[k].boat && !VM[k].fly && !VM[k].rail && !['tank', 'float'].includes(k);

@@ -18,7 +18,7 @@ const _v1 = new THREE.Vector3(),
 class RealCar {
   constructor(v) {
     const R = (this.R = REAL[v.m]),
-      T = (this.T = CARS.files[R.file]);
+      T = (this.T = (v.cop && CARS.files[R.cop]) || CARS.files[R.file]);
     this.k = v.m;
     this.look = carLook(v);
     this.real = 1;
@@ -68,7 +68,7 @@ class RealCar {
       }
       if (n.startsWith('wheel')) {
         o.rotation.order = 'YXZ';
-        o.f = n[6] === 'f';
+        o.f = n[6] === 'f'; // front wheels steer
         o.r = N2.at[1] * s;
         this.wg.add(o);
         this.w.push(o);
@@ -87,21 +87,22 @@ class RealCar {
     }
     this.far.visible = false;
     this.m.add(this.far);
-    if (R.cut) {
+    if (R.cut || (R.x && !VM[v.m].bike)) {
       const c = new THREE.Mesh(cabin(v.m), vmats().trim);
       c.receiveShadow = true;
       this.cab = c;
       this.m.add(c);
       const sw = new THREE.Mesh(wheelRim(), vmats().trim);
-      sw.position.set(R.seat[0], R.seat[1] + 0.35, R.cut.door[1] - 0.22);
+      sw.position.set(R.seat[0], R.seat[1] + 0.37, Math.min(doorOf(v.m)[1] - 0.22, R.seat[2] + 0.5));
       sw.rotation.x = 0.42;
       sw.q0 = sw.quaternion.clone();
       this.m.add(sw);
       this.n.steering_wheel = sw;
       // floor of the trunk, so an open lid does not show the road
-      const tz = (R.cut.trunk || R.cut.gate)[0],
-        by = (R.cut.trunk || R.cut.gate)[1];
-      if (v.m !== 'pickup') {
+      const gate = R.cut && (R.cut.trunk || R.cut.gate),
+        tz = gate && gate[0],
+        by = gate && gate[1];
+      if (gate && v.m !== 'pickup') {
         const L = tz + R.l / 2,
           bx = new THREE.Mesh(boxOut(R.w * 0.8, by * 0.62, Math.max(0.3, L - 0.1)), vmats().trim);
         bx.position.set(0, by * 0.62, tz - L / 2 + (R.cut.gate ? 0.1 : 0));
@@ -152,7 +153,12 @@ class RealCar {
       this.m.add(m);
     }
     const S = R.seat;
-    this.G = { seat: [S[2] * (R.k || 1), S[1] * (R.k || 1), -S[0] * (R.k || 1)], real: 1 };
+    this.G = { bar: R.bars, seat: [S[2] * (R.k || 1), S[1] * (R.k || 1), -S[0] * (R.k || 1)], real: 1 };
+    if (this.n.rotor) {
+      this.r = [this.n.rotor];
+      this.ds = [];
+      this.G.rot = { ax: 'y' };
+    }
   }
   /* crumple every part that was hit */
   dent(v) {
@@ -162,6 +168,7 @@ class RealCar {
       const g = dentGeo(m.base, this.T.nodes[m.part].at, v.dents, m.geometry === m.base ? null : m.geometry);
       if (g && g !== m.geometry) {
         m.geometry = g;
+        if (this.dead) continue; // burnt out: keep the char
         m.mo = { ...m.mo, dent: 1 };
         m.material = carMat(m.src, m.material.name, v, m.mo);
       }
@@ -390,11 +397,13 @@ function driverFace(v) {
   );
 }
 /* bend an arm so the hand reaches a point given in the character's own space */
-function reach(ch, side, x, y, z, k = 1) {
+const reach = (ch, side, x, y, z) => limb(ch, side + '_UpperArm', side + '_Forearm', side + '_Hand', x, y, z, side === 'L' ? 0.45 : -0.45, -1);
+/* two-bone reach: n1 to n2 to n3, the end at x, y, z and the joint bending towards (ox, oy) */
+function limb(ch, n1, n2, n3, x, y, z, ox, oy) {
   const B = ch.bone,
-    up = B[side + '_UpperArm'],
-    fo = B[side + '_Forearm'],
-    ha = B[side + '_Hand'];
+    up = B[n1],
+    fo = B[n2],
+    ha = B[n3];
   if (!up || !fo || !ha) return;
   ch.g.updateWorldMatrix(true, true);
   const S = ch.g.worldToLocal(up.getWorldPosition(_v1)),
@@ -407,11 +416,10 @@ function reach(ch, side, x, y, z, k = 1) {
     u = _v4.normalize(),
     cosA = (a * a + d * d - b * b) / (2 * a * d),
     h = Math.sqrt(Math.max(0, 1 - cosA * cosA)) * a;
-  // the elbow hangs down and a little outwards
-  const ox = side === 'L' ? 0.45 : -0.45,
-    dot = ox * u.x - u.y,
+  // elbows hang down and a little outwards, knees point up
+  const dot = ox * u.x + oy * u.y,
     px = ox - dot * u.x,
-    py = -1 - dot * u.y,
+    py = oy - dot * u.y,
     pz = -dot * u.z,
     pl2 = Math.hypot(px, py, pz) || 1,
     ex = u.x * cosA * a + (px / pl2) * h,
@@ -420,8 +428,8 @@ function reach(ch, side, x, y, z, k = 1) {
     tx = u.x * d - ex,
     ty = u.y * d - ey,
     tz = u.z * d - ez;
-  ch.point(side + '_UpperArm', side + '_Forearm', ex, ey, ez, k);
-  ch.point(side + '_Forearm', side + '_Hand', tx, ty, tz, k);
+  ch.point(n1, n2, ex, ey, ez);
+  ch.point(n2, n3, tx, ty, tz);
 }
 function fist(ch, side, k) {
   for (const f of [1, 2, 3, 4])
@@ -429,7 +437,7 @@ function fist(ch, side, k) {
       const b = ch.bone[side + '_Finger' + f + j];
       if (!b) continue;
       if (!b.q0) b.q0 = b.quaternion.clone();
-      b.quaternion.copy(b.q0).multiply(_q1.setFromAxisAngle(_v1.set(0, 0, 1), -k));
+      b.quaternion.copy(b.q0).multiply(_q1.setFromAxisAngle(_v1.set(0, 0, 1), k));
     }
 }
 function driverUpd(v, o, d, dt) {
@@ -440,6 +448,8 @@ function driverUpd(v, o, d, dt) {
       (mine || ((v.d || v.drvDead || v.seatd) && (d < (Q().drv || 0) || m.bike)) || v.show) &&
       o.G.seat &&
       !m.rail &&
+      !G.garage &&
+      !(REAL[v.m] && REAL[v.m].x && o.real && !m.bike && !firstPerson(v)) &&
       !v.nodrv;
   if (!want) return freeDriver(o);
   const L = driverFace(v);
@@ -452,6 +462,7 @@ function driverUpd(v, o, d, dt) {
     o.dr.g.rotation.set(0, PI / 2, 0);
     o.dr.g.visible = true;
     o.dr.by = 0;
+    o.dr.fresh = 1;
     if (o.dr.m) o.dr.m.rotation.set(0, 0, 0);
   }
   const ch = o.dr,
@@ -464,6 +475,8 @@ function driverUpd(v, o, d, dt) {
   if (d > 500 && (G.fr + ch.g.id) % 4) return;
   ch.weapon(aiming ? gun : null);
   const talk = mine && ((DLG.cur && DLG.cur.w === P.who) || G.speaker === P.who || v.drvTalk > 0);
+  if (o.dr.fresh) dt = 1; // straight into the seat, no easing
+  o.dr.fresh = 0;
   ch.pose({ st, t: G.t, sp: 0, talk, aim: aiming ? 'one' : 0, pitch: clamp(-CAM.pitch * 0.8, -0.5, 0.5) }, d > 500 ? dt * 4 : dt);
   const head = ch.bone && ch.bone.Head;
   if (head) head.scale.setScalar(fp ? 0.001 : 1);
@@ -476,12 +489,22 @@ function driverUpd(v, o, d, dt) {
     return;
   }
   if (st === 'bike' || st === 'air') {
-    if (st === 'bike' && o.G.bar) for (const s of ['L', 'R']) (reach(ch, s, (s === 'L' ? 1 : -1) * 0.3 * U, o.G.bar[1] * U - ch.g.position.y, o.G.bar[0] * U - ch.g.position.x), fist(ch, s, 0.9));
+    const B = o.G.bar;
+    if (st === 'bike' && B && d < 260)
+      for (const s of ['L', 'R']) {
+        if (s === 'R' && aiming) continue;
+        reach(ch, s, (s === 'L' ? 1 : -1) * B[2] * U, (B[0] + 0.03) * U - ch.g.position.y, (B[1] + 0.02) * U - ch.g.position.x);
+        fist(ch, s, 0.9);
+      }
+    if (aiming) aimArm(v, ch, fp);
     return;
   }
   // hands at ten to two, turning with the wheel
   const near = d < 260;
   if (near) {
+    // feet on the floor, by the pedals
+    const fy = Math.max(0.3, 0.2 + S[1] * 0.27) * U - ch.g.position.y;
+    for (const s of ['L', 'R']) limb(ch, s + '_Thigh', s + '_Calf', s + '_Foot', (s === 'L' ? 0.13 : -0.1) * U, fy, 0.66 * U, s === 'L' ? 0.25 : -0.25, 1);
     const sw = o.n && o.n.steering_wheel;
     o.g.updateMatrixWorld(true);
     for (const s of ['L', 'R']) {
@@ -516,7 +539,10 @@ function driverUpd(v, o, d, dt) {
       fist(ch, s, 0.75);
     }
   }
-  if (aiming) {
+  if (aiming) aimArm(v, ch, fp);
+}
+function aimArm(v, ch, fp) {
+  {
     // one-handed out of the window or through the windscreen, wherever the player is looking
     const rel = -angDiff(v.a, P.fired > 0 ? P.fa : P.aim),
       pt = clamp(-CAM.pitch, -0.5, 0.5),
@@ -528,11 +554,13 @@ function driverUpd(v, o, d, dt) {
       bx = sh.x + 0.12 * U,
       by = sh.y + 0.02 * U,
       bz = sh.z;
-    reach(ch, 'R', bx + cx * (far - kick) * U, by + (pt * 0.5 + kick) * U, bz + cz * (far - kick) * U);
+    reach(ch, 'R', bx + cx * (far - kick) * U, by + (pt * 0.5 + kick + (fp ? 0.14 : 0.06)) * U, bz + cz * (far - kick) * U);
     fist(ch, 'R', 1.1);
     if (ch.wm) {
       ch.g.updateWorldMatrix(true, true);
       ch.g.worldToLocal(ch.bone.R_Hand.getWorldPosition(ch.wm.position));
+      ch.wm.position.x += cx * 0.085 * U; // the grip is in the palm, not at the wrist
+      ch.wm.position.z += cz * 0.085 * U;
       ch.wm.quaternion.premultiply(_q1.setFromAxisAngle(_v1.set(0, 1, 0), rel));
     }
   }
@@ -639,6 +667,13 @@ function syncVeh(dt, night) {
         for (const n of WHEELS) if (v.off && v.off[n] && o.n[n]) o.n[n].visible = false;
       }
       if (o.cab) o.cab.visible = d < 420;
+      if (o.R.x && !m.bike) {
+        // a solid model hides everything from the inside, so the drawn cab takes over in first person
+        const fp = firstPerson(v);
+        o.cab.visible = fp;
+        for (const n in o.n) o.n[n].visible = n === 'steering_wheel' ? fp : !fp && !far;
+        for (const w of o.w) w.visible = !fp;
+      }
     } else if (v.dents && o.dn !== v.dn && d < 900) dentDrawn(v, o);
     if (o.r) {
       const on = (v === P.veh || v.d) && !v.dead;
@@ -696,8 +731,8 @@ function seatCam(v) {
   const S = o.G.seat,
     m = VM[v.m];
   if (m.fly && !m.heli) return;
-  const up = m.bike || o.G.stand ? 0.78 : 0.68,
-    fwd = m.bike ? 0.12 : 0.06;
+  const up = m.bike ? 0.7 : o.G.stand ? 0.78 : 0.68,
+    fwd = m.bike ? 0.2 : 0.06;
   o.g.updateMatrixWorld(true);
   _v1.set((S[0] + fwd) * U, (S[1] + up) * U, S[2] * U);
   o.b.localToWorld(_v1);
