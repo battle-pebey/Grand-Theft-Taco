@@ -260,6 +260,21 @@ function speederUpd(v, dt) {
     v.drvMe = { ...driverOf(v).me, temper: 'hot' };
     return;
   }
+  // another car got in between: stand on the brakes instead of ploughing into it
+  const need = (d.sp * d.sp) / 1300 + 60,
+    block = VEH.some((o) => {
+      if (o === v || o.gone || apart(o, v)) return false;
+      const ax = (o.x - v.x) * d.dx + (o.y - v.y) * d.dy,
+        pe = Math.abs((o.x - v.x) * d.dy - (o.y - v.y) * d.dx),
+        vo = o.vx * d.dx + o.vy * d.dy;
+      return ax > 0 && ax < f + 60 && ax < need + VM[o.m].l / 2 - vo * 0.35 && pe < VM[v.m].w / 2 + VM[o.m].l / 2;
+    });
+  if (block) {
+    v.d = { t: 'traffic' };
+    v.lock = 0.5;
+    sfxAt('horn', v.x, v.y);
+    return;
+  }
   if (!d.h && f < 420) {
     d.h = 1;
     sfxAt('horn', v.x, v.y);
