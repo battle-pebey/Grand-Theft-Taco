@@ -1,0 +1,299 @@
+'use strict';
+/* ---------- player ---------- */
+function playerUpd(dt) {
+  if (P.dead) return;
+  P.shot -= dt;
+  if (P.mel > 0) P.mel -= dt;
+  if (P.fired > 0) P.fired -= dt;
+  if (P.inv > 0) P.inv -= dt;
+  if (P.hp < 80 && G.rt - (P.lh || 0) > 2.8) P.hp = Math.min(75, P.hp + G.rdt * 11);
+  if (P.blind > 0) P.blind -= dt;
+  let ix = (KEY.KeyD || KEY.ArrowRight ? 1 : 0) - (KEY.KeyA || KEY.ArrowLeft ? 1 : 0),
+    iy = (KEY.KeyS || KEY.ArrowDown ? 1 : 0) - (KEY.KeyW || KEY.ArrowUp ? 1 : 0);
+  if (TOUCH.on && (TOUCH.mx || TOUCH.my)) {
+    ix = TOUCH.mx;
+    iy = TOUCH.my;
+  }
+  const L = Math.hypot(ix, iy);
+  if (L > 1) {
+    ix /= L;
+    iy /= L;
+  }
+  if (DLG.lock) {
+    ix = iy = 0;
+  }
+  const rix = ix,
+    riy = iy;
+  if (!TOUCH.abs && (!P.veh || VM[P.veh.m].heli)) {
+    const c = Math.cos(CAM.yaw),
+      s = Math.sin(CAM.yaw),
+      fx = -iy,
+      rx = ix;
+    ix = c * fx - s * rx;
+    iy = s * fx + c * rx;
+  }
+  if (P.special) {
+    P.sp -= G.rdt * (SET.ammo ? 3 : 12);
+    if (P.sp <= 0) {
+      P.sp = 0;
+      P.special = false;
+    }
+    hudDirty = true;
+    if (rnd() < 0.3) part(P.x + rnd(-14, 14), P.y - rnd(0, 40), { c: CH[P.who].c, r: 4, l: 0.5, glow: 1, vz: 50 });
+  } else if (P.sp < 100) P.sp = Math.min(100, P.sp + G.rdt * 2.4);
+  const v = P.veh;
+  if (TOUCH.on && !MOUSE.used) {
+    P.aim = TOUCH.abs ? P.aim : L > 0.2 && !v ? Math.atan2(iy, ix) : v ? CAM.yaw : P.a;
+  } else aimUpd();
+  if (v) {
+    const m = VM[v.m];
+    if (m.heli) {
+      v.thr = 0;
+      v.st = 0;
+      v.ix = ix;
+      v.iy = iy;
+      const sp = Math.hypot(v.vx, v.vy);
+      if (L) v.a += angDiff(v.a, Math.atan2(iy, ix)) * Math.min(1, dt * 4);
+      if (sp > m.mx) {
+        v.vx *= m.mx / sp;
+        v.vy *= m.mx / sp;
+      }
+      if (!L) {
+        v.vx *= Math.exp(-dt * 1.6);
+        v.vy *= Math.exp(-dt * 1.6);
+      }
+    } else if (TOUCH.abs && L > 0.15) {
+      const da = angDiff(v.a, Math.atan2(iy, ix));
+      if (Math.abs(da) > 2.3) {
+        v.thr = -1;
+        v.st = clamp(-angDiff(v.a + PI, Math.atan2(iy, ix)) * 2, -1, 1) * -1;
+      } else {
+        v.thr = L;
+        v.st = clamp(da * 2.4, -1, 1);
+      }
+      v.hb = 0;
+    } else {
+      v.thr = -riy;
+      v.st = lerp(v.st, rix, 1 - Math.exp(-dt * 11));
+      v.hb = KEY.Space ? 1 : 0;
+      if (m.k === 'biplane') {
+        v.thr = Math.max(v.thr, 0.25);
+      }
+    }
+    if (v.lockSpd && v.thr < 0) v.thr = 0;
+    P.x = v.x;
+    P.y = v.y;
+    P.vx = v.vx;
+    P.vy = v.vy;
+    P.a = v.a;
+    P.gy = v.gy || 0;
+    P.jz = 0;
+    SAVE.stats.km += (Math.hypot(v.vx, v.vy) * dt) / 40000;
+    if (v.burn) {
+      v.burn -= dt;
+      if (v.burn <= 0) {
+        wreck(v, 'e');
+      }
+    }
+    if (v.hp < VM[v.m].hp * 0.35 && rnd() < 0.3)
+      part(v.x, v.y - 14 - v.z, { c: pick(['#2b2330', '#6b6470']), r: 7, l: 1, gr: 12, a: 0.6, vz: 40 });
+    // run people over
+    if (!(m.fly && v.z > 30)) {
+      const sp = Math.hypot(v.vx, v.vy);
+      if (sp > 110)
+        for (const p of PED)
+          if (!p.dead && p.kind !== 'ally' && !p.keepSafe && p.down <= 0) {
+            const dx = p.x - v.x,
+              dy = p.y - v.y,
+              c = Math.cos(v.a),
+              s = Math.sin(v.a);
+            if (Math.abs(dx * c + dy * s) < m.l / 2 + 8 && Math.abs(-dx * s + dy * c) < m.w / 2 + 8) {
+              hurt(p, sp * 0.16 * (m.heavy || 1), 'p', Math.atan2(v.vy, v.vx), 1.6);
+              SFX.thud();
+            } else if (p.kind === 'ped' && p.st === 'walk' && dist(p.x, p.y, v.x + v.vx * 0.4, v.y + v.vy * 0.4) < 54) {
+              p.st = 'flee';
+              p.ft = 1.2;
+              p.fa = Math.atan2(-Math.sin(v.a) * 0 + dy, dx);
+            }
+          }
+    }
+  } else {
+    if (P.kx || P.ky) {
+      P.x += P.kx * dt;
+      P.y += P.ky * dt;
+      P.kx *= Math.exp(-dt * 5);
+      P.ky *= Math.exp(-dt * 5);
+      if (Math.abs(P.kx) + Math.abs(P.ky) < 4) P.kx = P.ky = 0;
+    }
+    if (P.down > 0) {
+      P.down -= dt;
+      collide(P, 10);
+      P.vx = P.vy = 0;
+      return;
+    }
+    const wet = isWater(P.x, P.y);
+    P.wet = wet;
+    P.sprint = KEY.ShiftLeft || KEY.ShiftRight || TOUCH.sprint || (TOUCH.abs && KEY.Space);
+    const sp =
+      (wet ? 70 : CAM.ads ? 80 : P.sprint ? 205 : 118) *
+      (P.special && P.who === 'cletus' ? 1.35 : 1) *
+      (SET.lowgrav ? 1.1 : 1);
+    P.vx = lerp(P.vx, ix * sp, 1 - Math.exp(-dt * 14));
+    P.vy = lerp(P.vy, iy * sp, 1 - Math.exp(-dt * 14));
+    {
+      const h0 = groundH(P.x, P.y),
+        nx = P.x + P.vx * dt,
+        ny = P.y + P.vy * dt,
+        ok = (x, y) => groundH(x, y) - h0 - (P.jz || 0) < 11;
+      if (ok(nx, ny)) {
+        P.x = nx;
+        P.y = ny;
+      } else if (ok(nx, P.y)) P.x = nx;
+      else if (ok(P.x, ny)) P.y = ny;
+    }
+    P.moving = Math.hypot(P.vx, P.vy) > 20;
+    if (P.moving) {
+      P.wk += (dt * Math.hypot(P.vx, P.vy)) / 17;
+      if (P.fired <= 0) P.a = Math.atan2(P.vy, P.vx);
+    }
+    if (P.fired > 0 && !WPN[P.wp].mel) P.a = P.fa;
+    collide(P, 10);
+    {
+      const g = groundH(P.x, P.y);
+      if (P.gy === undefined) P.gy = g;
+      const dh = P.gy - g;
+      if (dh > 3 && !(P.jz > 0)) {
+        P.jz = dh;
+        P.jv = 0;
+      }
+      P.gy = g;
+      if (P.jz > 0 || P.jv > 0) {
+        P.jz = (P.jz || 0) + (P.jv || 0) * dt;
+        P.jv = (P.jv || 0) - (SET.lowgrav ? 45 : 210) * dt;
+        if (P.jz <= 0) {
+          P.jz = 0;
+          P.jv = 0;
+        }
+      } else if (KEY.Space && !P.jl && !wet && !TOUCH.abs && !DLG.lock) {
+        P.jv = SET.lowgrav ? 92 : 86;
+        P.jz = 0.1;
+        P.jl = 1;
+        SFX.whoosh();
+      }
+      if (!KEY.Space) P.jl = 0;
+    }
+  }
+  playerFire(dt);
+}
+function toggleSpecial() {
+  if (P.special) {
+    P.special = false;
+    return;
+  }
+  if (P.sp < 15) {
+    toast(CH[P.who].sp + ' is still recharging.');
+    SFX.bad();
+    return;
+  }
+  if (P.who === 'kyle' && !P.veh) {
+    toast('Five-Star Drift needs a vehicle.');
+    return;
+  }
+  P.special = true;
+  SFX.special();
+  G.flash = 0.3;
+  G.flashCol = CH[P.who].c;
+  bark(P.who, pick(BARK[P.who].special));
+  if (P.who === 'cletus') {
+    P.hp = Math.min(100, P.hp + 30);
+  }
+  hudDirty = true;
+}
+function switchChar(w, quiet) {
+  if (P.who === w || P.dead) return;
+  if (M.a && M.a.solo) {
+    toast('This one is solo. No tagging in.');
+    SFX.bad();
+    return;
+  }
+  stowChar();
+  P.who = w;
+  SAVE.char = w;
+  const c = SAVE.chars[w];
+  P.hp = c.hp;
+  P.armor = c.armor;
+  P.sp = c.sp;
+  P.special = false;
+  if (P.wp === 'machete' && w !== 'cletus') P.wp = 'fists';
+  if (w === 'cletus' && P.wp === 'fists') P.wp = 'machete';
+  P.inv = 0.8;
+  hudDirty = true;
+  for (const p of PED)
+    if (p.kind === 'ally') {
+      if (p.look === w) p.look = G.lastWho || 'brad';
+    }
+  G.lastWho = w;
+  if (!quiet) {
+    SFX.tag();
+    G.flash = 0.35;
+    G.flashCol = CH[w].c;
+    burst(P.x, P.y - 20, 26, { s: 220, up: 160, r: 4, c: CONF, l: 0.9, g: 200 });
+    banner('¡RELEVO!', CH[w].s + ' tags in', CH[w].c);
+    bark(w, pick(BARK[w].tag));
+  }
+}
+function stowChar() {
+  const c = SAVE.chars[P.who];
+  c.hp = Math.max(25, P.hp);
+  c.armor = P.armor;
+  c.sp = P.sp;
+  G.lastWho = P.who;
+}
+function playerDown() {
+  if (P.dead) return;
+  P.dead = true;
+  P.special = false;
+  SAVE.stats.burned++;
+  Radio.crime('burn');
+  SFX.fail();
+  G.deadT = 0;
+  if (P.veh) exitVeh(true);
+  banner(
+    'SE ACABÓ LA FIESTA',
+    pick([
+      'You have been thoroughly sunburned.',
+      'Your travel insurance does not cover this.',
+      'A pigeon has already claimed your spot.',
+    ]),
+    '#ff2a85',
+    4,
+  );
+}
+function respawn() {
+  P.dead = false;
+  P.hp = 100;
+  P.armor = 0;
+  P.down = 0;
+  P.inv = 3;
+  HEAT.clear(true);
+  const fee = Math.min(SAVE.cash, Math.round(SAVE.cash * 0.08));
+  SAVE.cash -= fee;
+  let b = SHOPLIST[0],
+    d = 1e12;
+  for (const s of SHOPLIST)
+    if (s.t === 'cantina') {
+      const q = dist(P.x, P.y, s.x, s.y);
+      if (q < d) {
+        d = q;
+        b = s;
+      }
+    }
+  P.x = b.x + 30;
+  P.y = b.y + 26;
+  P.vx = P.vy = P.kx = P.ky = 0;
+  CAM.x = P.x;
+  CAM.y = P.y;
+  for (const p of PED) if (p.kind === 'foe' && !p.keep) p.gone = 1;
+  if (fee) toast(`Someone dragged you to ${b.name}. The tab was $${fmt(fee)}.`);
+  hudDirty = true;
+}

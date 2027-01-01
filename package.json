@@ -32,7 +32,7 @@
       "main.js",
       "preload.js",
       "package.json",
-      "rocketbox.js",
+      "src/**",
       "vendor/**",
       "models/**",
       "node_modules/three/package.json",
