@@ -101,7 +101,7 @@ function vehAlt(v, dt) {
   }
 }
 /* ---------- aiming ---------- */
-const AIM = { x: 0, y: 0, h: 0, d: 300 };
+const AIM = { x: 0, y: 0, h: 0, d: 300, o: null }; // o = the person or vehicle under the crosshair
 function aimUpd() {
   if (TOUCH.on && !MOUSE.used) return;
   const cp = Math.cos(CAM.pitch),
@@ -109,9 +109,16 @@ function aimUpd() {
     s0 = Math.max(0, (P.x - CAM.px) * f[0] + (P.y - CAM.pz) * f[2]) + 6, // start level with the player, not at the camera
     o = [CAM.px + f[0] * s0, CAM.py + f[1] * s0, CAM.pz + f[2] * s0];
   let far = 760;
-  for (const p of PED) if (!p.dead && !p.hid) far = Math.min(far, rayPed(o, f, p));
+  let on = null;
+  const near = (d, q) => {
+    if (d < far) {
+      far = d;
+      on = q;
+    }
+  };
+  for (const p of PED) if (!p.dead && !p.hid) near(rayPed(o, f, p), p);
   for (const v of VEH)
-    if (v !== P.veh && Math.abs(v.x - P.x) < 900 && Math.abs(v.y - P.y) < 900) far = Math.min(far, rayVeh(o, f, v));
+    if (v !== P.veh && Math.abs(v.x - P.x) < 900 && Math.abs(v.y - P.y) < 900) near(rayVeh(o, f, v), v);
   let t = 0;
   while (t < far) {
     t = Math.min(far, t + 8);
@@ -121,6 +128,7 @@ function aimUpd() {
       b = solidAt(x, y);
     if (h < groundH(clamp(x, 1, W - 1), clamp(y, 1, H - 1)) || (b && h < (b.gy || 0) + (b.H || 60))) break;
   }
+  AIM.o = t >= far ? on : null;
   AIM.x = o[0] + f[0] * t;
   AIM.h = o[1] + f[1] * t;
   AIM.y = o[2] + f[2] * t;
@@ -142,7 +150,7 @@ function lookBy(dx, dy) {
 addEventListener('mousemove', (e) => {
   if (G.state !== 'play' || G.paused || G.modal || MINI.on || DLG.cut) return;
   if (e.target.id !== 'game' && !document.pointerLockElement) return;
-  const k = ((0.0026 * (SET.sens || 50)) / 50) * (CAM.ads ? 0.6 : 1);
+  const k = ((0.0026 * (SET.sens || 50)) / 50) * (CAM.scope ? CAM.fov / 80 : CAM.ads ? 0.6 : 1);
   lookBy((e.movementX || 0) * k, (e.movementY || 0) * k * (SET.invert ? -1 : 1));
 });
 addEventListener(
@@ -254,6 +262,8 @@ function camUpd(dt) {
   }
   const sp = Math.hypot(P.vx, P.vy);
   CAM.ads = !v && (MOUSE.rdown || (P.fired > 0 && !WPN[P.wp].mel));
+  const zoom = MOUSE.rdown && !v && !(P.rl > 0) && !P.dead && WPN[P.wp].zoom; // looking through a scope
+  CAM.scope = !!zoom && CAM.adk > 0.8;
   if (v && (CAM.idle > 1.1 || (TOUCH.on && CAM.idle > 0.6)) && sp > 40) {
     const rev = (v.f || 0) < -30 ? PI : 0;
     CAM.yaw += angDiff(CAM.yaw, v.a + rev) * (1 - Math.exp(-dt * 3.2));
@@ -288,9 +298,11 @@ function camUpd(dt) {
     } else {
       CAM.px = P.x + c * 2.5;
       CAM.pz = P.y + s * 2.5;
-      CAM.py = CAM.h + 24 + (P.jz || 0) + (P.moving ? Math.sin(P.wk * PI) * 0.35 : 0);
+      P.cr = lerp(P.cr || 0, P.crouch ? 1 : 0, 1 - Math.exp(-dt * 9));
+      CAM.py = CAM.h + 24 - P.cr * 7 + (P.jz || 0) + (P.moving ? Math.sin(P.wk * PI) * 0.35 : 0);
     }
-    fov = 72;
+    fov = CAM.scope ? zoom : 72;
+    CAM.adk = lerp(CAM.adk || 0, CAM.ads ? 1 : 0, 1 - Math.exp(-dt * 12));
   } else if (view === 3 && v) {
     CST.t -= dt;
     const d = dist(CST.x, CST.y, P.x, P.y);
@@ -332,10 +344,11 @@ function camUpd(dt) {
     } else {
       const ads = CAM.ads ? 1 : 0;
       CAM.adk = lerp(CAM.adk || 0, ads, 1 - Math.exp(-dt * 12));
-      D2 = lerp((view === 1 ? 92 : 54) * CAM.zoom, 30, CAM.adk);
-      ph = 23 + (P.jz || 0) * 0.8;
-      sh = lerp(6, 10, CAM.adk);
-      fov = lerp(62, 48, CAM.adk);
+      D2 = lerp((view === 1 ? 92 : 54) * CAM.zoom, zoom ? 1 : 30, CAM.adk);
+      P.cr = lerp(P.cr || 0, P.crouch ? 1 : 0, 1 - Math.exp(-dt * 9));
+      ph = 23 + (P.jz || 0) * 0.8 - P.cr * 7;
+      sh = lerp(6, zoom ? 1 : 10, CAM.adk);
+      fov = CAM.scope ? zoom : lerp(62, 48, CAM.adk);
     }
     const px = P.x - s * sh,
       pz = P.y + c * sh,

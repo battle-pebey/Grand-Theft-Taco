@@ -247,7 +247,7 @@ const newSave = () => ({
     cletus: { hp: 100, armor: 0, sp: 100 },
   },
   // everyone starts with bare fists; guns are bought, or handed over when a mission needs one
-  ammo: { pistol: 0, smg: 0, shotgun: 0, elote: 0, molotov: 0, rocket: 0 },
+  ammo: typeof WPN === 'undefined' ? {} : Object.fromEntries(WORD.filter((w) => !WPN[w].mel).map((w) => [w, 0])),
   own: {},
   pos: null,
 });

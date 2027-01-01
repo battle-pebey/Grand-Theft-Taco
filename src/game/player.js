@@ -5,7 +5,8 @@ function playerUpd(dt) {
   if (P.mel > 0) P.mel -= dt;
   if (P.fired > 0) P.fired -= dt;
   if (P.inv > 0) P.inv -= dt;
-  if (P.hp < 80 && G.rt - (P.lh || 0) > 2.8) P.hp = Math.min(75, P.hp + G.rdt * 11);
+  // you catch your breath, but only back to half: the rest takes food, a medkit or a bed
+  if (P.hp < 50 && G.rt - (P.lh || 0) > 4) P.hp = Math.min(50, P.hp + G.rdt * 7);
   if (P.blind > 0) P.blind -= dt;
   let ix = (KEY.KeyD || KEY.ArrowRight ? 1 : 0) - (KEY.KeyA || KEY.ArrowLeft ? 1 : 0),
     iy = (KEY.KeyS || KEY.ArrowDown ? 1 : 0) - (KEY.KeyW || KEY.ArrowUp ? 1 : 0);
@@ -124,6 +125,8 @@ function playerUpd(dt) {
       P.vx = P.vy = 0;
       P.gy = floorH(P.x, P.y);
       P.jz = P.jv = 0;
+      P.crouch = false;
+      P.fl = null;
       return;
     }
     const wet = swimAt(P.x, P.y),
@@ -133,14 +136,26 @@ function playerUpd(dt) {
       burst(P.x, P.y, 16, { s: 90, up: 130, r: 4, c: ['#eafcff', '#caf0f8', '#fff'], g: 300, l: 0.8 });
     }
     P.wet = wet;
+    if (wet) P.crouch = false;
     P.sprint = KEY.ShiftLeft || KEY.ShiftRight || TOUCH.sprint || (TOUCH.abs && KEY.Space);
-    const sp =
+    if (P.sprint && L && P.crouch && !P.cov) P.crouch = false;
+    if (P.limp > 0 || P.crouch || P.guard) P.sprint = false;
+    const air = (P.jz || 0) > 0.5,
+      sp =
       (wet ? (P.sprint ? 104 : 62) : CAM.ads ? 80 : P.sprint ? 205 : 118) *
       (wade ? 0.6 : 1) *
+      (P.crouch ? 0.5 : 1) *
+      (P.limp > 0 ? 0.62 : 1) *
+      (P.guard ? 0.7 : 1) *
+      (P.mv || P.stag > 0 ? 0.35 : 1) * // feet planted during a blow
+      (P.land > 0 ? 1 - 0.75 * (P.land / P.land0) : 1) * // knees bend after a jump
+      (P.jw > 0 ? 0.6 : 1) *
       (P.special && P.who === 'cletus' ? 1.35 : 1) *
       (SET.lowgrav ? 1.1 : 1);
-    P.vx = lerp(P.vx, ix * sp, 1 - Math.exp(-dt * (wet ? 3.5 : 14)));
-    P.vy = lerp(P.vy, iy * sp, 1 - Math.exp(-dt * (wet ? 3.5 : 14)));
+    // in the air you keep the speed you left the ground with and can barely steer
+    const grip = air ? (L ? 0.9 : 0.15) : wet ? 3.5 : 14;
+    P.vx = lerp(P.vx, ix * sp, 1 - Math.exp(-dt * grip));
+    P.vy = lerp(P.vy, iy * sp, 1 - Math.exp(-dt * grip));
     {
       const h0 = floorH(P.x, P.y),
         up = wet ? 25 : 11, // you can pull yourself out of the water onto a dock
@@ -156,9 +171,13 @@ function playerUpd(dt) {
     P.moving = Math.hypot(P.vx, P.vy) > 20;
     if (P.moving) {
       P.wk += (dt * Math.hypot(P.vx, P.vy)) / 17;
-      if (P.fired <= 0) P.a = Math.atan2(P.vy, P.vx);
+      if (P.fired <= 0 && !P.guard && !P.mv) P.a = Math.atan2(P.vy, P.vx);
     }
-    if (P.fired > 0 && !WPN[P.wp].mel) P.a = P.fa;
+    if ((P.fired > 0 && !WPN[P.wp].mel) || (P.guard && !P.mv)) P.a = P.fa || P.aim;
+    if (P.cov && P.moving && Math.cos(Math.atan2(P.vy, P.vx) - P.cov.a) < -0.5) {
+      P.cov = null;
+      P.crouch = false;
+    }
     if (wet && P.moving) {
       P.stk = (P.stk || 0) - dt * (P.sprint ? 1.6 : 1);
       if (P.stk <= 0) {
@@ -185,18 +204,46 @@ function playerUpd(dt) {
         P.jv = 0;
       }
       P.gy = g;
+      // Jumping: bend the knees (P.jw), push off, coast, land and absorb it (P.land). Real gravity would be 141
+      // units a second squared; a bit more keeps it snappy. A standing jump clears about 60 cm.
+      if (P.land > 0) P.land -= dt;
       if (P.jz > 0 || P.jv > 0) {
         P.jz = (P.jz || 0) + (P.jv || 0) * dt;
-        P.jv = (P.jv || 0) - (SET.lowgrav ? 45 : 210) * dt;
+        P.jv = (P.jv || 0) - (SET.lowgrav ? 45 : 175) * dt;
         if (P.jz <= 0) {
+          const v = -P.jv;
           P.jz = 0;
           P.jv = 0;
+          if (!wet) {
+            P.land = P.land0 = clamp(v / 210, 0.12, 0.6);
+            sfxAt(v > 110 ? 'thud' : 'step', P.x, P.y);
+            if (v > 40) burst(P.x, P.y, 4, { s: 40, up: 12, r: 4, c: '#cbbfa8', l: 0.4, gr: 12, a: 0.35 });
+            if (v > 150 && !SET.lowgrav) {
+              // more than about 4.5 metres hurts
+              hurtP(Math.min(P.hp - 5, (v - 150) * 0.55));
+              P.limp = 4;
+              shake(5);
+              if (v > 190) {
+                P.down = 1;
+                P.fall = 'front';
+              }
+            }
+          }
         }
-      } else if (KEY.Space && !P.jl && !wet && !TOUCH.abs && !DLG.lock) {
-        P.jv = SET.lowgrav ? 92 : 86;
-        P.jz = 0.1;
+      } else if (P.jw > 0) {
+        P.jw -= dt;
+        if (P.jw <= 0) {
+          const run = Math.hypot(P.vx, P.vy) > 150;
+          P.jv = SET.lowgrav ? 92 : run ? 64 : 58;
+          P.jz = 0.1;
+          P.jrun = run;
+          SFX.whoosh();
+        }
+      } else if (KEY.Space && !P.jl && !wet && !TOUCH.abs && !DLG.lock && !(P.land > 0.1) && !P.mv && !(P.stag > 0)) {
+        P.jw = Math.hypot(P.vx, P.vy) > 150 ? 0.05 : 0.11;
         P.jl = 1;
-        SFX.whoosh();
+        P.crouch = false;
+        P.cov = null;
       }
       if (!KEY.Space) P.jl = 0;
     }
@@ -243,6 +290,9 @@ function switchChar(w, quiet) {
   P.sp = c.sp;
   P.special = false;
   if (!curList().includes(P.wp)) P.wp = 'fists';
+  P.rl = P.limp = P.armT = P.land = 0;
+  P.mv = P.fl = P.thr = null;
+  P.crouch = false;
   P.inv = 0.8;
   hudDirty = true;
   for (const p of PED)
@@ -289,6 +339,9 @@ function playerDown() {
 function respawn() {
   P.dead = false;
   P.hp = 100;
+  P.limp = P.armT = P.rl = P.jz = P.jv = 0;
+  P.mv = P.fl = P.fall = P.wnd = P.thr = null;
+  P.crouch = false;
   P.armor = 0;
   P.down = 0;
   P.inv = 3;
