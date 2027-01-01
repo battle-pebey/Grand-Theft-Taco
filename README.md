@@ -31,6 +31,7 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Map | `src/map.js` |
 | Interface | `src/ui/`, `src/style.css` |
 | Graphics | `src/gfx/`: terrain, streets, buildings, plants, sky, people, camera |
+| Look of the picture | `src/gfx/light.js` (sun, haze, shadows), `reflect.js` (live reflections), `surfaces.js` (asphalt, stone, facades, glass), `post.js` (contact shadows, bloom, film colours, smooth edges), `vendor/postprocessing.js` (three.js r128 examples, unmodified, MIT) |
 | Sound and voices | `src/audio.js` |
 | Start-up and main loop | `src/main.js` |
 

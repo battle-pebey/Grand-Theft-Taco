@@ -22,7 +22,10 @@ const POST = {
     const gl = R3.getContext();
     if (!R3.capabilities.isWebGL2 || !window.THREE.EffectComposer) return false;
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return false;
-    return !!gl.getExtension('OES_texture_float_linear') || true;
+    // no graphics card at all: every effect would be worked out by the processor, so only do it if the player insists
+    const i = gl.getExtension('WEBGL_debug_renderer_info'),
+      n = i ? gl.getParameter(i.UNMASKED_RENDERER_WEBGL) : '';
+    return !(SET.auto && /swiftshader|llvmpipe|basic render/i.test(n));
   },
   hdr(w, h, o = {}) {
     const t = new THREE.WebGLRenderTarget(
@@ -78,13 +81,15 @@ const POST = {
     this.aoM = this.mat(
       `uniform sampler2D tD;uniform vec4 uP;uniform vec2 uNF,uPx;varying vec2 vUv;
       float Z(vec2 u){float d=textureLod(tD,u,0.).x;return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
+      /* centre of the depth pixel under u: between two pixels the rounding flips from row to row and flat ground gets dark bands */
+      vec2 C(vec2 u){vec2 n=vec2(textureSize(tD,0));return (floor(u*n+.01)+.5)/n;}
       vec3 Pp(vec2 u,float z){return vec3((u*2.-1.)*uP.xy*z,-z);}
       void main(){
-        float z=Z(vUv);
+        vec2 c0=C(vUv);float z=Z(c0);
         if(z>3600.){gl_FragColor=vec4(1.,1.,0.,1.);return;}
-        vec3 p=Pp(vUv,z);
+        vec3 p=Pp(c0,z);
         vec2 dx=vec2(uPx.x,0.),dy=vec2(0.,uPx.y);
-        vec3 l=p-Pp(vUv-dx,Z(vUv-dx)),r=Pp(vUv+dx,Z(vUv+dx))-p,d=p-Pp(vUv-dy,Z(vUv-dy)),t=Pp(vUv+dy,Z(vUv+dy))-p;
+        vec3 l=p-Pp(c0-dx,Z(c0-dx)),r=Pp(c0+dx,Z(c0+dx))-p,d=p-Pp(c0-dy,Z(c0-dy)),t=Pp(c0+dy,Z(c0+dy))-p;
         vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(d.z)<abs(t.z)?d:t));
         float rot=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853,small=0.,big=0.;
         for(int i=0;i<AO_N;i++){
@@ -92,9 +97,9 @@ const POST = {
           bool far=i*2>=AO_N;
           float R=far?46.:11.,u=far?(k-.5)*2.:k*2.;
           float s=clamp(R*u*uP.z/z,1.5,far?150.:60.);
-          vec2 q=vUv+vec2(cos(a),sin(a))*s*uPx;
+          vec2 q=C(c0+vec2(cos(a),sin(a))*s*uPx);
           vec3 v=Pp(q,Z(q))-p;
-          float l2=dot(v,v),o=max(dot(n,v)/sqrt(l2+.01)-.07,0.)*max(0.,1.-l2/(R*R));
+          float l2=dot(v,v),o=max(dot(n,v)/sqrt(l2+.01)-.07,0.)*max(0.,1.-l2/(R*R))*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);
           if(far)big+=o;else small+=o;
         }
         float ao=1.-clamp((small*1.25+big*1.05)*2./float(AO_N),0.,.86);

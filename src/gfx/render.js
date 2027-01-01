@@ -171,6 +171,7 @@ function render() {
   for (const q of [FXP.a, FXP.n]) q.n = 0;
   FXP.pool.count = 0;
   const hh = (innerHeight * R3.getPixelRatio()) / (2 * Math.tan((CAM3.fov * PI) / 360));
+  FXP.n.m.uniforms.uL.value = lerp(1.5, 0.22, NIGHT); // smoke and dust are lit by the day, not by themselves
   FXP.a.m.uniforms.uH.value = FXP.n.m.uniforms.uH.value = hh;
   if (G.fr % (W3.warm ? 6 : 1) === 0 || NEAR.size < 1) {
     const more = nearUpdate();

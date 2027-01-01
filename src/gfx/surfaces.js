@@ -90,7 +90,43 @@ function surfTex(S, bump, f) {
     }
   return dataTex(d, S);
 }
-function buildSurfaces() {
+/* photographs (models/textures, see models/ASSETS.md) packed the same way; rejects if the files cannot be read */
+async function photoTex(name, bump, contrast) {
+  const S = 1024,
+    get = async (k) => {
+      const r = await fetch(`models/textures/${name}_${k}.webp`);
+      if (!r.ok) throw Error(name);
+      const c = mk(S, S),
+        g = c.getContext('2d');
+      g.drawImage(await createImageBitmap(await r.blob()), 0, 0, S, S);
+      return g.getImageData(0, 0, S, S).data;
+    },
+    [c, n, a] = await Promise.all(['color', 'normal', 'arm'].map(get)),
+    d = new Uint8Array(S * S * 4);
+  let mean = 0;
+  for (let i = 0; i < d.length; i += 4) mean += d[i + 2] = c[i] * 0.3 + c[i + 1] * 0.59 + c[i + 2] * 0.11;
+  mean /= S * S;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = clamp(128 + (n[i] - 128) * bump, 0, 255);
+    d[i + 1] = clamp(128 - (n[i + 1] - 128) * bump, 0, 255); // green points up in the photos
+    d[i + 2] = clamp(128 + (d[i + 2] - mean) * contrast, 0, 255);
+    d[i + 3] = a[i + 1];
+  }
+  return dataTex(d, S);
+}
+async function buildSurfaces() {
+  try {
+    [W3.tAsph, W3.tConc, W3.tSoil] = await Promise.all([
+      photoTex('asphalt_02', 2.4, 1.5),
+      photoTex('concrete_floor', 3, 2.2),
+      photoTex('coast_sand_01', 2, 1.8),
+    ]);
+  } catch (e) {
+    drawnSurfaces();
+  }
+}
+/* the same three surfaces drawn by code, for when the photographs are missing */
+function drawnSurfaces() {
   const S = 512,
     T = tiler(S);
   {
@@ -247,12 +283,12 @@ function groundSurface(map) {
         // cliffs: no soil or snow holds on a steep slope, so bare layered rock shows
         float up=dot(viewMatrix[1].xyz,normalize(vNormal)),cliff=smoothstep(.88,.72,up+(texture2D(uDet,vWP.xz/190.).r-.5)*.18)*step(8.,vWP.y);
         vec2 cq=vec2(vWP.x+vWP.z,vWP.y);
-        vec3 rk=mix(vec3(.17,.135,.10),vec3(.30,.245,.19),texture2D(uDet,vec2(cq.x/900.,(cq.y+texture2D(uDet,vWP.xz/600.).r*90.)/150.)).b)*(.30+.75*texture2D(uDet,cq/vec2(60.,130.)).r);
+        vec3 rk=mix(vec3(.17,.135,.10),vec3(.30,.245,.19),texture2D(uDet,vec2(cq.x/900.,(cq.y+texture2D(uDet,vWP.xz/600.).r*90.)/150.)).b)*(.22+.5*texture2D(uDet,cq/vec2(60.,130.)).r);
         float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/max(mx,.001),snow=smoothstep(.40,.52,mn)*smoothstep(1800.,1500.,vWP.z),paint=smoothstep(.20,.34,mn)*(1.-snow);
         gAsph=smoothstep(.34,.18,sat)*smoothstep(.20,.13,mx);
         vec2 p=vWP.xz;
         vec3 big=texture2D(uDet,p/420.).rgb,mid=texture2D(uDet,p/97.).rgb;
-        vec4 a=mix(texture2D(tA,p/27.),texture2D(tA,vec2(p.y,-p.x)/71.),.35),s=mix(texture2D(tS,p/46.),texture2D(tS,vec2(p.y,-p.x)/131.),.45);
+        vec4 a=mix(texture2D(tA,p/46.),texture2D(tA,vec2(p.y,-p.x)/127.),.4),s=mix(texture2D(tS,p/46.),texture2D(tS,vec2(p.y,-p.x)/131.),.45);
         float hard=(1.-snow)*max(gAsph,paint*smoothstep(.34,.2,sat));
         float sand=smoothstep(.26,.45,c.g);
         gN=mix((s.rg-.5)*mix(1.4,.42,sand),(a.rg-.5)*.85,hard);
@@ -410,9 +446,9 @@ function facadeSurface(m) {
         'emissivemap_fragment',
         `#include <emissivemap_fragment>
         {float warm=h1(vQ+.7),on=step(.22,h1(vQ+6.));
-        vec3 bulb=mix(vec3(1.,.66,.34),vec3(.86,.94,1.),step(.78,warm));
+        vec3 bulb=mix(vec3(1.,.66,.34),vec3(.80,.90,1.),step(.84,warm));
         float lamp=dot(totalEmissiveRadiance,vec3(.34));
-        vec3 lit=gRoom*bulb*lamp*(.35+1.1*h1(vQ+4.)*h1(vQ+4.))*on*1.1;
+        vec3 lit=gRoom*bulb*lamp*(.35+1.1*h1(vQ+4.)*h1(vQ+4.))*on*.8;
         totalEmissiveRadiance=mix(totalEmissiveRadiance,lit+gRoom*.05*(1.-uNight),gGlass);}`,
       ],
     ],

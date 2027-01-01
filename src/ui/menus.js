@@ -46,7 +46,7 @@ const SETDEF = [
           ['high', 'High'],
           ['ultra', 'Ultra'],
         ],
-        'Ultra Nueva León adds bloom, denser plants and grass, longer views, fireflies and double explosions. Low turns off shadows and grass',
+        'Ultra adds finer shadows, denser plants and grass, longer views, fireflies and double explosions. Medium drops contact shadows and sun rays. Low turns off shadows, grass and all film effects',
       ],
       ['dynamic', 'Weather and day/night cycle', 'tog'],
       ['shake', 'Screen shake', 'rng'],

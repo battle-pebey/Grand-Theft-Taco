@@ -77,17 +77,6 @@ canvas {
   background: radial-gradient(ellipse at center, transparent 48%, var(--c, #00a8ff));
   mix-blend-mode: screen;
 }
-#bloom {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 4;
-  filter: blur(9px) brightness(0.85) contrast(2.1);
-  mix-blend-mode: screen;
-  opacity: 0.32;
-}
 #pops {
   position: fixed;
   inset: 0;
