@@ -703,8 +703,32 @@ function gunstoreExtras(B, b) {
 }
 
 /* ---------- park, kerbs, poles and other street furniture ---------- */
+// [across, down, kind, turn, size] in a park
+const PARKTHINGS = [
+  [0.12, 0.2, 'picnic', 0.3, 1],
+  [0.24, 0.14, 'picnic', 1.2, 1],
+  [0.8, 0.18, 'picnic', 2, 1],
+  [0.9, 0.3, 'picnic', 0.1, 1],
+  [0.66, 0.1, 'coffee', 0.2, 1],
+  [0.17, 0.27, 'jacaranda', 0, 0.62],
+  [0.87, 0.12, 'jacaranda', 2, 0.7],
+  [0.1, 0.86, 'jacaranda', 4, 0.66],
+  [0.9, 0.84, 'jacaranda', 1, 0.6],
+  // nobody knows who keeps moving them closer to the lake
+  [0.3, 0.8, 'gnome', 3, 1],
+  [0.33, 0.82, 'gnome', 2.6, 1],
+  [0.36, 0.83, 'gnome', 3.3, 1],
+  [0.7, 0.84, 'gnome', 3.6, 1.4],
+];
 function buildParks() {
   for (const p of PARKS) {
+    for (const [u, v, k, a, s] of PARKTHINGS) {
+      const x = p.x + p.w * u,
+        z = p.y + p.d * v;
+      if (solidAt(x, z, 8)) continue;
+      prop(k, x, fs(F.h, x, z) + 2.4, z, a, s);
+      if (k !== 'gnome') addD(k === 'jacaranda' ? 'jaca' : 'ptable', x, z);
+    }
     const y = fs(F.h, p.cx, p.cy) + 2.5,
       S = CITY.solid.at(p.cx, p.cy),
       patch = (x, z, w, d, h, c) => {
@@ -801,6 +825,21 @@ function buildFurniture() {
       ny = ((b.x - a.x) / e.len) * s;
     return [lerp(a.x, b.x, t) + nx * (e.hw + o), lerp(a.y, b.y, t) + ny * (e.hw + o), Math.atan2(-nx, -ny)];
   };
+  // somewhere to sit down with your tacos, and gnomes in the front gardens of Vista City
+  for (const c of SHOPLIST.filter((c) => c.t === 'taco' || c.t === 'cantina'))
+    for (const s of [-1, 1]) {
+      const x = c.x + s * 62,
+        z = c.y + 14;
+      if (solidAt(x, z, 14) || rawWater(x, z) || roadAt(x, z, 14, 0)) continue;
+      prop('cafe', x, groundH(x, z, 0), z, s + c.x);
+      addD('planter', x, z);
+    }
+  for (const b of BLD)
+    if (b.x > ISLE.x0 && b.rural && h2(b.seed, 91) < 0.5) {
+      const x = b.x + b.w * 0.2,
+        z = b.y + b.d + 9;
+      if (!solidAt(x, z, 3)) prop('gnome', x, groundH(x, z, 0), z, h2(b.seed, 4) - 0.5);
+    }
   const wires = [];
   for (const e of E) {
     if (e.dead || !e.side || e.len < 300) continue;
@@ -817,42 +856,23 @@ function buildFurniture() {
       [0.52, -1, 'meter'],
       [0.24, 1, 'tope'],
       [0.56, -1, 'news'],
+      [0.28, 1, 'bench'],
+      [0.72, -1, 'bench'],
     ]) {
       if (h2(e.id, (t * 100) | 0, s + 5) > (k === 'meter' ? 0.55 : k === 'tope' ? 0.16 : 0.5)) continue;
       const [x, y, a] = side(e, t, s, k === 'meter' ? 5 : 6);
       if (rawWater(x, y) || solidAt(x, y, 6)) continue;
       const g = groundH(x, y, 0),
         S = CITY.solid.at(x, y);
+      if (k === 'bench') prop('bench', x, g, y, a);
+      if (k === 'hydrant') prop('hydrant', x, g, y, a);
+      if (k === 'bin') {
+        const q = h2(e.id, 31, s);
+        prop(q < 0.6 ? 'trashcan' : 'box' + (q < 0.8 ? 1 : 2), x, g, y, a + PI);
+        if (!isle && q < 0.25) prop('trashbag', x - Math.cos(a) * 9, g, y + Math.sin(a) * 9, q * 20);
+      }
       S.with(M4.mul(M4.t(x, g, y), M4.ry(a)), () => {
-        if (k === 'hydrant') {
-          S.color(lin('#c8321f')).lathe(
-            [
-              [3.2, 0],
-              [3.2, 1],
-              [2.1, 1.4],
-              [2.1, 8],
-              [2.8, 8.4],
-              [2.4, 10.4],
-              [0.8, 11.6],
-              [0, 11.8],
-            ],
-            12,
-          );
-          S.with(M4.rx(PI / 2), () => S.cyl(0, -3.6, -6, 1.2, 1.2, 7.2, 8));
-        } else if (k === 'bin') {
-          S.color(lin(isle ? '#3d4a50' : '#2f5b46')).lathe(
-            [
-              [3.4, 0],
-              [3.9, 11],
-              [4.3, 11.4],
-              [4.3, 12.6],
-              [2.6, 12.8],
-              [2.4, 10],
-              [0, 10],
-            ],
-            14,
-          );
-        } else if (k === 'mail') {
+        if (k === 'mail') {
           S.color(lin('#1f5f9f')).box(0, 8.5, 0, 7, 12, 7);
           S.sph(0, 14.5, 0, 3.5, 3.4, 3.5, 12, 8, 0.6);
           S.color(lin('#15181a'));
@@ -869,7 +889,7 @@ function buildFurniture() {
             S.color(lin(c)).box(q, 8, 0, 8, 13, 7);
             S.color(lin('#dfe6e8')).box(q, 10, 3.6, 6, 6, 0.3);
           }
-        } else {
+        } else if (k === 'tope') {
           // TOPE! the sign everybody in Mexico has learned to respect
           S.color(lin('#8d9498')).cyl(0, 0, 0, 0.8, 0.8, 42, 6);
           S.with(M4.mul(M4.t(0, 46, 0.9), M4.rz(PI / 4)), () => S.color(lin('#f2c230')).box(0, 0, 0, 17, 17, 0.6));
@@ -877,7 +897,8 @@ function buildFurniture() {
           for (const q of [-4.5, 4.5]) S.sph(q, 44.6, 1.4, 4, 3.6, 0.5, 10, 6, 1, { v1: 0.5 });
         }
       });
-      if (k !== 'meter') addD(k === 'hydrant' ? 'hydrant' : 'bin', x, y);
+      if (k === 'bench') for (const q of [-9, 0, 9]) addD('bin', x + Math.cos(a) * q, y - Math.sin(a) * q);
+      else if (k !== 'meter') addD(k === 'hydrant' ? 'hydrant' : 'bin', x, y);
     }
     // old town: crooked power poles and too many cables
     if (!isle && e.t === 'street' && sigAxis(e) && h2(e.id, 77) < 0.55) {
@@ -1058,6 +1079,7 @@ function buildMovers() {
 }
 function cityFx(night) {
   lightsUpd(night);
+  propsUpd();
   if (W3.tacoM) W3.tacoM.rotation.y = G.rt * 0.25;
   if (W3.wheelM && dist(CAM.px, CAM.pz, W3.wheel[0], W3.wheel[2]) < 6000) {
     const a = G.rt * 0.07;

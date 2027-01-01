@@ -358,10 +358,12 @@ function house3(B, b, o = {}) {
         });
       }
     }
+    const esc = !mod && fl > 2 && L > 84 && h2(b.seed, k, 41) < 0.6; // old blocks wear a fire escape instead of balconies
+    if (esc) fireEscape(mx + nx * 0.4, gy, mz + nz * 0.4, ang[k], Math.min(fl, 9), fh);
     if (!mod && fl > 1) {
       const u = lerp(0.18, 0.82, r());
       for (let q = 1; q < Math.min(fl, 6); q++)
-        if (r() < 0.62)
+        if (r() < 0.62 && !esc)
           for (let i = 0; i < n; i++)
             if (h2(i, q, b.seed + 77) < 0.4) {
               const c = lerp(-L / 2, L / 2, (i + 0.5) / n);
@@ -380,11 +382,7 @@ function house3(B, b, o = {}) {
               });
             }
       if (r() < 0.5)
-        P.with(M4.mul(M4.t(mx, gy + fh * 1.55, mz), M4.ry(ang[k])), () => {
-          P.color(lin('#d5d4ce')).box((u - 0.5) * L, 0, 4.5, 13, 9, 8);
-          P.color(lin('#4a4d50')).cyl((u - 0.5) * L + 2, -3, 8.4, 0.01, 0.01, 0.01, 3);
-          P.box((u - 0.5) * L, 0, 8.6, 9, 6, 0.3);
-        });
+        prop('aircon', mx + nx * 3 + Math.cos(ang[k]) * (u - 0.5) * L, gy + fh * (esc ? 2.1 : 1.1), mz + nz * 3 - Math.sin(ang[k]) * (u - 0.5) * L, ang[k]);
     }
     // power meter, conduit, step
     P.with(M4.mul(M4.t(mx, gy, mz), M4.ry(ang[k])), () => {

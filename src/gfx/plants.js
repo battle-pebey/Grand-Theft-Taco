@@ -851,6 +851,10 @@ function buildPapel() {
       y0 = Math.max(fs(F.h, p[0], p[1]), fs(F.h, p[2], p[3])) + 78,
       pt = (u) => [lerp(p[0], p[2], u), y0 - 30 * u * (1 - u) * 2, p[1]];
     b.color(lin('#2a2626')).tube([0, 0.25, 0.5, 0.75, 1].map(pt), 0.3, 3, 0);
+    if (h2(p[0], p[1], 3) < 0.4) {
+      const q = pt(0.2);
+      prop('pinata', q[0], q[1] - 15, q[2], h2(p[1], 5) * 6, 0.85);
+    }
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n,
         q = pt(u);
