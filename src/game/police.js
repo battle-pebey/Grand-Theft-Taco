@@ -491,7 +491,7 @@ function copDrive(v, dt, sp) {
   const d = dist(v.x, v.y, gx, gy);
   v.quiet = !hot && !!HEAT.zone && dist(v.x, v.y, HEAT.zone.x, HEAT.zone.y) < HEAT.zone.r;
   // units that fell behind drive harder, so you have to lose them instead of just outrunning them
-  const mx = m.mx * (v.boost = hot && m.k !== 'tank' ? 1 + 0.02 * HEAT.lv + clamp((d - 350) / 2200, 0, 0.18) : 1);
+  const mx = m.mx * (v.boost = hot && m.k !== 'tank' ? 1 + 0.02 * HEAT.lv + clamp((d - 350) / 1300, 0, 0.4) : 1);
   if (m.boat) return [gx + (hot ? P.vx * 0.4 : 0), gy + (hot ? P.vy * 0.4 : 0), d < 90 ? 60 : mx];
   if (!hot) return copSearch(v, dt, sp, mx);
   v.goal = null;
@@ -546,8 +546,8 @@ function copRoad(v, field, sp, mx) {
     lane = (e ? e.hw : 60) * 0.25,
     la = clamp(pr + 60 + sp * 0.24, 0, len + 20);
   // brake for the corner, no earlier than needed
-  const vc = clamp(760 - turn * 400, 190, 1e9),
-    want = Math.min(mx, Math.sqrt(vc * vc + 2 * 620 * Math.max(0, left - 50)));
+  const vc = clamp(900 - turn * 400, 270, 1e9),
+    want = Math.min(mx, Math.sqrt(vc * vc + 2 * 900 * Math.max(0, left - 50)));
   return copAvoid(v, A.x + ux * la - uy * lane, A.y + uy * la + ux * lane, want, sp);
 }
 /* close enough to get physical. Every car takes a place around you, and the places rotate. */
@@ -832,18 +832,26 @@ function makeBlock(L) {
     at = (f, l) => [r.x + c * f - s * l, r.y + s * f + c * l],
     m = L < 4 ? 'police' : L < 5 ? 'federal' : 'humvee',
     len = VM[m].l + 4,
-    gapW = 46, // there is always one way through, and from four stars on it has spikes in it
+    gapW = 52, // there is always one way through, and from four stars on it has spikes in it
     n = clamp(Math.floor((r.hw * 2 - gapW) / len), 1, 5),
     side = rnd() < 0.5 ? -1 : 1,
+    over = Math.max(0, gapW + len * n - r.hw * 2), // on a narrow road the last car stands on the sidewalk
     b = { ...r, cars: [], items: [], spikes: [], done: false, t: 0 };
+  if (over > 30) return false;
+  const hw = r.hw + over;
+  const gw = r.hw + hw - len * n,
+    gl = side * (gw / 2 - r.hw); // middle of the gap
+  // nothing may stand in the gap, such as a freeway pillar
+  for (let f = -130; f <= 50; f += 20) {
+    const [x, y] = at(f, gl);
+    if (collide({ x, y, gy: r.gy }, 13, 1)) return false;
+  }
   for (let i = 0; i < n; i++) {
-    const [x, y] = at(rnd(-6, 6), side * (r.hw - len * (i + 0.5)));
+    const [x, y] = at(rnd(-6, 6), side * (hw - len * (i + 0.5)));
     if (solidAt(x, y, 10)) continue;
     b.cars.push(mkVeh(m, x, y, r.a + PI / 2 + rnd(-0.16, 0.16), { cop: true, siren: true, block: 1, gy: r.gy }));
   }
   if (!b.cars.length) return false;
-  const gl = side * (r.hw - len * n - (r.hw * 2 - len * n) / 2), // middle of the gap
-    gw = r.hw * 2 - len * n;
   if (L >= 4) {
     const [x, y] = at(-34, gl);
     b.spikes.push({ x, y, a: r.a + PI / 2, w: gw });
@@ -851,7 +859,7 @@ function makeBlock(L) {
   // barriers and cones in front, where a real crew would put them
   const nb = Math.max(2, Math.floor((len * n) / 34));
   for (let i = 0; i < nb; i++) {
-    const [x, y] = at(-62, side * (r.hw - ((i + 0.5) * len * n) / nb));
+    const [x, y] = at(-62, side * (hw - ((i + 0.5) * len * n) / nb));
     b.items.push({ k: 'bar', x, y, a: r.a + PI / 2, z: 0, vx: 0, vy: 0, vz: 0, r: 0, rv: 0 });
   }
   for (const k of [-1, 1]) {

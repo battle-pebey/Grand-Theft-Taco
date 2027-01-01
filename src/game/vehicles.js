@@ -260,7 +260,7 @@ function aiDrive(v, dt) {
   }
   const da = angDiff(v.a, Math.atan2(ty - v.y, tx - v.x));
   v.st = clamp(da * 2.6, -1, 1);
-  if (Math.abs(da) > 0.9) want = Math.min(want, 130);
+  if (Math.abs(da) > 0.9) want = Math.min(want, v.cop && d.t === 'chase' ? 300 : 130);
   if (d.t === 'traffic' || d.polite) {
     const fx = Math.cos(v.a),
       fy = Math.sin(v.a),

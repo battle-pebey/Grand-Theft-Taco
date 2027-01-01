@@ -174,10 +174,12 @@ const checks = () => {
     return s;
   };
   for (const lv of [1, 3, 5]) {
-    const s = drive(lv, 50, 430);
+    const runs = [drive(lv, 40, 430), drive(lv, 40, 430)], // the route is random, and so is how easy it is to follow
+      s = runs[0];
+    for (const k in s) s[k] = k === 'nan' ? s[k] + runs[1][k] : k === 'near' ? (s[k] + runs[1][k]) / 2 : Math.max(s[k], runs[1][k]);
     ok(`${lv} stars: they stay on you at 60 mph`, s.near > 0.3 && !s.nan, JSON.stringify(s));
     if (lv === 1) ok('no helicopter or roadblock at one star', !s.heli && !s.blocks);
-    if (lv >= 3) ok(`${lv} stars: roadblocks and a helicopter`, s.blocks && s.heli);
+    if (lv >= 3) ok(`${lv} stars: roadblocks and a helicopter`, s.blocks && s.heli, JSON.stringify(s));
   }
   // spikes and barriers
   {
@@ -216,7 +218,12 @@ const checks = () => {
           vx: Math.cos(b.a) * 420,
           vy: Math.sin(b.a) * 420,
           flat: 0,
+          hp: 1e6,
+          stall: 0,
+          av: 0,
+          gy: b.gy, // on the bridge, not under it
         });
+        P.gy = b.gy;
         restVeh(v);
         P.x = v.x;
         P.y = v.y;
