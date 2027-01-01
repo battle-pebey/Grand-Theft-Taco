@@ -566,7 +566,7 @@ function enterVeh(v) {
       ft: 6,
       fa: rnd(TAU),
     });
-    txtPop(p.x, p.y, pick(['¡Mi carro!', '¡Oye, gringo!', '¡Todavía lo debo!', '¡Ratero!']), '#ffe14d');
+    txtPop(p.x, p.y, pick(['My car!', 'Hey! HEY!', 'I still owe money on that!', 'Thief!']), '#ffe14d');
     crime(9);
     SAVE.stats.stolen++;
     Radio.crime('steal', VM[v.m].n);
@@ -591,9 +591,9 @@ function enterVeh(v) {
   toast(
     nm +
       (VM[v.m].nitro
-        ? '  ·  C for nitro'
+        ? '  ·  X for nitro'
         : VM[v.m].hop
-          ? '  ·  C for hydraulics'
+          ? '  ·  X for hydraulics'
           : VM[v.m].mg
             ? '  ·  click to fire guns'
             : ''),

@@ -304,11 +304,11 @@ function alertGuards() {
     if (p.guard && !p.alert && !p.dead) {
       p.alert = 1;
       any = true;
-      txtPop(p.x, p.y, '¡!', '#ff3355');
+      txtPop(p.x, p.y, '!', '#ff3355');
     }
   if (any) {
     SFX.heat();
-    if (M.a) M.alerted = true;
+    if (M.a) M.alerted = M.seen = true;
   }
 }
 /* ---------- population ---------- */

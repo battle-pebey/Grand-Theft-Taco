@@ -403,8 +403,8 @@ const Engine = {
 const STN = [
   { n: 'Radio Off', tag: 'Just you and the engine', c: '#8a8494' },
   {
-    n: 'Radio Gringo 104.5',
-    tag: 'Expat rock & complaints',
+    n: 'Coast Rock 104.5',
+    tag: 'Loud guitars & complaints',
     c: '#00a8ff',
     bpm: 118,
     root: 45,
@@ -622,7 +622,7 @@ const Radio = {
     this.lineT = 5;
   },
 };
-const SAVE_NAMES = { brad: 'El Gringo Brad', kyle: 'El Güero Kyle', cletus: 'El Diablo Cletus' };
+const SAVE_NAMES = { brad: 'José the Hat', kyle: 'Five-Star Kyle', cletus: 'Gator Cletus' };
 const DJ1 = [
   "Good morning, Por-toe Dor-ah-doh! It's Todd, and the Wi-Fi is down. Again. I've filed a complaint with the ocean.",
   "Next up, ninety minutes of me reading my landlord's texts through a translation app.",
@@ -642,18 +642,20 @@ const DJ3 = [
 ];
 
 /* ---------- VOICES ---------- */
+/* n: name on screen, c: subtitle colour, l: language, f: pitch of the blips used when there is no voice at all.
+   p and r are pitch and speed for the computer's own voices, which only speak lines that have no recording.
+   The recordings are made with tools/voices, where each character's real voice is set. */
 const VOX = {
-  // pitch, rate, language, retro-blip base frequency
   brad: {
-    n: 'Brad',
+    n: 'José',
     c: '#00a8ff',
-    p: 1.1,
-    r: 1.15,
-    l: 'en',
+    p: 1.05,
+    r: 1.1,
+    l: 'es',
     f: 210,
     w: 'square',
-    nv: 'am_michael',
-    want: /guy|mark|david|alex|daniel|male/i,
+    nv: 'em_alex',
+    want: /jorge|raul|juan|male/i,
   },
   kyle: {
     n: 'Kyle',
@@ -685,7 +687,7 @@ const VOX = {
     l: 'es',
     f: 140,
     w: 'sine',
-    nv: 'em_alex',
+    nv: 'em_santa',
     want: /jorge|raul|juan|diego|male/i,
   },
   morales: {
@@ -724,8 +726,54 @@ const VOX = {
   chad: { n: 'Chad', c: '#7fe0c0', p: 1.2, r: 1.2, l: 'en', f: 240, w: 'square', nv: 'am_echo', want: /male/i },
   tanner: { n: 'Tanner', c: '#ffc27a', p: 1.3, r: 1, l: 'en', f: 260, w: 'triangle', nv: 'am_puck', want: /male/i },
   mariachi: { n: 'Mariachi', c: '#ffd166', p: 1, r: 1, l: 'es', f: 200, w: 'sawtooth', nv: 'em_alex', want: /male/i },
-  narr: { n: '', c: '#f7ecd8', p: 1, r: 1, l: 'en', f: 0, w: 'sine', mute: 1 },
+  narr: { n: '', c: '#f7ecd8', p: 1, r: 1, l: 'en', f: 0, w: 'sine', nv: 'bm_george', want: /male/i },
   extra: { n: 'Stranger', c: '#d8cfe0', p: 1.05, r: 1.05, l: 'es', f: 230, w: 'triangle', nv: 'em_alex', want: /./ },
+};
+/* people with one scene, or one joke */
+for (const [k, n, l, f, nv] of [
+  ['angry', 'Investor', 'en', 190, 'am_adam'],
+  ['gary', 'Gary', 'en', 220, 'am_eric'],
+  ['guru', 'Yoga teacher', 'en', 340, 'af_nicole'],
+  ['guard', 'Guard', 'es', 170, 'em_santa'],
+  ['director', 'Director', 'es', 330, 'ef_dora'],
+  ['guest', 'Tourist', 'en', 320, 'af_bella'],
+  ['manager', 'Manager', 'en', 300, 'af_kore'],
+  ['ghost', 'Ghost', 'en', 310, 'af_sky'],
+  ['flor', 'Doña Flor', 'es', 300, 'ef_dora'],
+  ['mayor', 'Mayor', 'es', 150, 'em_santa'],
+  ['luthier', 'Guitar maker', 'es', 150, 'em_santa'],
+  ['hunter', 'Chupacabra hunter', 'en', 240, 'am_fenrir'],
+  ['star', 'Influencer', 'en', 350, 'af_jessica'],
+  ['judge', 'Pepper judge', 'es', 160, 'em_alex'],
+  ['localm', 'Local', 'es', 180, 'em_alex'],
+  ['localf', 'Local', 'es', 320, 'ef_dora'],
+])
+  VOX[k] = {
+    n,
+    c: '#d8cfe0',
+    p: f > 280 ? 1.2 : 1,
+    r: 1,
+    l,
+    f,
+    w: 'triangle',
+    nv,
+    want: f > 280 ? /female/i : /male/i,
+  };
+/* A recording's name: who says it, and a hash of the words. tools/voices/record.py does the same sum. */
+function voiceId(w, t) {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return w + '_' + (h >>> 0).toString(36);
+}
+const MOUTH = {
+  '.': ['', 0],
+  p: ['pp', 0.8],
+  a: ['aa', 0.35],
+  A: ['aa', 0.8],
+  e: ['ee', 0.35],
+  E: ['ee', 0.75],
+  o: ['oh', 0.35],
+  O: ['oh', 0.8],
 };
 const Voice = {
   voices: [],
@@ -759,6 +807,7 @@ const Voice = {
     return (this.cache[w] = same[0] || c[0] || this.voices[0] || null);
   },
   stop() {
+    this.now = null;
     try {
       if ('speechSynthesis' in window) speechSynthesis.cancel();
     } catch (e) {}
@@ -769,12 +818,46 @@ const Voice = {
     clearInterval(this.bl);
     this.id = (this.id || 0) + 1;
   },
+  /* the recording of a line, if there is one: {f: file, d: seconds, m: mouth shapes, 20 a second} */
+  clip(w, text) {
+    const id = voiceId(w, text),
+      q = (window.VOICE_CLIPS || {})[id];
+    return q ? { f: `assets/voices/${w}/${id}.ogg`, d: q[0], m: q[1] } : null;
+  },
+  /* Seconds a line takes to say. */
+  len(w, text) {
+    const c = SET.voiceTier === 1 && this.clip(w, text);
+    return c ? c.d : Math.max(1.4, text.length * 0.062 + 0.5);
+  },
+  /* What the speaker's mouth is doing now, as [shape, how open]. null when the line has no recording to follow. */
+  mouth() {
+    const c = this.now;
+    if (!c) return null;
+    const k = this.el && !this.el.ended ? c.m[Math.floor(this.el.currentTime * 20)] : '.';
+    return MOUTH[k] || MOUTH['.'];
+  },
   say(w, text, force) {
     this.stop();
     const v = VOX[w] || VOX.extra;
-    if (v.mute || !SET.voice || !SET.master) return;
+    if (!SET.voice || !SET.master) return;
     const tier = force || SET.voiceTier,
-      id = this.id;
+      id = this.id,
+      c = tier === 1 && this.clip(w, text);
+    if (c) {
+      const a = new Audio(c.f);
+      a.volume = clamp((SET.master * SET.voice) / 1e4, 0, 1);
+      this.el = a;
+      this.now = c;
+      const p = a.play();
+      if (p && p.catch)
+        p.catch((e) => {
+          if (e.name === 'AbortError' || id !== this.id) return;
+          this.now = null;
+          this.say(w, text, 4); // the file will not play: use the computer's voice
+        });
+      return;
+    }
+    if (w === 'narr') return;
     const clean = text.replace(/[*_~]/g, '').replace(/—/g, ', ');
     if (tier === 2)
       return this.neural(v, clean, id, () => {

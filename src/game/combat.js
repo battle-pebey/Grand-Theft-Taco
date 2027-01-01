@@ -121,7 +121,7 @@ function playerFire(dt) {
   P.cd -= dt;
   const v = P.veh,
     m = v && VM[v.m],
-    down = MOUSE.down || KEY.ControlLeft || TOUCH.fire;
+    down = MOUSE.down || TOUCH.fire;
   let a = P.aim;
   const auto = SET.aim || TOUCH.on;
   if (auto) {

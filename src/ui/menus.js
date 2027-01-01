@@ -94,11 +94,11 @@ const SETDEF = [
         'Voice engine',
         'seg',
         [
-          [1, 'System'],
+          [1, 'Recorded'],
           [2, 'Neural'],
           [3, 'Retro'],
         ],
-        'System uses the voices on this computer. Neural needs a local server you run. Any failure falls back automatically',
+        'Recorded is the real cast. Neural needs a local server you run. Any failure falls back automatically',
       ],
       [
         'neuralKind',
@@ -115,7 +115,7 @@ const SETDEF = [
   [
     'Cheats',
     [
-      ['god', 'Gringo Tourist Immunity', 'tog', null, 'God mode'],
+      ['god', 'Tourist Immunity', 'tog', null, 'God mode'],
       ['ammo', 'Infinite ammo', 'tog'],
       ['heat5', 'Instant five-star wanted level', 'tog'],
       ['lowgrav', 'Low-Gravity Tijuana Mode', 'tog'],
@@ -241,7 +241,7 @@ const UI = {
       };
       m.appendChild(b);
     }
-    $('#tfoot').textContent = 'An original comedy. Every gringo in it had it coming.';
+    $('#tfoot').textContent = 'An original comedy. Everyone in it had it coming.';
   },
   panel(t, fill) {
     const p = $('#panel');
@@ -796,7 +796,7 @@ const UI = {
   /* --- mission results --- */
   passed(m, md, rw, t) {
     banner(
-      '¡MISIÓN CUMPLIDA!',
+      'MISSION PASSED',
       `${m.t}  ·  ${MEDI[md]} ${MEDN[md]}  ·  +$${fmt(rw)}  ·  ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
       CH[P.who].c,
       5.5,
@@ -806,7 +806,7 @@ const UI = {
   },
   fail(t, why) {
     this.failOpen = true;
-    const x = modal('Misión fallida', `<b>${esc(t)}</b><br>${esc(why || '')}`, [
+    const x = modal('Mission failed', `<b>${esc(t)}</b><br>${esc(why || '')}`, [
       ['Retry from checkpoint', () => M.retry()],
       ['Give up', () => M.abandon(), 'alt'],
     ]);
@@ -818,7 +818,7 @@ const UI = {
     m.innerHTML = `<div class="mbox" style="width:min(860px,97vw)"><h2>Three phones. One Kyle.</h2><p>Pick how it ends. You can replay the other two from Missions.</p><div class="endo">${[
       ['A', '📝', 'Sign with Don Chente', 'Adiós, Cletus. Dental is included.'],
       ['B', '🌇', 'Testify for Morales', 'Sunset on the Pyramid. Bring a net.'],
-      ['C', '🔔', "Ring Don Beto's bell", '¡Viva la Fiesta! Everybody in the ring.'],
+      ['C', '🔔', "Ring Don Beto's bell", 'Everybody in the ring. Everybody.'],
     ]
       .map(
         ([k, i, t, d]) =>
@@ -843,21 +843,6 @@ const UI = {
           ['Startup menu', () => toTitle(), 'alt'],
         ]),
       1500,
-    );
-  },
-  quiz(q, o, a, cb) {
-    const m = $('#modal');
-    G.modal = true;
-    freeMouse();
-    m.innerHTML = `<div class="mbox"><h2>${esc(q)}</h2><p>What did they mean?</p>${o.map((t, i) => `<button class="opt" data-q="${i}"><span>${i + 1}. ${esc(t)}</span></button>`).join('')}</div>`;
-    m.classList.remove('hide');
-    Voice.say('extra', q);
-    $$('[data-q]', m).forEach(
-      (b) =>
-        (b.onclick = () => {
-          closeModal();
-          cb(o[b.dataset.q] === a);
-        }),
     );
   },
   shop(s) {
@@ -931,10 +916,10 @@ const UI = {
       ];
     const say =
       SAVE.spanish < 3
-        ? '“Gringo price. Very special. Only double.”'
+        ? '“Tourist price. Very special. Only double.”'
         : SAVE.spanish < 7
           ? '“Your accent hurts, but I admire it.”'
-          : '“¡Pásale, vecino! Friend price.”';
+          : '“Come in, neighbor! Friend price.”';
     const draw = () => {
       m.innerHTML = `<div class="mbox"><h2>${esc(s.name)}</h2><p>${say} You have <b>$${fmt(SAVE.cash)}</b>.</p>${L.map((l, i) => `<button class="opt" data-b="${i}" ${SAVE.cash < l[2] ? 'disabled' : ''}><span>${l[0]}<small>${l[1]}</small></span><span>$${l[2]}</span></button>`).join('')}<div class="mbtns" style="margin-top:14px"><button class="btn" id="lv">Leave</button></div></div>`;
       $$('[data-b]', m).forEach(

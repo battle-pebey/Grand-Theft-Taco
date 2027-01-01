@@ -2,12 +2,12 @@
 /* ---------- loading screen: slow-moving stills taken in the game itself ---------- */
 const TIPS = [
   '"Ahorita" can mean now, later, or never. Plan your getaway accordingly.',
-  'Sunscreen is not armor. Brad has tested this.',
+  'A sombrero is not armor. José has tested this.',
   'You start with your fists. Gun stores sell everything else.',
-  'Press T to threaten people in Spanish. They may correct your grammar.',
-  'If a shop charges double, that is not a bug. That is your accent.',
+  'Press T to threaten people. In Spanish, if you dare.',
+  'Shops charge less as your Spanish gets better. Stop and talk to people.',
   'Princess the iguana is not a weapon. Legally, she is a passenger.',
-  'You can switch characters at any time with 1, 2 and 3.',
+  'Hold Left Alt to switch characters. F5, F6 and F7 work too.',
   'Lose the police by breaking their line of sight and staying out of it.',
   'You can swim. Your car cannot.',
 ];

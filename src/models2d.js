@@ -1315,15 +1315,13 @@ for (const k in VM) {
 const SK = ['#f6c9a4', '#e8ab7c', '#c98556', '#a9683d', '#8a5230'];
 const LOOKS = {
   brad: {
-    skin: '#f39a7c',
-    hair: '#e8c36a',
-    hs: 'slick',
-    shirt: '#00a8ff',
-    pat: 'hawaii',
-    pants: '#f4ead2',
-    shorts: 1,
-    shades: 1,
-    burn: 1,
+    skin: '#c98556',
+    hair: '#241a1c',
+    hs: 'short',
+    shirt: '#f1e6cf',
+    pants: '#40507a',
+    hat: 'sombrero',
+    stache: '#241a1c',
   },
   kyle: {
     skin: '#f3c6a0',

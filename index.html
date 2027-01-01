@@ -18,8 +18,8 @@
  <div id="prompt" class="hide"></div><div id="tick" style="opacity:0"></div><div id="toasts"></div><div id="ban" class="hide"></div><div id="subs"></div>
 </div>
 <div id="touch" class="hide"><div id="stick"><div id="knob"><i></i></div></div>
- <button class="b" data-t="fire" style="right:26px;bottom:40px;width:86px;height:86px;font-size:34px" aria-label="Fire">✊</button><button class="b" data-k="KeyE" style="right:124px;bottom:34px" aria-label="Interact">E</button><button class="b" data-t="sprint" style="right:128px;bottom:106px" aria-label="Sprint or handbrake">💨</button><button class="b" data-k="KeyF" style="right:44px;bottom:138px" aria-label="Special ability">★</button><button class="b" data-k="KeyX" style="right:112px;bottom:178px;width:48px;height:48px" aria-label="Next weapon">🔁</button><button class="b" data-k="KeyC" style="right:40px;bottom:208px;width:48px;height:48px" aria-label="Vehicle special">🚀</button><button class="b" data-k="Escape" style="left:50%;margin-left:-22px;bottom:14px;width:44px;height:44px" aria-label="Pause">⏸</button></div>
-<div id="dlg" class="full hide"><div id="dbox"><canvas id="dport" width="280" height="280"></canvas><div><div id="dname"></div><div id="dtext"></div><div id="dhint"><span>Click or press Space to continue</span><button id="dskip">Skip scene</button></div></div></div></div>
+ <button class="b" data-t="fire" style="right:26px;bottom:40px;width:86px;height:86px;font-size:34px" aria-label="Fire">✊</button><button class="b" data-k="KeyF" style="right:124px;bottom:34px" aria-label="Interact or enter vehicle">F</button><button class="b" data-t="sprint" style="right:128px;bottom:106px" aria-label="Sprint or handbrake">💨</button><button class="b" data-k="CapsLock" style="right:44px;bottom:138px" aria-label="Special ability">★</button><button class="b" data-k="Digit0" style="right:112px;bottom:178px;width:48px;height:48px" aria-label="Next weapon">🔁</button><button class="b" data-k="KeyX" style="right:40px;bottom:208px;width:48px;height:48px" aria-label="Vehicle special">🚀</button><button class="b" data-k="Escape" style="left:50%;margin-left:-22px;bottom:14px;width:44px;height:44px" aria-label="Pause">⏸</button></div>
+<div id="dlg" class="full hide"><div id="dtext"></div><div id="dhint"><kbd>Space</kbd> next <button id="dskip"><kbd>Esc</kbd> skip scene</button></div></div>
 <div id="title" class="full hide"><div id="tcol"><h1 class="logo"><span>Grand</span><span>Theft</span><span>Taco</span></h1><nav id="menu"></nav></div><div id="tfoot"></div></div>
 <div id="pause" class="full hide" style="display:flex;flex-direction:column"><div class="phead"><h2>PAUSED</h2><div id="pstat"></div></div><div id="tabs" role="tablist"></div><div id="pbody"></div></div>
 <div id="panel" class="panel full hide"></div>
@@ -39,6 +39,7 @@ document.write('<script src="node_modules/three/build/three.min.js"><\/script>')
 <script src="src/core.js"></script>
 <script src="src/world.js"></script>
 <script src="src/models2d.js"></script>
+<script src="assets/voices/index.js"></script>
 <script src="src/audio.js"></script>
 <script src="src/game/state.js"></script>
 <script src="src/game/effects.js"></script>
@@ -49,12 +50,15 @@ document.write('<script src="node_modules/three/build/three.min.js"><\/script>')
 <script src="src/game/combat.js"></script>
 <script src="src/game/npc.js"></script>
 <script src="src/game/player.js"></script>
+<script src="src/game/crew.js"></script>
 <script src="src/game/update.js"></script>
 <script src="src/map.js"></script>
+<script src="src/lines.js"></script>
 <script src="src/story.js"></script>
 <script src="src/missions.js"></script>
 <script src="src/ui/portraits.js"></script>
 <script src="src/ui/dialogue.js"></script>
+<script src="src/ui/talk.js"></script>
 <script src="src/ui/minigames.js"></script>
 <script src="src/ui/hud.js"></script>
 <script src="src/ui/menus.js"></script>

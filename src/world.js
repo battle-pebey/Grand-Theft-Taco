@@ -585,7 +585,7 @@ function buildCity() {
     }
   // Puerto Dorado
   const PL = {
-    '1_1': ['villa', "Brad's Villa", 'villa', 64],
+    '1_1': ['villa', "José's Villa", 'villa', 64],
     '8_1': ['resort', 'Resort Todo Incluido', 'resort', 110],
     '4_1': ['beachclub', 'Puerto Dorado Beach Club', 'beachclub', 60],
     '6_0': ['timeshare', 'Paraíso Timeshares', 'tower', 120],

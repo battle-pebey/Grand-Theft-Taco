@@ -35,7 +35,7 @@ module.exports = async function open({ width = 320, height = 180, render = false
   page.on('pageerror', (e) => errors.push('uncaught: ' + e.stack));
   if (init) await page.addInitScript(init);
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
-  await page.waitForFunction('LOAD.ready', null, { timeout: 120000 });
+  await page.waitForFunction('LOAD.ready', null, { timeout: +process.env.LOAD_MS || 120000 });
   await page.evaluate(() => (LOAD.skip = true));
   await page.waitForFunction('G.state === "title"', null, { timeout: 30000 });
   // tests step the game themselves, so stop the normal frame loop

@@ -3,58 +3,6 @@
    07 STORY: 65 missions, 3 endings, side quests (all original)
    Line format: "speaker|text".  "!cmd" lines trigger in-scene effects.
    ===================================================================== */
-const BARK = {
-  brad: {
-    catch: [
-      'Hola, my amigos! Does anyone know where a guy can get an iced oat-milk cortado without getting kidnapped?',
-      'Synergy, baby! Eat lead!',
-      'Consider this a hostile takeover, motherf—!',
-      "Yo quiero... un taco grande, sin grass? I'm allergic to cilantro!",
-    ],
-    special: [
-      'Synergy, baby! Eat lead!',
-      'CIRCLE BACK! CIRCLE BACK!',
-      "Let's take this offline! PERMANENTLY!",
-      "I'm leveraging my core competencies!",
-    ],
-    tag: ["Brad's in. Let's align on deliverables.", 'Hold my cortado.'],
-  },
-  kyle: {
-    catch: [
-      "Dude, my scooter only has two gears and one of them is 'prayer.'",
-      "Perdón, abuela! Please don't throw the shoe—not the shoe!",
-      'Five-star delivery coming through!',
-      "Bro, I'm literally just a gig worker! Stop shooting at me!",
-    ],
-    special: ['Five-star delivery coming through!', 'Contactless drop-off! CONTACTLESS!', 'Please rate this turn!'],
-    tag: ["Okay, okay, I'm clocking in!", 'Do I get paid extra for this? No? Cool.'],
-  },
-  cletus: {
-    catch: [
-      "Don't touch Princess! She's an emotional support iguana with a taste for human thumbs!",
-      'WOOOO! Taste the worm, boys!',
-      "I'm bulletproof and sunburned, baby!",
-    ],
-    special: [
-      "I'm bulletproof and sunburned, baby!",
-      'WOOOO! Taste the worm, boys!',
-      "Princess, look away! Daddy's workin'!",
-    ],
-    tag: ["Tag me in, I ain't had breakfast!", "Princess says it's our turn."],
-  },
-  chente: {
-    catch: [
-      'Super Bowl Sunday guacamole moves nations.',
-      'You destroyed my prized Hass orchard for a cryptocurrency? I am going to turn you into artisanal pico de gallo.',
-    ],
-  },
-  morales: { catch: ['Every time I see a white guy in cargo shorts, my blood pressure goes up twenty points.'] },
-  beto: {
-    catch: [
-      "In 1987, I put El Toro Negro through a flaming table! Today, I bypass the Avocado Reserve's 256-bit encryption! ¡Ándale!",
-    ],
-  },
-};
 /* tiny builders keep the mission table readable */
 const cut = (...l) => ({ k: 'cut', l }),
   go = (p, x, o) => ({ k: 'go', p, x, ...o }),
@@ -75,27 +23,27 @@ const cut = (...l) => ({ k: 'cut', l }),
   air = (n, x, o) => ({ k: 'air', n, x, ...o });
 const MIS = [];
 const ms = (t, act, who, at, b, s, o = {}) => MIS.push({ id: MIS.length + 1, t, act, who, at, b, s, ...o });
-/* ============ ACT I — SUNBURNS & DEBT ============ */
+/* ============ ACT I — HATS & DEBT ============ */
 ms(
   'Prologue: Rug Pull Regatta',
   1,
   'brad',
   'marina',
-  'SynergyCoin just hit zero. Every investor Brad owes is on the same dock as Brad.',
+  'SalsaCoin just hit zero. Every investor José owes is on the same dock as José.',
   [
     cut(
-      'brad|Welcome to the SynergyCoin launch regatta! Quick housekeeping: the coin is down slightly. A hundred percent slightly.',
-      'extra|My retirement was in there!',
-      'brad|And now it is in our hearts. Please do not check your wallets, or the exits.',
-      'extra|GET HIM!',
+      'brad|Welcome, my friends, to the SalsaCoin launch party! One tiny update. The coin is down slightly. One hundred percent slightly.',
+      'angry|My retirement was in there!',
+      'brad|And now it is in our HEARTS. Please do not check your wallets. Or the exits.',
+      'angry|GET HIM!',
     ),
     kill('marina', 4, 'investor', 'Fend off the angry investors'),
     go('cove', 'Escape along the coast on a jet ski', {
       veh: 'jetski',
       water: 1,
-      say: ['brad|This is not fleeing! It is a pivot!'],
+      say: ['brad|I am not running away! I am expanding to a new region!'],
     }),
-    cut('brad|New country, new tan, new Brad. How hard can it be?', 'narr|It was, in fact, quite hard.'),
+    cut('brad|New beach. New shirt. Same hat. How hard can it be?', 'narr|It was, in fact, quite hard.'),
   ],
   { rw: 400 },
 );
@@ -127,26 +75,29 @@ ms(
   'One catering order, one relaunch party, one flare gun. What could catch fire?',
   [
     cut(
-      'kyle|Uh, ninety tacos for... "Brad, Chief Vision Hombre"?',
-      'brad|Tacos! Perfect timing. We are relaunching the coin. New name, same promise.',
+      'kyle|Uh, ninety tacos for... "José, Chief Hat Officer"?',
+      'brad|Tacos! Perfect timing! Tonight we launch the coin again. New name, same promise!',
       'kyle|Is that a flare gun?',
-      'brad|It is a CONFETTI moment. Three, two, one, liquidity!',
+      'brad|It is a CONFETTI gun, my friend. Same family. Three, two, one, to the moon!',
       '!flare',
       '!van',
-      'mariachi|¡Mi guitarrón! ¡Fuego!',
-      "brad|Slight operational hiccup. You're hired.",
+      'mariachi|My guitar! My van! My OTHER guitar!',
+      'brad|Okay. Small problem. Good news, though. You are hired!',
       'kyle|Hired for WHAT?',
-      'brad|Driving. Now. Very quickly.',
+      'brad|Driving! Now! Very, very quickly!',
     ),
-    lose(2, 'Get Brad away from the burning mariachi van', {
+    lose(2, 'Get José away from the burning mariachi van', {
       veh: 'sport',
-      say: ['brad|Synergy! Drive toward the synergy!', "kyle|Bro, I'm literally just a gig worker!"],
+      say: [
+        'brad|Drive toward the money! No, AWAY from the mariachis, toward the money!',
+        "kyle|Bro, I'm literally just a gig worker!",
+      ],
     }),
-    go('villa', 'Take Brad home to his villa'),
+    go('villa', 'Take José home to his villa'),
     cut(
-      'brad|You drive like a man with nothing to lose.',
+      'brad|My friend, you drive like a man with nothing to lose.',
       'kyle|I have a 2.1 rating and no dental.',
-      'brad|Welcome to the C-suite.',
+      'brad|Perfect. Welcome to management.',
     ),
   ],
   { rw: 600, crew: ['brad'] },
@@ -156,16 +107,16 @@ ms(
   1,
   'brad',
   'villa',
-  'Brad needs an office. Every chair in town has his name on a lawsuit.',
+  'José needs an office. Every chair in town has his name on a lawsuit.',
   [
     cut(
-      'brad|First task, partner: office supplies. Five crates of company merch, washed up on the beach.',
+      'brad|First job, partner. Five crates of company hats washed up on the beach. MY hats.',
       'kyle|Is this stealing?',
-      'brad|It is asset recovery. From the sea. And the police.',
+      'brad|Stealing? No, no, no. It is rescue. We are rescuing them. From the sea. And the police.',
     ),
     get('beach', 5, 'Recover the merch crates on the beach', { ic: '📦', foes: 3, en: 'investor' }),
     lose(1, 'Shake off the neighbors you woke up'),
-    cut('kyle|These are all visors that say "HODL MY BEER."', 'brad|A thousand of them. We are RICH in visors.'),
+    cut('kyle|These are all visors that say "HODL MY BEER."', 'brad|A thousand of them! Kyle, we are RICH! In visors!'),
   ],
   { rw: 450, crew: ['kyle'] },
 );
@@ -174,25 +125,25 @@ ms(
   1,
   'brad',
   'orchard',
-  "To mine a new coin, Brad plugged forty servers into a farm's water pumps. It is a very important farm.",
+  "To mine a new coin, José plugged forty servers into a farm's water pumps. It is a very important farm.",
   [
     cut(
-      'brad|The mining rigs run hot, so I cooled them with free water. From that little orchard.',
-      'kyle|The pumps are smoking. Brad. The TREES are smoking.',
-      'brad|Kill the servers. Kill them politely.',
+      'brad|The computers get hot, so I cooled them with free water. From that little orchard over there.',
+      'kyle|The pumps are smoking. José. The TREES are smoking.',
+      'brad|Okay. Kill the computers. Kill them POLITELY.',
     ),
     boom('orchard', 4, 'Destroy the overheating mining rigs', { prop: 'rig' }),
     cut(
       '!fire',
       'chente|Good evening. I am Don Chente. Those trees were planted by my grandfather.',
-      'brad|And we LOVE that story for your brand.',
+      'brad|And sir, what a beautiful story that is. Have you thought about a T-shirt?',
       'chente|You destroyed my prized Hass orchard for a cryptocurrency? I am going to turn you into artisanal pico de gallo.',
       'chente|Or: fifty million pesos. I am a reasonable man, with a very sharp spoon.',
     ),
     lose(2, "Escape Don Chente's land", {
       veh: 'pickup',
       foes: 4,
-      say: ['kyle|FIFTY MILLION?', 'brad|Pesos, Kyle! It sounds worse than it is! It is also exactly as bad as it is!'],
+      say: ['kyle|FIFTY MILLION?', 'brad|PESOS, Kyle! It sounds worse than it is! It is also exactly that bad!'],
     }),
   ],
   { rw: 300, crew: ['kyle'] },
@@ -214,7 +165,7 @@ ms(
       say: ['kyle|Lime juice! Does anyone have LIME JUICE?'],
     }),
     kill('resort', 5, 'thug', 'A rival dip crew wants the shipment'),
-    cut('kyle|Delivered. Green as envy.', 'chente|One payment down, gringo. Three hundred and ninety-nine to go.'),
+    cut('kyle|Delivered. Green as envy.', 'chente|One payment down, young man. Three hundred and ninety-nine to go.'),
   ],
   { rw: 700 },
 );
@@ -233,7 +184,7 @@ ms(
     kill('gym', 3, 'luchador', "Survive Don Beto's students (fists recommended)"),
     mini('hack', "Repeat Beto's pattern to prove your memory"),
     cut(
-      "beto|In 1987, I put El Toro Negro through a flaming table! Today, I bypass the Avocado Reserve's 256-bit encryption! ¡Ándale!",
+      'beto|In 1987, I put El Toro Negro through a flaming table! Today, I bypass two hundred and fifty-six bit encryption! Same hands!',
       'kyle|So you are in?',
       'beto|There is a train. It carries sixty million pesos in hundred-year-old tequila. I am ALREADY in.',
     ),
@@ -266,14 +217,14 @@ ms(
   'Nobody searches a mariachi. The suits are in a van, and the van is leaving.',
   [
     cut(
-      'brad|Gentlemen, I would like to license your trousers.',
+      'brad|Gentlemen. Brothers. I would like to borrow your trousers.',
       'mariachi|These trousers played for three presidents.',
-      'brad|So that is a no.',
-      'mariachi|That is a no in E minor.',
+      'brad|So that is a maybe.',
+      'mariachi|That is a no. In E minor.',
     ),
     chase('tacotruck', 'plaza', 'Stop the wardrobe van', { hp: 220, sp: 330 }),
     get('plaza', 4, 'Collect the scattered charro suits', { ic: '🎺' }),
-    cut('brad|How do I look?', 'kyle|Like a disco ball with a lawyer.'),
+    cut('brad|Tell me the truth. How do I look?', 'kyle|Like a disco ball with a lawyer.'),
   ],
   { rw: 500 },
 );
@@ -286,12 +237,15 @@ ms(
   [
     cut(
       'beto|The train slows at the canyon. Ride beside it. Pump the tequila across. Do not drink the evidence.',
-      'brad|What if we taste-test the evidence?',
-      'beto|BRAD.',
+      'brad|What if we drink a LITTLE of the evidence?',
+      'beto|JOSÉ.',
     ),
     train(26, 'Ride beside the train and siphon the tequila', {
       veh: 'dirtbike',
-      say: ['brad|We are hostile-acquiring a TRAIN!', 'kyle|It keeps going! Trains just keep GOING!'],
+      say: [
+        'brad|Kyle! We are stealing from a TRAIN! Like in the movies!',
+        'kyle|It keeps going! Trains just keep GOING!',
+      ],
     }),
     mini('drill', 'Cut through the vault car'),
     kill('canyon', 7, 'thug2', 'Hold off the train guards'),
@@ -303,7 +257,7 @@ ms(
     }),
     cut(
       'kyle|We did it. We actually did it.',
-      'brad|Sixty million! We are free!',
+      'brad|Sixty million! Kyle, we are FREE!',
       'beto|Interest. You owe eighty now.',
       "brad|...I would like to speak to the debt's manager.",
     ),
@@ -315,17 +269,17 @@ ms(
   1,
   'brad',
   'timeshare',
-  'A salesman sold Brad one week a year in a condo that is a drawing of a condo.',
+  'A salesman sold José one week a year in a condo that is a drawing of a condo. José is furious. He wishes he had thought of it.',
   [
     cut(
-      'brad|There is no building, Gary. I went to unit 40B. It is a pelican.',
-      'extra|It is a pelican WITH OCEAN VIEWS.',
+      'brad|There is no building, Gary! I went to apartment forty B. It is a PELICAN.',
+      'gary|It is a pelican WITH OCEAN VIEWS.',
     ),
     go('marina', 'Chase Gary to the marina'),
     chase('speedboat', 'bay', "Catch Gary's getaway boat", { hp: 170, veh: 'jetski', sea: 1, nogun: 1 }),
     cut(
-      'extra|Fine! Refund! Untie me from the parasail!',
-      'brad|Enjoy the view, Gary. You have it for ninety minutes, twice a year.',
+      'gary|Fine! Refund! Untie me from the parasail!',
+      'brad|Enjoy the view, Gary! You own it for ninety minutes, twice a year!',
     ),
   ],
   { rw: 800 },
@@ -355,17 +309,17 @@ ms(
   1,
   'brad',
   'yoga',
-  "A Wall Street whistleblower is hiding at a jungle retreat. His laptop has Brad's whole history on it.",
+  "A Wall Street whistleblower is hiding at a jungle retreat. His laptop has José's whole history on it.",
   [
     cut(
       'brad|I am here to find myself. Specifically, a laptop with myself on it.',
-      'extra|Breathe in gratitude, Bradley.',
+      'guru|Breathe in gratitude, José.',
       'brad|I am breathing in a mosquito.',
     ),
     sneak('yoga', 6, "Steal the laptop without breaking anyone's inner peace", { ic: '💻' }),
     mini('balance', 'Hold the warrior pose to blend in'),
     lose(1, 'Leave before the gong'),
-    cut('brad|Laptop secured. Chakras misaligned. Net positive.'),
+    cut('brad|I have the laptop. I lost a shoe, and my inner peace. Good deal.'),
   ],
   { rw: 700, solo: 1 },
 );
@@ -377,7 +331,7 @@ ms(
   'Kyle is supposed to lose in round two. Nobody told his folding chair.',
   [
     cut(
-      'beto|You are El Gringo Loco! You lose in the second round. Beautifully.',
+      'beto|You are The Crazy Delivery Man! You lose in the second round. Beautifully.',
       'kyle|I can lose. I am GREAT at losing.',
     ),
     kill('arena', 2, 'luchador', 'Round one: warm up the crowd'),
@@ -408,20 +362,20 @@ ms(
   1,
   'brad',
   'yachtclub',
-  "Brad's yacht was impounded. The onboard smooth-jazz trio never stopped playing.",
+  "José's yacht was impounded. The onboard smooth-jazz trio never stopped playing.",
   [
     cut(
-      'brad|That is my yacht. Those are my dolphins. That is my jazz trio.',
-      'extra|Sir, they have been playing for six weeks. Please take them.',
+      'brad|That is my yacht. Those are my dolphins. And that, my friend, is my jazz trio.',
+      'guard|Sir, they have been playing for six weeks. Please take them.',
     ),
     kill('marina', 6, 'cop1', 'Clear the impound guards', { noheat: 1 }),
     go('cove', 'Sail the yacht to the lighthouse cove', {
       veh: 'yacht',
       water: 1,
       lose: 1,
-      say: ['brad|Somebody ask the saxophone to read the room!'],
+      say: ['brad|Somebody tell the saxophone this is an ESCAPE!'],
     }),
-    cut('brad|Home sweet liability.'),
+    cut('brad|Home, sweet, sweet, unpaid home.'),
   ],
   { rw: 1000 },
 );
@@ -438,8 +392,11 @@ ms(
       'chente|For the terms.',
     ),
     kill('hacienda', 8, 'thug', 'Fight through the hedge maze', { r: 330 }),
-    lose(3, 'Get out of Tierra Roja', { veh: 'bestia', say: ['brad|We are taking his truck! It has SPIKES, Kyle!'] }),
-    cut('brad|I think he respects us now.', 'kyle|He carved our names into a pit.'),
+    lose(3, 'Get out of Tierra Roja', {
+      veh: 'bestia',
+      say: ['brad|We are taking his truck! It has SPIKES, Kyle! SPIKES!'],
+    }),
+    cut('brad|I think he likes us now.', 'kyle|He carved our names into a pit.'),
   ],
   { rw: 1000, crew: ['kyle'], night: 1 },
 );
@@ -485,7 +442,7 @@ ms(
   2,
   'cletus',
   'compound',
-  'Cletus checks on his life savings: forty-one dollars, invested in something called SynergyCoin.',
+  'Cletus checks on his life savings: forty-one dollars, invested in something called SalsaCoin.',
   [
     cut(
       'cletus|Forty-one dollars. That was my truck money. My TOOTH money.',
@@ -504,19 +461,23 @@ ms(
   'airstrip',
   'One biplane. One infinity pool. One refund request.',
   [
-    race(['strip2', 'rivermid', 'plaza', 'villa'], 150, "Fly the crop duster to Brad's villa", {
+    cut(
+      'cletus|Okay, Princess. Seatbelt. ...Fine. No seatbelt.',
+      "cletus|This lever says up. This one says don't. So that's both of 'em, then.",
+    ),
+    race(['strip2', 'rivermid', 'plaza', 'villa'], 150, "Fly the crop duster to José's villa", {
       veh: 'biplane',
       say: ["cletus|Princess, you're the co-pilot! Stop eatin' the map!"],
     }),
     cut(
       '!plane',
-      'cletus|SYNERGY, BABY!!',
-      'brad|MY INFINITY POOL!',
+      "cletus|WHERE'S MY FORTY-ONE DOLLARS?!",
+      'brad|MY POOL! MY BEAUTIFUL POOL!',
       'kyle|There is a plane in the pool. There is a man in the plane. There is a lizard on the man.',
-      'cletus|You owe me forty-one dollars!',
-      'brad|...That is genuinely the smallest lawsuit I have. Kyle, pay the man.',
+      'cletus|Forty-one dollars, hat man!',
+      'brad|...Forty-one? That is the smallest lawsuit I have ever had. Kyle, pay the man.',
       'kyle|With WHAT?',
-      'brad|Fine. Equity. You are a partner.',
+      'brad|Fine. FINE. You are a partner now. Congratulations.',
       'cletus|Princess wants a board seat.',
     ),
   ],
@@ -530,13 +491,13 @@ ms(
   'Comandante Morales has photos of everything. He would like to discuss his retirement.',
   [
     cut(
-      'morales|Every time I see a white guy in cargo shorts, my blood pressure goes up twenty points.',
+      'morales|Every time I see a man in cargo shorts, my blood pressure goes up twenty points.',
       'cletus|These are capris.',
       'morales|Twenty-five points. You will work for me now, or I will file the paperwork. ALL of the paperwork.',
     ),
     tail('suv', 'police', 32, "Follow Morales's contact without losing him"),
     sneak('hotel', 5, 'Steal the blackmail folder', { ic: '📁' }),
-    cut('kyle|He has a photo of me crying at a red light.', 'brad|We all have that photo, Kyle.'),
+    cut('kyle|He has a photo of me crying at a red light.', 'brad|We all have that photo, Kyle. It is my wallpaper.'),
   ],
   { rw: 1000, crew: ['cletus'] },
 );
@@ -562,20 +523,20 @@ ms(
   2,
   'brad',
   'tv',
-  'To reach a crooked senator, Brad must act on live TV. He is playing a coma patient. Nobody told him.',
+  'To reach a crooked senator, José must act on live TV. He is playing a coma patient. Nobody told him.',
   [
     cut(
-      'extra|You are Rodrigo! You wake from the coma! You are ALSO the priest!',
-      'brad|What is my motivation?',
-      'extra|MUSTACHE.',
+      'director|You are Rodrigo! You wake from the coma! You are ALSO the priest!',
+      'brad|I was BORN for this. What is my motivation?',
+      'director|MUSTACHE.',
     ),
     mini('rhythm', 'Hit your dramatic beats on live television'),
     kill('tv', 6, 'thug2', "The senator's bodyguards rush the set"),
     chase('suv', 'tv', 'Catch the senator', { hp: 220, sp: 340 }),
     cut(
-      'extra|Magnificent! We renewed you for nine seasons!',
-      'brad|I die in the pilot, right?',
-      'extra|You die in ALL of them.',
+      'director|Magnificent! We renewed you for nine seasons!',
+      'brad|Nine? I thought I died in the first one.',
+      'director|You die in ALL of them.',
     ),
   ],
   { rw: 1300 },
@@ -590,9 +551,9 @@ ms(
     cut("cletus|Somebody turned off the music. Somebody's gonna turn it back on."),
     hold('spring', 60, 'thug2', 'Hold the resort', {
       foam: 1,
-      say: ['brad|There is foam in my LOAFERS!', "cletus|I'm bulletproof and sunburned, baby!"],
+      say: ['brad|There is foam in my BOOTS! There is foam in my HAT!', "cletus|I'm bulletproof and sunburned, baby!"],
     }),
-    cut('kyle|We saved spring break.', 'brad|I have never been less proud of anything.'),
+    cut('kyle|We saved spring break.', 'brad|I have never been less proud of anything. Did anyone film it?'),
   ],
   { rw: 1300, crew: ['brad', 'kyle'] },
 );
@@ -603,14 +564,14 @@ ms(
   'dock',
   'The marine lab has a yellow two-seat submarine. The marine lab will be reimbursed. Eventually.',
   [
-    cut('brad|It is a rental. We are just skipping the renting.'),
+    cut('brad|It is a rental! We are only skipping the part where we rent it.'),
     sneak('dock', 5, 'Get the submarine keys', { ic: '🔑' }),
     go('grotto', 'Sail the mini-sub south to the hidden grotto', {
       veh: 'minisub',
       water: 1,
-      say: ['brad|I am one hundred percent certain I am not claustroph— IS IT SHRINKING?'],
+      say: ['brad|I am not afraid of small spaces. I am not afraid of small... IS IT SHRINKING? IT IS SHRINKING!'],
     }),
-    cut('brad|Parked it. Under a boat. Under a cliff. I will remember.'),
+    cut('brad|I parked it under a boat, under a cliff. I will remember. I will not remember.'),
   ],
   { rw: 1200, solo: 1 },
 );
@@ -622,23 +583,23 @@ ms(
   "Somewhere under the bay, a smuggler's submersible carries forty million in black-market guac money.",
   [
     cut(
-      'beto|Brad goes down. Kyle holds the dock. Cletus flies you out.',
+      'beto|José goes down. Kyle holds the dock. Cletus flies you out.',
       'kyle|Why does Cletus have the helicopter?',
       'cletus|Dibs.',
     ),
     tail('narcosub', 'bay', 24, 'Shadow the smuggler sub', {
       veh: 'minisub',
       sea: 1,
-      say: ['brad|Synergy. Deep synergy.'],
+      say: ['brad|Hello, fishes. Please do not tell the other submarine.'],
     }),
     mini('drill', 'Cut into the hull'),
     kill('marina', 8, 'thug2', 'Fight off the dock crew'),
     air(2, 'Take the helicopter and swat the pursuit', { veh: 'heli' }),
     go('villa', 'Fly the money home', { veh: 'heli' }),
     cut(
-      'brad|Forty million! Debt: gone!',
+      'brad|Forty million! Goodbye, debt! Goodbye forever!',
       'beto|Late fees.',
-      'brad|HOW ARE THERE LATE FEES?',
+      'brad|HOW ARE THERE LATE FEES?!',
       'beto|He charges them for sighing.',
     ),
   ],
@@ -696,7 +657,7 @@ ms(
       sp: 360,
     }),
     chase('speedboat', 'deep', 'There is a second one', { veh: 'glassboat', sea: 1, hp: 240, sp: 380 }),
-    cut('extra|This is the best tour I have ever been on.', "cletus|Tips are appreciated. Dale's got a family."),
+    cut('guest|This is the best tour I have ever been on.', "cletus|Tips are appreciated. Dale's got a family."),
   ],
   { rw: 1300, solo: 1 },
 );
@@ -705,14 +666,17 @@ ms(
   2,
   'brad',
   'mercado',
-  "Brad's ex-partner Chad is in the market. So are forty motorized shopping carts.",
+  "José's ex-partner Chad is in the market. So are forty motorized shopping carts.",
   [
     cut(
-      'chad|Bradley! I tokenized your apology and shorted it!',
-      'brad|CHAD. Get back here so I can disrupt your FACE.',
+      "chad|José, bro! I turned your apology into a coin and it's already worthless!",
+      'brad|CHAD! Come back here so I can invest in your FACE!',
     ),
     chase('cart', 'mercado', 'Run Chad down through the city', { veh: 'cart', hp: 130, sp: 270 }),
-    cut('chad|Okay! Okay! I will sign your non-disparagement!', 'brad|Sign it in cursive, Chad. Like a MAN.'),
+    cut(
+      "chad|Okay! Okay! I'll sign it! Whatever it is, I'll sign it!",
+      'brad|In CURSIVE, Chad. Like your grandmother taught you.',
+    ),
   ],
   { rw: 1300, solo: 1 },
 );
@@ -755,10 +719,14 @@ ms(
   'eats',
   'Ándale Eats is testing armed delivery drones. Kyle finally gets a promotion.',
   [
-    cut('extra|Congratulations, Kyle. You are now Regional Drone.', 'kyle|Regional drone PILOT?', 'extra|We will see.'),
+    cut(
+      'manager|Congratulations, Kyle. You are now Regional Drone.',
+      'kyle|Regional drone PILOT?',
+      'manager|We will see.',
+    ),
     air(4, 'Clear the skies over San Cristóbal', { veh: 'drone', m: 'drone' }),
     boom('bank', 3, 'Destroy the jammer speakers', { prop: 'speaker', veh: 'drone' }),
-    cut('kyle|Do I get a raise?', 'extra|You get a hat.'),
+    cut('kyle|Do I get a raise?', 'manager|You get a hat.'),
   ],
   { rw: 1500, solo: 1 },
 );
@@ -767,12 +735,12 @@ ms(
   2,
   'brad',
   'beachclub',
-  "Tanner, Brad's brand ambassador, owes money to everyone with a boat. He also borrowed a jet-pack.",
+  "Tanner, José's brand ambassador, owes money to everyone with a boat. He also borrowed a jet-pack.",
   [
-    cut("tanner|Bro. They took me 'cause I said I was your CFO.", 'brad|You are my Chief FUN Officer, Tanner!'),
+    cut("tanner|Bro. They took me 'cause I said I was your CFO.", 'brad|You are in charge of the COOLER, Tanner!'),
     race(['pierA', 'reef', 'bay', 'marina'], 110, 'Fly the prototype jet-pack through the rings', { veh: 'jetpack' }),
     kill('marina', 6, 'thug2', 'Free Tanner'),
-    cut('tanner|You came for me?', 'brad|You have the only copy of the logo.'),
+    cut('tanner|You came for me?', 'brad|Of course, my friend. Also, you have my other hat.'),
   ],
   { rw: 1500 },
 );
@@ -805,7 +773,7 @@ ms(
     boom('swamp', 4, 'Smash the ghost speakers', { prop: 'speaker', foes: 5, en: 'ghost', r: 300 }),
     boss('swamp', 'ghost', 'LA "LLORONA" (REGIONAL SALES)', 420, 'Unmask the ghost', { w: 'smg', look: 'catrina' }),
     cut(
-      'extra|We were just scaring people off our smuggling route!',
+      'ghost|We were just scaring people off our smuggling route!',
       "cletus|You scared Princess. Now you apologize to her. In writin'.",
     ),
   ],
@@ -817,17 +785,17 @@ ms(
   3,
   'cletus',
   'pyramid',
-  "Don Chente offers Cletus a full refund for Brad's address. All forty-one dollars.",
+  "Don Chente offers Cletus a full refund for José's address. All forty-one dollars.",
   [
     cut(
       'chente|Forty-one dollars. Exact change.',
-      'cletus|And all I gotta do is say where Brad lives?',
+      'cletus|And all I gotta do is say where José lives?',
       'chente|You already did, on the phone. Loudly.',
       'cletus|...Aw, heck.',
-      'kyle|They have Brad? CLETUS!',
+      'kyle|They have José? CLETUS!',
     ),
     kill('pyramid', 8, 'thug2', 'Fight up to the pyramid'),
-    tail('suv', 'pyramid', 26, 'Follow the car that took Brad'),
+    tail('suv', 'pyramid', 26, 'Follow the car that took José'),
     cut(
       "cletus|I'll get him back. A man's worth more than forty-one dollars.",
       'kyle|How much more?',
@@ -841,15 +809,21 @@ ms(
   3,
   'kyle',
   'plaza',
-  "Brad's phone is moving. Kyle is on a dirt bike. Between them: every churro cart in the city.",
+  "José's phone is moving. Kyle is on a dirt bike. Between them: every churro cart in the city.",
   [
-    race(['mercado', 'police', 'bank', 'tv', 'arena', 'metro'], 125, "Track Brad's phone across the city", {
+    cut(
+      'beto|His phone is moving, Kyle! Fast! Through the market!',
+      'kyle|How fast is fast?',
+      'beto|Like a man who has seen the bill.',
+      "kyle|Okay. Dirt bike. Crowded streets. What's the worst that could happen?",
+    ),
+    race(['mercado', 'police', 'bank', 'tv', 'arena', 'metro'], 125, "Track José's phone across the city", {
       veh: 'dirtbike',
       say: ['kyle|SORRY! Sorry! That looked delicious! SORRY!'],
     }),
     kill('metro', 6, 'thug2', "Take down the kidnappers' lookouts"),
     cut(
-      "kyle|This is just Brad's phone. In a churro.",
+      "kyle|This is just José's phone. In a churro.",
       'beto|He left a trail! In the only language he knows: dessert.',
     ),
   ],
@@ -860,16 +834,16 @@ ms(
   3,
   'cletus',
   'distillery',
-  'Brad has been put to work on the guacamole line. He has already tried to unionize it, then sell the union.',
+  'José has been put to work on the guacamole line. He has already tried to unionize it, then sell the union.',
   [
-    cut('brad|Thank God! They made me take MINUTES, Cletus! Of the PIT meetings!'),
+    cut('brad|Thank God! Cletus, they made me WORK! With my HANDS! Look at them!'),
     boom('distillery', 4, 'Smash the dip machines', { prop: 'crate', foes: 7, en: 'thug' }),
     boss('distillery', 'heavy', 'EL MOLCAJETE', 520, 'Beat the floor manager', { w: 'shotgun' }),
-    go('villa', 'Bring Brad home', { lose: 1 }),
+    go('villa', 'Bring José home', { lose: 1 }),
     cut(
-      'brad|You sold me out for forty-one dollars.',
+      'brad|You sold me for forty-one dollars.',
       'cletus|And I came back for free.',
-      'brad|...That is the nicest thing anyone has done for me after betraying me.',
+      'brad|...Nobody has ever done that for me. Usually after they betray me, they just leave.',
     ),
   ],
   { rw: 1700, crew: ['kyle'] },
@@ -885,7 +859,7 @@ ms(
     kill('pollo', 5, 'cop2', "Fight Morales's squad", { noheat: 1 }),
     kill('pollo', 6, 'thug2', "And now Don Chente's"),
     lose(3, 'Leave with the coleslaw'),
-    cut('kyle|Everyone hates everyone now.', 'brad|It is called a competitive market, Kyle.'),
+    cut('kyle|Everyone hates everyone now.', 'brad|That means business is good, Kyle.'),
   ],
   { rw: 1700, crew: ['brad', 'cletus'] },
 );
@@ -898,7 +872,7 @@ ms(
   [
     cut(
       'beto|The Golden Avocado. Two hundred million. During the Day of the Dead parade, half a million people will be outside.',
-      'brad|And we will be inside.',
+      'brad|And we will be INSIDE!',
       'beto|No, you will be UNDER.',
     ),
     sneak('reserve', 7, 'Photograph the vault schedule', { ic: '📷' }),
@@ -932,6 +906,12 @@ ms(
   'garage',
   'Three giant papier-mâché skulls need armor plating. Kyle needs a nap.',
   [
+    cut(
+      'abuela|Three skulls. Papier-mâché. My design.',
+      "kyle|They're beautiful, Lupe. Are they bulletproof?",
+      'abuela|They are PAPER, Kyle.',
+      "kyle|Right. Okay. So I'll go find some metal.",
+    ),
     get('trainyard', 5, 'Collect armor plate from the rail yard', { ic: '🛡️', foes: 5, en: 'thug2' }),
     go('cathedral', 'Test-drive a calavera float to the cathedral', {
       veh: 'float',
@@ -949,10 +929,10 @@ ms(
   'mercado',
   'The best mask-maker in the state works alone. Today she has company.',
   [
-    cut('extra|These masks stop bullets. They also stop conversation.'),
+    cut('flor|These masks stop bullets. They also stop conversation.'),
     hold('mercado', 60, 'thug2', 'Protect the mask shop'),
     get('mercado', 4, 'Collect the bulletproof masks', { ic: '💀' }),
-    cut('brad|I look incredible.', 'extra|You put it on upside down.'),
+    cut('brad|Look at me. I am gorgeous. I am a gorgeous skeleton.', 'flor|You put it on upside down.'),
   ],
   { rw: 1700, crew: ['cletus'] },
 );
@@ -963,7 +943,10 @@ ms(
   'plaza',
   'Twenty tubas. Twenty smoke launchers. One very suspicious audition.',
   [
-    cut('mariachi|You want us to play... smoke?', 'brad|I want you to play SUCCESS. Which is also smoke.'),
+    cut(
+      'mariachi|You want us to play... smoke?',
+      'brad|I want you to play SUCCESS! Which, yes, looks a lot like smoke.',
+    ),
     mini('rhythm', "Pass the band's audition"),
     deliver(['arena', 'cathedral', 'gym'], 140, 'Deliver the modified tubas', { veh: 'tacotruck' }),
     cut('mariachi|We open with a waltz and close with tear gas.'),
@@ -977,6 +960,12 @@ ms(
   'bank',
   "Don Chente's cash rides in armored vans. Cletus rides in whatever he finds.",
   [
+    cut(
+      'kyle|Chente moves his cash in two armored vans. We need a plan.',
+      "cletus|I got a plan. I hit 'em.",
+      'kyle|With what?',
+      "cletus|I'll know when I'm in it.",
+    ),
     chase('federal', 'bank', 'Destroy the first cash van', { hp: 340, sp: 320, foe: 1 }),
     chase('federal', 'police', 'Destroy the second cash van', { hp: 360, sp: 340, foe: 1 }),
     lose(3, 'Lose the heat'),
@@ -1011,7 +1000,7 @@ ms(
       fragile: 100,
       foes: 5,
       time: 120,
-      say: ["kyle|Perdón, abuela! Please don't throw the shoe—not the shoe!"],
+      say: ["kyle|Sorry, Grandma Lupe! Please don't throw the shoe! Not the SHOE!"],
     }),
     mini('balance', 'Carry the pozole up the steps'),
     cut('abuela|Not one drop. Mijo, you are ready to rob the government.'),
@@ -1025,6 +1014,11 @@ ms(
   'metro',
   'Sensors go under the Reserve. The tunnels are flooded, dark, and home to a very old busker.',
   [
+    cut(
+      'beto|Three sensors, under the vault. The tunnels are dark and wet, and someone down there plays the accordion.',
+      'kyle|Is he dangerous?',
+      'beto|He only knows one song, Kyle. So, yes.',
+    ),
     get('metro', 3, 'Pick up the seismic sensors', { ic: '📡', foes: 4, en: 'thug' }),
     deliver(['reserve', 'bank', 'tv'], 130, 'Plant the sensors around the vault', { veh: 'atv' }),
     cut('beto|I can hear the vault. It hums in B flat.'),
@@ -1038,10 +1032,10 @@ ms(
   'bullring',
   "Morales's squad has them cornered in an abandoned bullring. The bulls are not abandoned.",
   [
-    cut('brad|This is a bull market, gentlemen, and you are SHORT!'),
+    cut('brad|Gentlemen! This is a bull market! And those are the BULLS!'),
     kill('bullring', 9, 'cop2', "Turn the bullring on Morales's squad", { noheat: 1, r: 300 }),
     boss('bullring', 'heavy', 'EL TORO (HE IS A MAN NAMED TORO)', 560, 'Beat the squad leader', { w: 'shotgun' }),
-    cut('kyle|The bulls just sat down.', 'brad|They priced it in.'),
+    cut('kyle|The bulls just sat down.', 'brad|They know a good boss when they see one.'),
   ],
   { rw: 1900, crew: ['kyle', 'cletus'] },
 );
@@ -1052,6 +1046,12 @@ ms(
   'gym',
   "Don Chente finds Don Beto's gym. Don Beto finds the fireworks.",
   [
+    cut(
+      'beto|They found us. Twenty men, maybe more.',
+      'brad|We could negotiate?',
+      'beto|José. They brought a battering ram.',
+      "cletus|Aw, they shouldn't have.",
+    ),
     hold('gym', 70, 'thug2', 'Defend the gym', { heavy: 1, say: ['beto|They broke my door! That door won a TITLE!'] }),
     boss('gym', 'heavy', 'LA APLANADORA', 600, 'Stop the last attacker', { w: 'shotgun' }),
     cut('beto|Forty years, nobody has pinned this gym. Tonight, still nobody.'),
@@ -1065,6 +1065,11 @@ ms(
   'garage',
   'Three in the morning. Move the floats across the city without anyone noticing three giant skulls.',
   [
+    cut(
+      'beto|Tonight we practice. Nobody must notice the floats.',
+      "kyle|They're four-meter glowing skulls.",
+      'beto|So drive casually.',
+    ),
     race(['metro', 'cathedral', 'reserve'], 150, 'Roll the float into position', {
       veh: 'float',
       say: ['kyle|Nobody look at the giant skull. Nobody LOOK at it.'],
@@ -1082,13 +1087,13 @@ ms(
   'A stalled cable car, a cliff, and a long-overdue conversation. Then the assassins arrive.',
   [
     cut(
-      'brad|While we are stuck: I am sorry about the forty-one dollars.',
-      "cletus|While we're stuck: I'm sorry I told him where you live.",
-      'brad|And I am sorry I called Princess a "gecko."',
+      'brad|While we are stuck here... I am sorry about the forty-one dollars.',
+      "cletus|Well, while we're stuck... I'm sorry I told him where you live.",
+      'brad|And I am sorry I called Princess a gecko.',
       'cletus|You WHAT?',
     ),
     kill('peak', 8, 'thug2', 'Fight off the assassins'),
-    cut("cletus|We're good, you and me.", 'brad|Is she still biting me?', "cletus|She's hearin' you out."),
+    cut("cletus|We're good, you and me.", 'brad|Then why is she still biting me?', "cletus|She's hearin' you out."),
   ],
   { rw: 1800, crew: ['cletus'] },
 );
@@ -1115,7 +1120,7 @@ ms(
   [
     cut(
       'beto|Masks on. Tubas ready. Tonight we are ghosts.',
-      'brad|Rich ghosts.',
+      'brad|RICH ghosts.',
       'kyle|I am going to throw up in this mask.',
     ),
     go('reserve', 'Drive the float through the parade', { veh: 'float', confetti: 1 }),
@@ -1123,10 +1128,10 @@ ms(
     mini('hack', 'Enter the vault pattern'),
     get('reserve', 1, 'Take the Golden Avocado', { ic: '🥑' }),
     kill('reserve', 10, 'catrina', 'Fight the disguised tactical team', { conf: 1 }),
-    lose(4, 'Escape with the avocado', { veh: 'vocho', say: ['brad|SYNERGY! SYNERGY! SYNERGY!'] }),
+    lose(4, 'Escape with the avocado', { veh: 'vocho', say: ['brad|WE ARE RICH! DRIVE! WE ARE RICH! DRIVE!'] }),
     go('villa', 'Bring it home'),
     cut(
-      'brad|Two hundred million. The debt is done.',
+      'brad|Two hundred million. Mamá, your son is done with debt.',
       'beto|And I just heard from both of them. Chente AND Morales. They want to talk to Kyle.',
       'kyle|Why ME?',
       'beto|You are the only one who reads his messages.',
@@ -1142,10 +1147,10 @@ ms(
   'hotel',
   'Every mayor in the state is for sale. One is on clearance.',
   [
-    cut('extra|I am not for sale!', 'brad|Of course not.', 'extra|I am for LEASE.'),
+    cut('mayor|I am not for sale!', 'brad|Of course not, sir. What an insult.', 'mayor|I am for LEASE.'),
     deliver(['police', 'plaza', 'tv'], 150, 'Deliver the envelopes', { veh: 'sport' }),
     kill('tv', 5, 'thug2', 'Someone made a counter-offer'),
-    cut('brad|We now own two and a half mayors.'),
+    cut('brad|We now own two and a half mayors. Do not ask about the half.'),
   ],
   { rw: 2000 },
 );
@@ -1156,6 +1161,11 @@ ms(
   'arena',
   'If there is going to be a last stand, it is going to have pyrotechnics.',
   [
+    cut(
+      'beto|Six boxes of fireworks, one trapdoor, zero permits.',
+      "kyle|Shouldn't a professional do this?",
+      'beto|You have steady hands, and no lawyer. Go.',
+    ),
     get('arena', 6, 'Wire the arena with fireworks', { ic: '🎆' }),
     mini('timing', 'Test the trapdoor'),
     cut('beto|The trapdoor works!', 'kyle|I know! I am IN it!'),
@@ -1169,7 +1179,11 @@ ms(
   'mercado',
   'Don Beto knows a luthier. The luthier does not ask what you will be playing.',
   [
-    cut('extra|This guitarrón has a deep tone.', 'cletus|How deep?', 'extra|About twelve feet. Then it explodes.'),
+    cut(
+      'luthier|This guitarrón has a very deep tone.',
+      'cletus|How deep?',
+      'luthier|About twelve feet. Then it explodes.',
+    ),
     boom('bullring', 5, 'Test the guitarrón launcher', { prop: 'pinata', conf: 1, give: 'rocket' }),
     lose(2, 'Leave the test range'),
     cut("cletus|I ain't never been so moved by music."),
@@ -1185,9 +1199,9 @@ ms(
   [
     cut(
       'mariachi|You burned our van.',
-      'brad|And I have brought you a new one.',
+      'brad|And I have brought you a NEW one!',
       'mariachi|This one is also stolen.',
-      'brad|But it is NOT on fire.',
+      'brad|But my friend. Look at it. It is NOT on fire.',
     ),
     mini('rhythm', 'Play the apology ballad'),
     race(['gym', 'plaza', 'arena'], 110, 'Drive the band to the arena', { veh: 'tacotruck' }),
@@ -1202,10 +1216,16 @@ ms(
   'tv',
   'Morales is jamming every phone in the city. Beto wants the tower.',
   [
+    cut(
+      'beto|Morales has silenced every phone in the city. We need the television tower.',
+      'cletus|Can I be on the TV?',
+      "kyle|We're hiding from the police, Cletus.",
+      "cletus|I'll wear a hat.",
+    ),
     sneak('tv', 7, 'Reach the broadcast desk', { ic: '📻' }),
     mini('hack', 'Take over the signal'),
     hold('tv', 45, 'cop2', 'Keep the signal alive', { noheat: 1 }),
-    cut('beto|People of San Cristóbal! The arena! Tonight! Bring your own chancla!'),
+    cut('beto|People of San Cristóbal! The arena! Tonight! Bring your grandmother! Bring her slipper!'),
   ],
   { rw: 2100, crew: ['cletus'] },
 );
@@ -1214,15 +1234,15 @@ ms(
   4,
   'brad',
   'orchard',
-  "Brad has replanted Don Chente's orchard. By himself. Badly. It is the first honest work of his life.",
+  "José has replanted Don Chente's orchard. By himself. Badly. It is the first honest work of his life.",
   [
     cut(
-      'brad|I looked it up. They take seven years to fruit.',
+      'brad|My grandfather had trees like these. They take seven years to give fruit.',
       'kyle|You planted a tree?',
-      'brad|I planted FORTY. I have blisters, Kyle. REAL ones.',
+      'brad|I planted FORTY. I have blisters, Kyle. Real ones. I am very proud of them.',
     ),
     hold('orchard', 50, 'thug', 'Protect the saplings'),
-    cut('brad|If anyone asks, I did this for the tax credit.'),
+    cut('brad|If anyone asks, I did it for the taxes.'),
   ],
   { rw: 2000, crew: ['kyle'] },
 );
@@ -1233,11 +1253,16 @@ ms(
   'abuela',
   'Every abuela in the state owes Lupe a favor. She is calling all of them. On one phone.',
   [
+    cut(
+      'abuela|I made one call. One. Now everyone is coming.',
+      'kyle|Everyone who?',
+      'abuela|You will need the big bus.',
+    ),
     deliver(['village', 'lighthouse', 'plaza'], 260, "Pick up Lupe's oldest friends", {
       veh: 'bus',
       say: ["abuela|Drive faster, mijo. Carmen's hip is cold."],
     }),
-    cut('abuela|Forty abuelas. Eighty chanclas.', 'kyle|I have never felt so safe, or so afraid.'),
+    cut('abuela|Forty grandmothers. Eighty slippers.', 'kyle|I have never felt so safe, or so afraid.'),
   ],
   { rw: 2200, solo: 1 },
 );
@@ -1250,14 +1275,14 @@ ms(
   [
     cut(
       'kyle|When this is over, what do you want?',
-      'brad|To owe nobody anything.',
+      'brad|To answer the phone without being afraid.',
       'cletus|A bar. Right here. With a little stool for Princess.',
       'kyle|...That is actually a great plan.',
       "cletus|Company's comin'.",
     ),
     kill('beach', 10, 'thug2', 'Protect the last good night'),
     mini('mash', 'Settle it like adults: habanero contest'),
-    cut('brad|I cannot feel my face.', "cletus|That's friendship."),
+    cut('brad|I cannot feel my face. Is it still handsome?', "cletus|That's friendship."),
   ],
   { rw: 2200, crew: ['brad', 'kyle'], night: 1 },
 );
@@ -1298,12 +1323,12 @@ const ENDS = {
       cut(
         "cletus|You'll never cage a free man, Kyle!",
         'narr|Cletus climbed into an oak barrel, tipped it over, and rolled onto a northbound freight train, singing.',
-        'brad|He looked happy.',
+        'brad|He looked happy. I am going to miss that lizard.',
         "chente|Monday. Eight o'clock. There is a team-building ropes course.",
         'kyle|...I should have picked the wrestler.',
       ),
     ],
-    fin: 'Kyle and Brad now run Regional Dip Compliance. The snacks are excellent. Postcards arrive from Tijuana, signed with a tiny claw print.',
+    fin: 'Kyle and José now run Regional Dip Compliance. The snacks are excellent. Postcards arrive from Tijuana, signed with a tiny claw print.',
   },
   B: {
     id: 'B',
@@ -1311,30 +1336,30 @@ const ENDS = {
     act: 4,
     who: 'kyle',
     at: 'pyramid',
-    b: "Kyle takes Morales's deal. Brad takes a stand, on top of a pyramid, with a churro.",
+    b: "Kyle takes Morales's deal. José takes a stand, on top of a pyramid, with a churro.",
     rw: 5000,
     s: [
       cut(
-        'morales|Bring me Brad and it is over.',
-        'kyle|He is just going to talk to you, Brad!',
-        'brad|NOBODY just talks, Kyle! I INVENTED just talking!',
+        'morales|Bring me José, and it is over.',
+        'kyle|He just wants to talk to you, José!',
+        'brad|NOBODY just wants to talk, Kyle! I INVENTED just wanting to talk!',
       ),
-      chase('sport', 'pyramid', 'Follow Brad to the pyramid', { hp: 240, sp: 360 }),
-      kill('pyramid', 6, 'investor', "Brad's last loyal shareholders"),
+      chase('sport', 'pyramid', 'Follow José to the pyramid', { hp: 240, sp: 360 }),
+      kill('pyramid', 6, 'investor', "José's last loyal investors"),
       cut(
-        'brad|Wait! I can offer you a picture of a monkey! It is worth millions!',
-        'kyle|Brad. It is a drawing.',
-        'brad|It is a drawing with a COMMUNITY—',
-        'narr|Brad stepped on a churro. He went down one hundred and four steps, politely apologizing to each, and into the gift shop.',
+        'brad|Wait! Wait! I have here a picture of a monkey! It is worth MILLIONS!',
+        "kyle|José. It's a drawing.",
+        'brad|It is a drawing with FRIENDS, Kyle! It has FRIE...',
+        'narr|José stepped on a churro. He went down one hundred and four steps, politely apologizing to each, and into the gift shop.',
         'morales|He is not hurt. He is... organizing the magnets.',
         'kyle|He looks good at it.',
       ),
     ],
-    fin: 'Brad is Employee of the Month at the pyramid gift shop. He has never been audited, or happier. Morales retired and bought long pants for the whole precinct.',
+    fin: 'José is Employee of the Month at the pyramid gift shop. He has never been audited, or happier. Morales retired and bought long pants for the whole precinct.',
   },
   C: {
     id: 'C',
-    t: 'Ending C: ¡Viva la Fiesta!',
+    t: 'Ending C: Everybody in the Ring',
     act: 4,
     who: 'cletus',
     at: 'arena',
@@ -1349,7 +1374,7 @@ const ENDS = {
         'beto|In 1987 they told me the table was too big, and on fire. What did I say?',
         'cletus|You said "tag me in."',
         'beto|I said TAG ME IN.',
-        'brad|I have spent my whole life leaving before the bill came. Not tonight.',
+        'brad|My whole life, I leave before the bill comes. Not tonight. Tonight, I pay.',
         'abuela|Everyone take a guitar case. Take a sandwich also.',
         'cletus|WOOOO! Taste the worm, boys!',
       ),
@@ -1359,7 +1384,7 @@ const ENDS = {
         mix: 'cop2',
         noheat: 1,
         confetti: 1,
-        say: ['beto|¡RELEVO! Tag in! Tag IN!', 'abuela|¡Fuego con la chancla!'],
+        say: ['beto|Tag in! Tag in! TAG IN!', 'abuela|This one is for my corner! And THIS one is for my sauce!'],
       }),
       boss('arena', 'heavy', 'LA MURALLA, BODYGUARD', 700, "Beat Don Chente's bodyguard", {
         w: 'shotgun',
@@ -1385,7 +1410,7 @@ const ENDS = {
         "cletus|That's the POINT!",
         'narr|Don Chente sailed over Puerto Dorado inside a four-meter donkey and landed in the sea, entirely unharmed and covered in candy.',
         "chente|...The orchard. Who replanted my grandfather's orchard?",
-        'brad|I did.',
+        'brad|I did. By hand. Badly.',
         'chente|It is terrible work.',
         'chente|...Thank you.',
         'kyle|So the debt?',
@@ -1407,10 +1432,10 @@ const SIDE = [
     b: 'A man with four cameras swears a monster is eating goats and leaving hats.',
     rw: 1200,
     s: [
-      cut('extra|It has scales! Red eyes! And a tiny SOMBRERO!', 'cletus|...Huh. What size sombrero?'),
+      cut('hunter|It has scales! Red eyes! And a tiny SOMBRERO!', 'cletus|...Huh. What size sombrero?'),
       get('swamp', 4, 'Photograph the tracks', { ic: '🐾' }),
       tail('atv', 'swamp', 20, 'Follow the beast', { veh: 'atv' }),
-      cut('extra|There! The chupacabra!', 'cletus|PRINCESS! You said you was at yoga!'),
+      cut('hunter|There! The chupacabra!', 'cletus|PRINCESS! You said you was at yoga!'),
     ],
   },
   {
@@ -1423,10 +1448,10 @@ const SIDE = [
     b: 'Three influencers are sinking in quicksand. They will not put down the ring light.',
     rw: 1100,
     s: [
-      cut('extra|Omg help! But like, from my LEFT side!'),
+      cut('star|Omg help! But like, from my LEFT side!'),
       deliver(['beach', 'lighthouse', 'yoga'], 230, 'Reach the influencers before their batteries die', { veh: 'atv' }),
       mini('mash', 'Pull them out!'),
-      cut('extra|We got four million views!', 'kyle|Do I get a tag?', 'extra|Who are you?'),
+      cut('star|We got four million views!', 'kyle|Do I get a tag?', 'star|Who are you?'),
     ],
   },
   {
@@ -1436,13 +1461,16 @@ const SIDE = [
     at: 'mercado',
     side: 1,
     ic: '🌶️',
-    b: 'Five peppers. One gringo. No milk.',
+    b: 'Five peppers. One hat. No milk.',
     rw: 800,
     rep: 1,
     s: [
-      cut('extra|Champion eats five. Loser sees his ancestors.', 'brad|I once ate airport sushi. Begin.'),
+      cut(
+        'judge|Champion eats five. Loser sees his ancestors.',
+        'brad|I am MEXICAN. I had this in my baby bottle. Begin.',
+      ),
       mini('mash', 'Eat the habaneros!', { hot: 1 }),
-      cut('brad|I can hear COLORS.'),
+      cut('brad|I lied. I am from the mild part. I can hear COLORS.'),
     ],
   },
   {
@@ -1456,7 +1484,10 @@ const SIDE = [
     rw: 500,
     rep: 1,
     rand: 1,
-    s: [deliver(['?', '?', '?'], 150, 'Deliver the birria', { veh: 'scooter' })],
+    s: [
+      cut('abuela|Three orders, Kyle. Hot. If they complain, you bring me their names.'),
+      deliver(['?', '?', '?'], 150, 'Deliver the birria', { veh: 'scooter' }),
+    ],
   },
 ];
 const PROPS = [

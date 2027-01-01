@@ -6,7 +6,7 @@ const RB = {
   models: {},
   clips: {},
   map: {
-    brad: 'Male_Adult_01',
+    brad: 'Jose',
     tourist: 'Male_Adult_01',
     kyle: 'Male_Adult_04',
     cletus: 'Male_Adult_16',
@@ -59,6 +59,19 @@ const RB = {
         list.push(await one(n));
         progress(list.length / names.length);
       }
+      // José is a separate file, hat and all
+      await new Promise((ok) =>
+        loader.load(
+          'models/people/Jose.glb',
+          (g) => ok(list.push(['Jose', g])),
+          undefined,
+          (e) => {
+            console.error('José is missing, a stand-in takes his place', e);
+            this.map.brad = 'Male_Adult_01';
+            ok();
+          },
+        ),
+      );
       return list;
     })()
       .then((list) => {
@@ -315,6 +328,8 @@ class RChar {
     }
   }
   mouth(talk, dt) {
+    // a recorded line brings its own mouth shapes; otherwise make some up
+    const now = talk && Voice.mouth();
     const c = this.clock,
       seq = ['aa', 'ee', 'pp', 'oh', 'aa', 'oh', 'ee', 'aa', 'pp'],
       i = Math.floor(c * 9),
@@ -325,7 +340,7 @@ class RChar {
       const d = o.morphTargetDictionary,
         f = o.morphTargetInfluences;
       for (const n of ['aa', 'ee', 'oh', 'pp'])
-        if (n in d) f[d[n]] = lerp(f[d[n]], talk && n === cur ? (n === 'pp' ? 0.6 : 0.65) : 0, k);
+        if (n in d) f[d[n]] = lerp(f[d[n]], now ? (n === now[0] ? now[1] : 0) : talk && n === cur ? 0.6 : 0, k);
       for (const n of ['blinkL', 'blinkR']) if (n in d) f[d[n]] = blink;
     }
   }

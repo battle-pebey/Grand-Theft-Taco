@@ -246,6 +246,7 @@ const newSave = () => ({
     kyle: { hp: 100, armor: 0, sp: 100 },
     cletus: { hp: 100, armor: 0, sp: 100 },
   },
+  spots: {}, // where each character was last left
   // everyone starts with bare fists; guns are bought, or handed over when a mission needs one
   ammo: { pistol: 0, smg: 0, shotgun: 0, elote: 0, molotov: 0, rocket: 0 },
   own: {},
@@ -262,7 +263,7 @@ let SAVE = (() => {
     if (s.own) delete s.own.chancla;
     if (!Object.keys(s.done || {}).length) s.ammo = s.own = {};
   }
-  for (const k of ['stats', 'chars', 'ammo', 'own']) s[k] = Object.assign(n[k], s[k]);
+  for (const k of ['stats', 'chars', 'ammo', 'own', 'spots']) s[k] = Object.assign(n[k], s[k]);
   return Object.assign(n, s);
 })();
 const hasSave = () => !!store.get(GKEY);

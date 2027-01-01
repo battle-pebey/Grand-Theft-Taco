@@ -2,7 +2,23 @@
 /* =====================================================================
    MISSION ENGINE
    ===================================================================== */
-const LOOKOF = { chad: 'investor', extra: 'civ3', tanner: 'tanner', mariachi: 'mariachi', abuela: 'abuela' };
+const LOOKOF = {
+  chad: 'investor',
+  angry: 'investor',
+  gary: 'civ4',
+  guru: 'civ1',
+  guard: 'cop1',
+  director: 'civ5',
+  guest: 'civ7',
+  manager: 'civ3',
+  ghost: 'catrina',
+  flor: 'civ5',
+  mayor: 'mariachi',
+  luthier: 'civ8',
+  hunter: 'civ6',
+  star: 'civ7',
+  judge: 'civ12',
+};
 const TRAIN = { s: 3000, sp: 235, cars: [] };
 function trainUpd(dt) {
   if (!TRAIN.cars.length || !VEH.includes(TRAIN.cars[0])) {
@@ -61,8 +77,40 @@ function armPlayer() {
   P.wp = 'pistol';
   toast('You picked up a pistol. This one could get loud.');
 }
+/* ---------- which jobs are open ----------
+   Each character works through their own jobs in order. A mission in GATE waits for everything before it, whoever
+   it belongs to, and everything after it waits for that mission; a new act does the same. */
+const GATE = new Set([1, 3, 5, 7, 10, 21, 27, 38, 39, 40, 41, 42, 56, 65]);
+function isOpen(m) {
+  if (m.side) return m.rep || !SAVE.side[m.id];
+  if (SAVE.done[m.id]) return false;
+  for (const q of MIS) {
+    if (q === m) return true;
+    if (!SAVE.done[q.id] && (q.who === m.who || q.act !== m.act || GATE.has(q.id) || GATE.has(m.id))) return false;
+  }
+  return false;
+}
+/* the jobs waiting for one character, story first. Work you can repeat only counts until you have done it once. */
+const jobsFor = (w) => [
+  ...MIS.filter((m) => m.who === w && isOpen(m)),
+  ...SIDE.filter((m) => m.who === w && !SAVE.side[m.id]),
+];
+/* the letter on the map: who you are going to see. Strangers are a question mark. */
+function letterOf(m) {
+  if (m.side) return '?';
+  const first = (m.s[0].l || []).map((l) => l.split('|')[0]).find((w) => w[0] !== '!' && w !== m.who && VOX[w]);
+  const n = { chente: 'C', morales: 'M', beto: 'B', abuela: 'A', chad: 'X', tanner: 'T', brad: 'J', kyle: 'K' }[first];
+  return n || CH[m.who].s[0];
+}
+/* where its yellow ring is */
+function ringOf(m) {
+  const p = pl(m.at);
+  return m.side ? { x: p.x + 130, y: p.y + 14 } : { x: p.x, y: p.y };
+}
+const RING_C = '#ffd21f'; // every ring and every job route is GTA yellow
 const M = {
   a: null,
+  latch: {}, // rings you are still standing in after a mission, which must not start until you step out
   i: 0,
   st: null,
   props: [],
@@ -75,7 +123,9 @@ const M = {
   alerted: false,
   routeT: 0,
   next() {
-    return MIS.find((m) => !SAVE.done[m.id]) || null;
+    // the job to suggest: the current character's first, then anybody's
+    const l = MIS.filter(isOpen);
+    return l.find((m) => m.who === P.who) || l[0] || null;
   },
   start(m, tele) {
     if (this.a) this.cleanup();
@@ -86,11 +136,13 @@ const M = {
     this.fails = 0;
     this.dmg = 0;
     this.t0 = G.rt;
-    this.alerted = false;
+    this.alerted = this.seen = false;
     m.noheat = 0;
     const p = pl(m.at);
     if (P.veh && tele) P.veh = null;
-    if (P.who !== m.who) switchChar(m.who, true);
+    if (P.who !== m.who) setWho(m.who);
+    P.act = null;
+    G.sw = null;
     if (tele) {
       P.dead = false;
       P.gy = undefined;
@@ -109,7 +161,7 @@ const M = {
     if (m.night) SAVE.time = 0.93;
     else if (SAVE.time > 0.8 || SAVE.time < 0.25) SAVE.time = 0.36;
     this.crew();
-    banner(m.t, m.b, CH[m.who].c, 4.2, m.side ? 'STRANGERS & FREAKS' : m.id > 0 ? 'MISSION ' + m.id : 'FINALE');
+    banner(m.t, '', CH[m.who].c, 4.2, m.side ? 'Strangers & Freaks' : '');
     SFX.chord();
     logLine('Mission', m.t + ' — ' + m.b, '#ffb800');
     Radio.crime('mission', m.t);
@@ -123,7 +175,7 @@ const M = {
     for (const w of this.a.crew || []) {
       if (!LOOKS[w]) continue;
       const [x, y] = freeSpot(P.x, P.y, 80);
-      mkPed(w === P.who ? 'kyle' : w, x, y, { kind: 'ally', keep: 1, hp: 9e9, sp: 150 });
+      mkPed(w === P.who ? this.a.who : w, x, y, { kind: 'ally', keep: 1, hp: 9e9, sp: 150 });
     }
   },
   step(i) {
@@ -254,6 +306,8 @@ const M = {
         v.mission = 0;
       }
     });
+    for (const b of blips(true)) if (b.m && near(b.x, b.y, 130)) this.latch[b.m.id] = 1;
+    for (const w of this.a ? this.a.crew || [] : []) if (w !== P.who && WHO.includes(w)) Crew.leave(w); // they stay around where the job ended
     this.a = null;
     this.st = null;
     this.timer = null;
@@ -324,13 +378,18 @@ const M = {
     SAVE.stats.pesos += rw * 18;
     addXP(first ? 60 : 20);
     const end = ENDS[m.id];
+    const goals = [
+      { t: 'Finish without failing', ok: !this.fails },
+      { t: 'Take little damage', ok: this.dmg < 45 },
+    ];
+    if (m.s.some((s) => s.k === 'sneak')) goals.push({ t: 'Stay unseen', ok: !this.seen });
     this.cleanup();
     P.hp = Math.max(P.hp, 80);
     saveGame(true);
     SFX.pass();
     burst(P.x, P.y - 30, 60, { s: 320, up: 280, r: 4, c: CONF, l: 2, g: 220 });
     if (end) UI.ending(end);
-    else UI.passed(m, md, rw, t);
+    else UI.passed(m, md, rw, t, goals);
   },
   onKill(p) {
     if (p.mis && this.st) this.st.n0++;
@@ -382,7 +441,7 @@ const M = {
     const mk2 = ST[s.k].upd(s, dt);
     if (this.a && this.st === s) {
       const q = s.tx !== undefined ? { x: s.tx, y: s.ty } : null;
-      G.marks = q && !s.nomark ? [{ x: q.x, y: q.y, c: CH[P.who].c, ic: s.ic2 || '★', r: s.mr || 44 }] : [];
+      G.marks = q && !s.nomark ? [{ x: q.x, y: q.y, c: RING_C, ic: s.ic2 || '★', r: s.mr || 44 }] : [];
       this.tgt = q;
       this.routeT -= dt;
       if (this.routeT < 0) {
@@ -407,13 +466,34 @@ const M = {
     if (r.length > 1 && dist(P.x, P.y, r[1].x, r[1].y) < dist(r[0].x, r[0].y, r[1].x, r[1].y)) r.shift();
     r.push({ x: q.x, y: q.y });
     this.route = r;
-    this.col = CH[P.who].c;
+    this.col = this.a ? RING_C : G.way && G.way.c ? G.way.c : '#b06bff';
   },
   idle(dt) {
     const l = [];
+    let wrong = null;
     for (const b of blips()) {
-      if (b.m || b.pr) l.push({ x: b.x, y: b.y, c: b.c, ic: b.ic, r: 34 });
+      if (b.pr) l.push({ x: b.x, y: b.y, c: b.c, ic: b.ic, r: 34 });
+      if (!b.m) continue;
+      const mine = b.m.who === P.who,
+        d = dist(b.x, b.y, P.x, P.y);
+      l.push({ x: b.x, y: b.y, c: mine ? RING_C : b.c, r: 34, start: 1, dim: !mine });
+      if (d > 150) delete this.latch[b.m.id];
+      if (d > (P.veh ? 80 : 34) || this.latch[b.m.id] || P.dead || G.sw || P.jz > 8) continue;
+      if (!mine) {
+        wrong = b.m;
+        continue;
+      }
+      if (HEAT.lv) {
+        this.nag('Lose the cops before you start a job.');
+        continue;
+      }
+      if (P.veh && (VM[P.veh.m].fly ? P.veh.z > 30 : Math.hypot(P.vx, P.vy) > 260)) continue;
+      if (P.veh) exitVeh(true);
+      Crew.leave();
+      this.start(b.m);
+      return;
     }
+    if (wrong) this.nag(`This job is for ${CH[wrong.who].s}. Hold Left Alt to switch.`);
     G.marks = l;
     this.tgt = G.way || (this.next() ? pl(this.next().at) : null);
     this.routeT -= dt;
@@ -437,6 +517,14 @@ const M = {
         SFX.coin();
       }
     }
+  },
+  /* a hint that does not repeat every frame */
+  nag(t) {
+    if (this.nagT === t && G.rt < (this.nagU || 0)) return;
+    this.nagT = t;
+    this.nagU = G.rt + 12;
+    toast(t);
+    SFX.blip();
   },
   objective() {
     const s = this.st;
@@ -645,7 +733,7 @@ const ST = {
         if (v.press > 1) {
           v.press = 0;
           hurtVeh(v, v.mhp * 0.09, 'p');
-          txtPop(v.x, v.y, '¡Presión!', '#ffb800');
+          txtPop(v.x, v.y, 'PRESSURE!', '#ffb800');
         }
       }
     },
@@ -907,7 +995,7 @@ const ST = {
         txtPop(
           P.x,
           P.y,
-          pick(['+5 stars', '"Where is my salsa?"', '¡Gracias, joven!', '+1 rating', 'No tip.']),
+          pick(['+5 stars', '"Where is my salsa?"', 'Thank you, young man!', '+1 rating', 'No tip.']),
           '#7CFF6B',
         );
         if (M.timer !== null) M.timer += 6;
@@ -1047,21 +1135,16 @@ const ST = {
     },
   },
 };
-function blips() {
+function blips(all) {
   const l = [];
-  if (M.a) {
-    if (M.tgt) l.push({ x: M.tgt.x, y: M.tgt.y, ic: '★', c: CH[P.who].c, main: 1 });
+  if (M.a && all !== true) {
+    if (M.tgt) l.push({ x: M.tgt.x, y: M.tgt.y, ic: '★', c: RING_C, main: 1 });
     return l;
   }
-  const n = M.next();
-  if (n) {
-    const p = pl(n.at);
-    l.push({ x: p.x, y: p.y, ic: n.h ? '💀' : '🎴', c: CH[n.who].c, main: 1, m: n });
-  }
-  for (const s of SIDE)
-    if (!SAVE.side[s.id] || s.rep) {
-      const p = pl(s.at);
-      l.push({ x: p.x + 130, y: p.y + 14, ic: s.ic, c: '#8a4fd0', m: s });
+  for (const m of [...MIS, ...SIDE])
+    if (isOpen(m)) {
+      const L = letterOf(m);
+      l.push({ ...ringOf(m), ic: L, letter: L, who: m.who, c: CH[m.who].c, main: !m.side && m.who === P.who, m });
     }
   for (const p of PROPS)
     if (!SAVE.props[p.id]) {
@@ -1072,18 +1155,6 @@ function blips() {
 }
 /* ---------- Spanish meter ---------- */
 const XPN = [0, 60, 150, 270, 420, 600, 820, 1080, 1400, 1800];
-const SPL = [
-  'Uh... yo soy... the boss? Of... here?',
-  '¡Cuidado! Yo tengo... un library card!',
-  "¡Manos arriba! Or abajo! Dealer's choice!",
-  '¡Yo soy muy peligroso y también muy hydrated!',
-  '¡No me hagas enojar! I skipped lunch!',
-  '¡Mira, amigo, ya me sé el subjuntivo!',
-  '¡Órale! ¡Lárguense, o les cuento de mi podcast!',
-  '¡Ni un paso más, o llamo a su mamá!',
-  '¡Aquí mando yo, y mi abuela me respalda!',
-  '¡A volar, palomas! ¡Que ya llegó su patrón!',
-];
 const discount = () => Math.round(lerp(200, 65, (SAVE.spanish - 1) / 9)); // percent of list price
 function addXP(n) {
   SAVE.xp += n;
@@ -1095,43 +1166,6 @@ function addXP(n) {
     toast(`Spanish level ${l}! New line unlocked. Shops now charge you ${discount()}% of list price.`);
   }
   hudDirty = true;
-}
-const QUIZ = [
-  ['¿Qué onda?', "What's up?", ['What wave?', 'Which microwave?']],
-  ['¿Me regala la cuenta?', 'Can I get the bill?', ['Can I keep the bill as a gift?', 'Tell me a story']],
-  ['Ahorita vengo.', 'I will be back... at some point', ['I arrive this second', 'I am an hour']],
-  ['¡Aguas!', 'Watch out!', ['Free water!', 'It is raining']],
-  ['Con permiso.', 'Excuse me, coming through', ['With a permit', 'I have a license']],
-  ['Está padre.', 'That is cool', ['He is a father', 'It is a priest']],
-  ['¿Mande?', 'Sorry, what did you say?', ['Send it?', 'Who is in charge?']],
-  ['Provecho.', 'Enjoy your meal', ['Take advantage of him', 'A profit!']],
-  ['No manches.', 'No way!', ['Do not stain it', 'No bleach']],
-  ['Échale ganas.', 'Give it your best', ['Throw the goats', 'Add the wins']],
-  ['¿A poco?', 'Oh really?', ['A little?', 'To a chicken?']],
-  ['Me vale.', 'I do not care', ['It is worth me', 'I am valuable']],
-  ['Qué chido.', 'How cool', ['What a kid', 'What a cheater']],
-  ['Buenas.', 'Hello (any time of day)', ['Good ones only', 'Well done']],
-  ['Estoy embarazada.', 'I am pregnant', ['I am embarrassed', 'I am barefoot']],
-  ['Tengo ganas de un café.', 'I feel like having a coffee', ['I have won a café', 'I own coffee goats']],
-];
-function talk(p) {
-  p.st = 'talk';
-  p.tt = 12;
-  SAVE.stats.chats++;
-  const q = pick(QUIZ),
-    o = [q[1], ...q[2]].sort(() => Math.random() - 0.5);
-  UI.quiz(q[0], o, q[1], (ok) => {
-    p.st = 'walk';
-    if (ok) {
-      addXP(18);
-      SFX.good();
-      txtPop(p.x, p.y, pick(['¡Eso!', '¡Muy bien, güero!', '¡Ya casi eres de aquí!']), '#7CFF6B');
-    } else {
-      addXP(4);
-      SFX.bad();
-      txtPop(p.x, p.y, pick(['...No.', 'Ay, joven.', '*laughs for a full minute*']), '#ff9a5a');
-    }
-  });
 }
 function intimidate() {
   if (G.intT > G.rt) return;
@@ -1156,6 +1190,6 @@ function intimidate() {
   if (!n)
     for (const p of PED)
       if (p.kind === 'ped' && dist(p.x, p.y, P.x, P.y) < 250) {
-        txtPop(p.x, p.y, 'jajaja', '#fff');
+        txtPop(p.x, p.y, 'hahaha', '#fff');
       }
 }
