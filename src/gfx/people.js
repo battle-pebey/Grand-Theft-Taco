@@ -123,6 +123,8 @@ class RChar {
       if (o.isBone) this.bone[o.name.replace('Bip01_', '')] = o;
       if (o.isMesh && o.morphTargetDictionary) this.face.push(o);
     });
+    this.rest = {};
+    for (const n in this.bone) if (n.includes('Finger')) this.rest[n] = this.bone[n].quaternion.clone();
     this.g.updateMatrixWorld(true);
     this.home = this.g.worldToLocal(this.bone.Pelvis.getWorldPosition(new THREE.Vector3()));
     this.mixer = new THREE.AnimationMixer(this.inner);
@@ -201,7 +203,14 @@ class RChar {
     this.act.run.timeScale = clamp(v / 4, 0.6, 1.8);
     // fights, falls, jumps and crouching are recorded moves (gfx/actions.js); they take over from the poses below
     if (actionPre(this, s, dt)) st = 'act';
+    // The mixer only writes bones whose animated value changed, so first undo what the code below turned last frame.
+    if (this.raw) this.raw.forEach((q, i) => this.bones[i].quaternion.copy(q));
+    else {
+      this.bones = Object.values(this.bone);
+      this.raw = this.bones.map((b) => b.quaternion.clone());
+    }
     this.mixer.update(dt);
+    this.bones.forEach((b, i) => this.raw[i].copy(b.quaternion));
     /* stay on the spot: the game moves people itself */
     this.inner.position.x = 0;
     this.inner.position.z = 0;

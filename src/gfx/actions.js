@@ -155,7 +155,7 @@ const _s = new THREE.Vector3(),
   _fw = new THREE.Vector3(),
   _up = new THREE.Vector3(),
   _sd = new THREE.Vector3(),
-  _Y = new THREE.Vector3(0, 1, 0);
+  _Z = new THREE.Vector3(0, 0, 1);
 Object.assign(RChar.prototype, {
   /* a bone's position in the character's own space */
   at3(name, out) {
@@ -222,35 +222,15 @@ Object.assign(RChar.prototype, {
     hb.parent.getWorldQuaternion(_p).invert();
     hb.quaternion.copy(_p.multiply(_q));
   },
-  /* close a hand: 0 = as animated, 1 = fist */
+  /* close a hand: 0 = flat, 1 = fist. In this skeleton every finger joint bends about its own z axis. */
   grip(side, k) {
-    if (!this.fist) {
-      // work out once how each finger joint bends
-      this.fist = {};
-      this.g.updateMatrixWorld(true);
-      for (const sd of ['L', 'R'])
-        for (const n of [1, 2, 3, 4])
-          for (const j of ['', '1', '2']) {
-            const nm = `${sd}_Finger${n}${j}`,
-              b = this.bone[nm],
-              i = this.bone[`${sd}_Finger1`],
-              l = this.bone[`${sd}_Finger4`];
-            if (!b || !i || !l) continue;
-            // across the knuckles, in the joint's own space
-            i.getWorldPosition(_a);
-            l.getWorldPosition(_b);
-            _d.copy(sd === 'L' ? _a : _b)
-              .sub(sd === 'L' ? _b : _a)
-              .normalize();
-            b.parent.getWorldQuaternion(_p).invert();
-            this.fist[nm] = _d.applyQuaternion(_p).normalize().clone();
-          }
-    }
-    for (const n of [1, 2, 3, 4])
+    for (const n of [0, 1, 2, 3, 4])
       for (const j of ['', '1', '2']) {
         const nm = `${side}_Finger${n}${j}`,
           b = this.bone[nm];
-        if (this.fist[nm]) b.quaternion.premultiply(_q.setFromAxisAngle(this.fist[nm], k * (j === '' ? 1.2 : 1.35)));
+        if (!b) continue;
+        const a = n ? (j === '' ? 1.3 : j === '1' ? 1.55 : 0.9) : j === '' ? 0.1 : 0.6;
+        b.quaternion.copy(this.rest[nm]).multiply(_q.setFromAxisAngle(_Z, a * k));
       }
   },
   head(on) {
@@ -504,8 +484,10 @@ function holdWeapon(rc, s, dt) {
   rc.reach('L', lx - F[0] * 0.05 + (two ? 0.03 : 0.05), ly - 0.045, lz - F[2] * 0.07, 0.6, -1, 0.05);
   rc.palm(
     'L',
-    two ? [F[0] * 0.5 - R2[0] * -0.5, F[1] * 0.5 + 0.35, F[2] * 0.7] : [F[0] - 0.6, F[1] - 0.1, F[2]],
-    [0.5, 0.4, 0.5],
+    two
+      ? [F[0] * 0.45 + R2[0] * 0.8, F[1] * 0.45 + 0.2, F[2] * 0.45 + R2[2] * 0.8]
+      : [F[0] - 0.45, F[1] - 0.1, F[2]],
+    two ? F : [0.35, 1, 0],
   );
   rc.grip('L', 0.7);
   wm.position.set(gx * U, gy * U, gz * U);
