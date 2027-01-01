@@ -316,14 +316,6 @@ const Engine = {
       };
     this.a = mkL('sawtooth', 50, 420);
     this.b = mkL('square', 25, 240);
-    this.s = mkL('triangle', 700, 3000);
-    this.lf = c.createOscillator();
-    this.lg = c.createGain();
-    this.lf.frequency.value = 0.45;
-    this.lg.gain.value = 260;
-    this.lf.connect(this.lg);
-    this.lg.connect(this.s.o.frequency);
-    this.lf.start();
     const n = c.createBufferSource(),
       f = c.createBiquadFilter(),
       g = c.createGain();
@@ -360,6 +352,7 @@ const Engine = {
     hf.connect(hg);
     hg.connect(this.hv);
     this.hv.connect(AU.sfx);
+    Sirens.init(c);
     h.start();
     hl.start();
   },
@@ -389,12 +382,11 @@ const Engine = {
     S(this.b.o.frequency, f / 2);
     S(this.a.l.frequency, 300 + f * 4);
     S(this.sk.gain, sk);
-    let sd = 1e9;
-    if (play) for (const q of VEH) if (q.siren) sd = Math.min(sd, dist(q.x, q.y, P.x, P.y));
-    S(this.s.g.gain, sd < 1300 ? 0.05 * (1 - sd / 1300) : 0);
+    Sirens.upd(play);
     if (play)
       for (const q of VEH)
-        if (q.m === 'heli' && q !== v) hv = Math.max(hv, 0.5 * (1 - Math.min(1, dist(q.x, q.y, P.x, P.y) / 900)));
+        if (q.m === 'heli' && q !== v && !(q.cop && Sirens.heli))
+          hv = Math.max(hv, 0.5 * (1 - Math.min(1, dist(q.x, q.y, P.x, P.y) / 900)));
     S(this.hv.gain, hv);
   },
 };

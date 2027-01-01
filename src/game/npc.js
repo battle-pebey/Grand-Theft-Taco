@@ -52,7 +52,8 @@ function pedUpd(p, dt) {
   }
   let mx = 0,
     my = 0,
-    sp = p.sp;
+    sp = p.sp,
+    cw;
   const dP = dist(p.x, p.y, P.x, P.y);
   p.pose = null;
   if (p.kind === 'ped') {
@@ -189,6 +190,8 @@ function pedUpd(p, dt) {
       p.moving = 0;
       p.a += Math.sin(G.t + p.x) * dt * 0.4;
       return;
+    } else if (p.cop && !p.mis && (cw = copFoot(p, dt))) {
+      [mx, my, sp] = cw; // searching, or running back to the car
     } else {
       p.wait = 0;
       const a = Math.atan2(P.y - p.y, P.x - p.x),

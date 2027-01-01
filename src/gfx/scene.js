@@ -80,6 +80,12 @@ function boot3D() {
   }
   W3.fl = new THREE.PointLight(0xffa040, 0, 600, 2);
   SC.add(W3.fl);
+  // two lights for the nearest light bars (police.js)
+  W3.copLt = [0, 1].map(() => {
+    const l = new THREE.PointLight(0xff1020, 0, 460, 1.6);
+    SC.add(l);
+    return l;
+  });
   W3.hl = new THREE.SpotLight(0xfff0d0, 0, 900, 0.5, 0.65, 1.4);
   SC.add(W3.hl);
   SC.add(W3.hl.target);
