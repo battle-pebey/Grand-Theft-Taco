@@ -7,7 +7,7 @@ function worldUpd(dt, pdt) {
   chT -= dt;
   if (chT < 0 || !CHF) {
     chT = 1;
-    CHF = pathField(P.x, P.y);
+    CHF = pathField(P.x, P.y); // police in pursuit follow this
   }
   if (G.state === 'play') playerUpd(pdt);
   for (const v of VEH) {
@@ -30,11 +30,11 @@ function worldUpd(dt, pdt) {
       if (v.dt > 14) v.gone = 1;
       continue;
     }
-    if (v.d && (v.cop || v.foe) && G.state === 'play' && !P.dead && !DLG.cut) {
+    if (v.d && (v.foe || (v.cop && HEAT.phase)) && G.state === 'play' && !P.dead && !DLG.cut) {
       v.cd -= dt;
       const d = dist(v.x, v.y, P.x, P.y);
       if (v.blind > 0) v.blind -= dt;
-      else if (v.cd < 0 && d < 460 && (VM[v.m].fly || losClear(v.x, v.y, P.x, P.y))) {
+      else if (v.cd < 0 && d < 460 && (v.foe || HEAT.armed(v)) && (VM[v.m].fly || losClear(v.x, v.y, P.x, P.y))) {
         const a = Math.atan2(P.y + P.vy * 0.2 - v.y, P.x + P.vx * 0.2 - v.x);
         if (VM[v.m].cannon) {
           v.cd = 3.2;
@@ -53,16 +53,7 @@ function worldUpd(dt, pdt) {
           sfxAt('smg', v.x, v.y);
         }
       }
-      if (v.crew > 0 && v.cop && !P.veh && d < 230 && !VM[v.m].boat) {
-        const t = v.m === 'police' ? 'cop1' : v.m === 'federal' ? 'cop2' : 'cop3';
-        for (let i = 0; i < Math.min(2, v.crew); i++) {
-          const [x, y] = freeSpot(v.x, v.y, 50);
-          mkFoe(t, x, y);
-        }
-        v.crew = 0;
-        v.d = null;
-        v.siren = true;
-      }
+      copsOut(v, d);
     }
   }
   vehPairs();

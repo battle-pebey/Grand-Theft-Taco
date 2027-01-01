@@ -153,7 +153,10 @@ function aiDrive(v, dt) {
     v.hb = 1;
     return;
   }
-  if (d.t === 'air' || d.t === 'sea') {
+  if (v.cop && (d.t === 'chase' || d.t === 'air')) {
+    [tx, ty, want] = copDrive(v, dt, sp);
+    if (!v.d) return; // the crew just got out
+  } else if (d.t === 'air' || d.t === 'sea') {
     let gx = P.x,
       gy = P.y;
     if (d.pts) {
@@ -321,6 +324,10 @@ function vehPhys(v, dt) {
         z: 8,
         gr: -10,
       });
+  }
+  if (v.cop && v.boost) {
+    mx *= v.boost;
+    acc *= v.boost * 1.15;
   }
   if (v === P.veh && P.who === 'kyle') {
     mx *= 1.06;

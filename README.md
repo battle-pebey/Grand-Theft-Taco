@@ -26,7 +26,7 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js`, `src/gfx/vehicles.js` |
 | NPCs | `src/game/npc.js`, `src/game/people.js` |
 | Player | `src/game/player.js` |
-| Police | `src/game/police.js` |
+| Police | `src/game/police.js`, `src/gfx/police.js` (light bars, searchlights, roadblocks), `src/sirens.js` (sirens and radio) |
 | Missions | `src/story.js` (what happens), `src/missions.js` (how each step works) |
 | Map | `src/map.js` |
 | Interface | `src/ui/`, `src/style.css` |
@@ -43,6 +43,7 @@ These need [Playwright](https://playwright.dev) (`npm i -D playwright`).
 ```
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
 node test/missions.js    plays every mission, ending and side quest to the end
+node test/police.js      wanted stars, vision, search, pursuit, roadblocks
 node test/desktop.js     the desktop app captures the mouse again after menus
 ```
 

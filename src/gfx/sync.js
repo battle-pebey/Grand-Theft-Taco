@@ -285,21 +285,7 @@ function syncVeh(dt, night) {
       if (!m.boat && !m.fly)
         poolAt(v.x + c * (L + 76), v.y + s * (L + 76), v.gy + 0.9, 230, 130, -v.a, 1, 0.9, 0.68, 0.75 * night);
     }
-    if (v.siren && !v.dead) {
-      const k = Math.floor(G.t * 7) % 2;
-      pxAdd(
-        FXP.a,
-        v.x - s * (k ? -6 : 6),
-        g.position.y + m.top + 5,
-        v.y + c * (k ? -6 : 6),
-        64,
-        k ? 1 : 0.1,
-        0.08,
-        k ? 0.08 : 1,
-        0.95,
-      );
-      poolAt(v.x, v.y, v.gy + 1, 240, 240, 0, k ? 1 : 0.05, 0.03, k ? 0.03 : 1, 0.3);
-    }
+    if (v.siren && !v.dead) lightbarFx(v, g.position.y, night);
     // driver
     const want = !v.dead && (v === P.veh || (v.d && d < (Q().drv || 0)) || (m.bike && v.d)) && o.G.seat && !m.rail;
     if (want) {
@@ -520,6 +506,7 @@ function poolAt(x, y, h, sx, sz, ry, r, g, b, a) {
 }
 let poolC = null;
 function syncThings(dt, night) {
+  policeFx(dt, night);
   const lp = new Set();
   for (const t of M.props) {
     if (t.dead || dist(t.x, t.y, CAM.px, CAM.pz) > 1800) continue;

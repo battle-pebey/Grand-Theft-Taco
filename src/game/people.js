@@ -141,6 +141,6 @@ function crime(n) {
         break;
       }
   if (!seen) return;
-  G.crime = Math.min(330, (G.crime || 0) + n * BAL.heat);
+  G.crime = Math.min(HEAT.cap, (G.crime || 0) + n * BAL.heat);
   HEAT.recalc();
 }
