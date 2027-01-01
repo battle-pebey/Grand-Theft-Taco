@@ -77,3 +77,61 @@ Skeleton and clips only, same bone names and layout as `anim_m` and `anim_f`. Wa
 - The last frame of `fight_stance_enter` is the fighting stance; the punches start and end in it.
 - `death`, `roll`, `knockback`, `climb_up` and the slides move the body through `Bip01.position`.
 - There is no clip for hands up, cowering or holding a rifle. No free one turned up that may be redistributed, so those need code poses.
+
+## Props (`props/`)
+
+Real size, standing on y = 0, except things that hang or mount on a wall.
+
+`aircon_unit` `ammo_box` `apartment_facade_kit` `barrel` `boombox` `boulder_01` `boulder_02` `cafe_table_set` `cardboard_box_01` `cash_register` `chainlink_fence_kit` `coffee_cart` `covered_car` `fire_escape_kit` `fire_hydrant` `garden_gnome` `grass` `guardrail` `highway_sign` `lifebuoy` `manhole_cover` `metal_trash_can` `old_tyre` `painted_wooden_bench` `palm` `palm_tall` `papel_picado` `payphone` `picnic_table` `pinata` `planter_box_01` `plastic_chair` `plastic_crate_01` `potted_plant` `power_box` `propane_tank` `road_barrier` `rollershutter_door` `saguaro` `security_camera` `shrub_03` `shutter_window` `soccer_ball` `sofa` `steel_shelves` `street_lamp_old` `street_lamp_wall` `street_light` `street_rat` `street_seating` `succulent` `television` `tool_chest` `traffic_light` `trashbag` `tree_island` `tree_jacaranda` `tree_quiver` `utility_box_01` `utility_box_02` `wet_floor_sign` `wooden_crate_01` `wooden_pier_kit`
+
+The `_kit` files and `grass` hold separately named pieces, each with its own origin, to copy around. For many copies of one prop, use `InstancedMesh`. `pinata`, `papel_picado` and `wearables/sombrero` are for the Mexican streets and shops. Keep `shrub_03` and `grass` off the beach.
+
+## Ground and wall textures (`textures/`)
+
+`asphalt_02` `beige_wall_001` `brick_pavement` `clay_roof_tiles` `clean_asphalt` `coast_sand_01` `concrete_floor` `concrete_pavement` `corrugated_iron` `damp_beach_sand` `dirt_floor` `leafy_grass` `painted_plaster_wall` `plastered_wall_04` `red_brick` `road_damaged` `terracotta_floor_tiles` `white_stucco` `yellow_plaster`
+
+Each has `_color.webp` (1024, sRGB), `_normal.webp` and `_arm.webp` (512: red is ambient occlusion, green roughness, blue metalness). All repeat without seams.
+
+## Skies (`sky/`)
+
+`day` `golden_hour` `dusk` `night` `overcast`: 2048 x 1024 panoramas. Set `texture.mapping = THREE.EquirectangularReflectionMapping` and use it as `scene.background`, and through `PMREMGenerator` as `scene.environment` for car and window reflections. They are ordinary 8-bit pictures, so the sun itself still has to be a `DirectionalLight`.
+
+## Sounds, music and voices
+
+See `sounds/SOUNDS.md`. The spoken lines are made with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) run through kokoro-onnx (MIT, https://github.com/thewh1teagle/kokoro-onnx). The voices are computer generated and copy no real person.
+
+## Sources and licences
+
+| Files | Source | Author | Licence | Changes |
+|---|---|---|---|---|
+| `cars/sedan` | [Generic Sedan Car](https://sketchfab.com/3d-models/generic-sedan-car-58c33766470d46e7b2aed542650494e5) | Márcio Meireles (MMC Works) | CC BY 4.0 | split into doors, trunk, hood, wheels. The author asks that it is not used to train AI |
+| `cars/electric` | [Tesla M3 model](https://sketchfab.com/3d-models/tesla-m3-model-3a602469d7874d1397efa67182198705) | wintrez | CC BY 4.0 | split, badges and plates removed, reduced |
+| `cars/minivan` | [2001 Honda Odyssey EX](https://sketchfab.com/3d-models/2001-honda-odyssey-ex-24abc0e850f64705906c910e91a6ac4a) | BHP3D | CC BY 4.0 | split, badges removed, reduced |
+| `cars/muscle` | [Ford Mustang Shelby GT500](https://sketchfab.com/3d-models/ford-mustang-shelby-gt500-0eaa7a16796540f29461ddae05ecdeb3) | Jiaxing | CC BY 4.0 | split, badges removed, reduced |
+| `cars/hatchback` | [Tata Altroz 3D](https://github.com/anjalafghan/tata-altroz-3d) | Anjal Afghan | CC BY 4.0 | split, mirrored to left-hand drive, lettering and plates removed |
+| `cars/supercar` | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | Eric Chadwick, Darmstadt Graphics Group | CC BY 4.0 | split, emblem and plate removed |
+| `cars/traffic_*` | [Generic passenger car pack](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5) | Comrade1280 | CC BY 4.0 | one file per car |
+| `cars/city_bus` `cars/motorcycle` `props/traffic_light` | [mint free-3d-models](https://github.com/mintdotgg/free-3d-models) | mint.gg, AI-made | CC0 | reduced |
+| Guns, grenades, gear, `combat_knife`, `hand_axe` | [sint-3d arsenal](https://github.com/inhabitants/sint-3d) | Sint.fyi, AI-made | CC BY 4.0 | turned to face +Z, `muzzle` added |
+| `baseball_bat` `machete` `crowbar` (crowbar_01) `pipe_wrench` `sledgehammer` (sledgehammer_01) `scoped_bolt_rifle` (bolt_action_rifle_7_62) | [Poly Haven](https://polyhaven.com/models) | Poly Haven | CC0 | reduced |
+| `phones/phone_expensive` | [iPhone 17 Pro Max](https://sketchfab.com/3d-models/iphone-17-pro-max-87fc1df741384124a8ce0226d2b2058d) | MajdyModels | CC BY 4.0 | logo removed, screen made separate |
+| `phones/phone_cheap` | [Old Phone](https://opengameart.org/content/old-phone) | OpenGameArt | CC0 | screen made separate |
+| `people/*`, `animations/male`, `animations/female` | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Microsoft | MIT (`LICENSE-Rocketbox.txt`) | reduced; José is Wood_Male_01 recoloured, with a sombrero |
+| `animations/actions` | [Universal Animation Library 1 and 2](https://quaternius.com) | Quaternius | CC0 | moved onto the Rocketbox skeleton |
+| Props below | Poly Haven, `https://polyhaven.com/a/<name>` | Poly Haven | CC0 | reduced |
+| `textures/*` | Poly Haven, same names | Poly Haven | CC0 | resized |
+| `sky/*` | Poly Haven: day kloofendal_48d_partly_cloudy_puresky, golden_hour belfast_sunset_puresky, dusk qwantani_dusk_2_puresky, night qwantani_night_puresky, overcast kloofendal_overcast_puresky | Poly Haven | CC0 | turned into JPG |
+| `chancla` `sombrero` `police_lightbar` `taxi_sign` `palm` `palm_tall` `saguaro` `papel_picado` `pinata` `street_light` `guardrail` `highway_sign` | made for this game | | free to use | |
+
+Poly Haven props: `aircon_unit` (exterior_aircon_unit), `ammo_box`, `apartment_facade_kit` (modular_urban_apartments_facade), `barrel` (Barrel_01), `boombox`, `boulder_01`, `boulder_02` (namaqualand_boulder_02), `cafe_table_set` (outdoor_table_chair_set_01), `cardboard_box_01`, `cash_register` (CashRegister_01), `chainlink_fence_kit` (modular_chainlink_fence), `coffee_cart` (CoffeeCart_01), `covered_car`, `fire_escape_kit` (modular_fire_escape), `fire_hydrant`, `garden_gnome`, `grass` (grass_medium_01), `lifebuoy`, `manhole_cover` (water_manhole_cover), `metal_trash_can`, `old_tyre`, `painted_wooden_bench`, `payphone` (korean_public_payphone_01), `picnic_table` (wooden_picnic_table), `planter_box_01`, `plastic_chair` (plastic_monobloc_chair_01), `plastic_crate_01`, `potted_plant` (potted_plant_01), `power_box` (power_box_01), `propane_tank`, `road_barrier` (concrete_road_barrier), `rollershutter_door`, `security_camera` (security_camera_01), `shrub_03`, `shutter_window` (rollershutter_window_01), `soccer_ball` (football), `sofa` (Sofa_01), `steel_shelves` (steel_frame_shelves_01), `street_lamp_old` (street_lamp_01), `street_lamp_wall` (street_lamp_02), `street_rat`, `street_seating` (modular_street_seating), `succulent` (cheiridopsis_succulent), `television` (Television_01), `tool_chest` (metal_tool_chest), `trashbag`, `tree_island` (island_tree_02), `tree_jacaranda` (jacaranda_tree), `tree_quiver` (quiver_tree_01), `utility_box_01`, `utility_box_02`, `wet_floor_sign` (WetFloorSign_01), `wooden_crate_01`, `wooden_pier_kit` (modular_wooden_pier).
+
+**Trademarks.** These licences cover the 3D models, not the makers' brands. Badges, logos and plates are gone, but the Mustang, Tesla, Odyssey and iPhone shapes can still be recognised. That is normal for a free fan game. Before selling it, swap them or get advice. Give them made-up names in the game.
+
+## What could not be had for free without an account
+
+| Wanted | Where it is | Best free thing here |
+|---|---|---|
+| Detailed motorcycle, bus and taxi | Sketchfab, free with a login | `motorcycle`, `city_bus`, and `sedan` with `taxi_sign` |
+| Hands up, cowering and rifle-holding clips | Mixamo, free with an Adobe login, but its files may not be shared on their own in a public repository | pose them in code |
+| Radio songs with English singing | paid music libraries | instrumental tracks |
+| Studio voice actors | paid | Kokoro voices, one per character |
