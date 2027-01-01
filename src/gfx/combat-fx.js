@@ -180,7 +180,7 @@ function combatFxInit() {
     c.arc(64, 65, 12, 0, TAU);
     c.fill();
   };
-  const blood = { color: 0x6a0505, roughness: 0.22, envMapIntensity: 0.7 };
+  const blood = { color: 0x260101, roughness: 0.3, envMapIntensity: 0.35 };
   CFX.mark = {
     hole: mark(fxTex(11, hole('#4c463f', 'rgba(205,198,186,.5)')), {}, 130),
     metal: mark(fxTex(12, hole('#d8d8da', 'rgba(190,190,195,.55)')), { metalness: 0.6, roughness: 0.35 }, 90),
@@ -227,7 +227,7 @@ function combatFxInit() {
         }
         c.fillRect(44, 44, 40, 40);
       }),
-      Object.assign({}, blood, { roughness: 0.1, envMapIntensity: 1 }),
+      Object.assign({}, blood, { roughness: 0.16, envMapIntensity: 0.5 }),
       60,
     ),
   };

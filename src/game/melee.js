@@ -429,6 +429,12 @@ function combatUpd(dt) {
       }
     }
     if (p.kid) continue;
+    if (p.hp < (p.hpl === undefined ? p.hp : p.hpl) - 1.5) cry(p);
+    p.hpl = p.hp;
+    if (p.dead && p.dt > 0.45 && !p.fell) {
+      p.fell = 1;
+      sfxAt('fall', p.x, p.y);
+    }
     if (p.bleed > 0 && !p.dead && !p.boss) {
       p.bleed = Math.max(0, p.bleed - dt * 0.35);
       hurt(p, p.bleed * dt, 'bleed');

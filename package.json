@@ -9,7 +9,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/physics.js && node test/missions.js",
+    "test": "node test/physics.js && node test/combat.js && node test/missions.js",
     "build-win": "electron-builder --win --x64 --publish never"
   },
   "dependencies": {

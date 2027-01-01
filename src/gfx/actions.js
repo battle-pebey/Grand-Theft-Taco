@@ -4,6 +4,7 @@
    RChar.pose calls actionPre before the animation mixer runs and actionPost after it.
    s.p is the person from the game (P or an entry of PED); this file only reads from it.
    ===================================================================== */
+const FIDGET = ['look_around', 'breathe', 'yawn', 'arms_folded', 'shake_head'];
 const ACT = { clips: {}, ready: false };
 const LEGS = /Pelvis|Thigh|Calf|Foot|Toe|^Bip01\./;
 function loadActions() {
@@ -26,6 +27,21 @@ function loadActions() {
         }
         ACT.ready = true;
         ok();
+        // small things people do while they stand around; not worth waiting for
+        new THREE.GLTFLoader().load(
+          'models/animations/male.glb',
+          (m) => {
+            for (const c of m.animations)
+              if (FIDGET.includes(c.name) || /^(walk|run)_hurt$/.test(c.name)) {
+                c.tracks = c.tracks.filter(
+                  (t) => t.name.endsWith('.quaternion') || /^Bip01(_Pelvis)?\.position$/.test(t.name),
+                );
+                ACT.clips[c.name] = c;
+              }
+          },
+          undefined,
+          () => {},
+        );
       },
       undefined,
       (e) => {
@@ -54,6 +70,12 @@ const PATH = {
   backslap: ['R', [0.36, 1.42, 0.2], [-0.08, 1.52, 0.58], [-0.66, 1.42, 0.16], [0.7, 0, -0.7]],
   slash: ['R', [-0.6, 1.5, -0.06], [-0.04, 1.28, 0.6], [0.4, 1.06, 0.3], [-0.7, 0.3, 0.8]],
   backslash: ['R', [0.34, 1.2, 0.2], [-0.06, 1.28, 0.6], [-0.66, 1.46, 0.1], [0.7, 0, -0.7]],
+};
+/* in first person the recorded jab and cross pass below the eyes, so they follow these instead */
+const EYE = {
+  jab: ['L', [0.13, 1.42, 0.3], [0, 1.55, 0.74], [0.1, 1.46, 0.45], [0.2, -0.3, -0.1]],
+  cross: ['R', [-0.13, 1.42, 0.28], [0, 1.55, 0.76], [-0.1, 1.46, 0.45], [-0.2, 0.35, 0.1]],
+  haymaker: ['R', [-0.5, 1.5, 0.2], [0.02, 1.54, 0.7], [0.3, 1.38, 0.4], [-0.5, 0.35, 0.6]],
 };
 
 /* choose the recorded moves for this frame. Returns true when they control the whole body */
@@ -105,6 +127,36 @@ function actionPre(rc, s, dt) {
       use('jump_land', 0.13 + k * 0.85, !moving || P.land0 > 0.4, moving ? 0.45 * (1 - k) : 1 - k * k);
     } else if (p.crouch) {
       use(moving ? 'sneak_walk' : 'sneak_idle', moving ? (s.wk * 0.52) % 2 : (s.t * 0.6) % 2.9);
+    }
+    // the character you play: fidgets when left alone, limps when badly hurt
+    if (me) {
+      if (s.st !== 'idle' || s.aim || s.guard || s.talk || p.mv || p.fl || p.crouch || P.rl > 0 || P.land > 0) {
+        rc.fi = null;
+        rc.ft = rnd(5, 9);
+      } else if (!rc.fi) {
+        if ((rc.ft = (rc.ft || 0) - dt) < 0) {
+          const one = !rc.wm || WPN[rc.wm.userData.w].hold !== 2;
+          const n = pick(one ? FIDGET : ['look_around', 'breathe']);
+          if (ACT.clips[n]) rc.fi = { n, t: 0 };
+        }
+      } else {
+        const d = ACT.clips[rc.fi.n].duration;
+        rate = 5;
+        rc.fi.t += dt;
+        if (rc.fi.t < d - 0.25) use(rc.fi.n, rc.fi.t);
+        else {
+          rc.fi = null;
+          rc.ft = rnd(6, 14);
+        }
+      }
+      const v = (s.sp || 0) / 1.12 / U,
+        h = v > 3 ? 'run_hurt' : 'walk_hurt';
+      if (s.st === 'walk' && v > 0.6 && (P.limp > 0 || P.hp < 22) && !air && !s.aim && !p.crouch && ACT.clips[h]) {
+        rate = 6;
+        rc.lt =
+          ((rc.lt || 0) + dt * (v > 3 ? clamp(v / 5, 0.7, 1.7) : clamp(v / 0.9, 0.7, 2.4))) % ACT.clips[h].duration;
+        use(h, rc.lt);
+      }
     }
     const q = p.mv;
     if (q) {
@@ -308,8 +360,10 @@ function actionPost(rc, s, dt) {
     rc.m.rotation.z = rc.tip[1];
     const k = Math.max(Math.abs(rc.tip[0]), Math.abs(rc.tip[1])) / 1.45;
     rc.m.position.y += k * 1.9;
-    rc.m.position.z -= rc.tip[0] * 7;
-  } else rc.m.rotation.z = 0;
+    // keep the middle of the body, not the feet, where the game has the person
+    rc.m.position.z -= Math.sin(rc.tip[0]) * 11;
+    rc.m.position.x = Math.sin(rc.tip[1]) * 11;
+  } else rc.m.rotation.z = rc.m.position.x = 0;
   // a hit throws the chest and head the way the bullet or fist was going
   if (p.fl && up) {
     const u = 1 - p.fl.t / p.fl.t0,
@@ -334,7 +388,7 @@ function actionPost(rc, s, dt) {
   const q = p.mv;
   if (q && up) {
     const m = MOVES[q.k],
-      w = PATH[q.k],
+      w = PATH[q.k] || (s.eye && EYE[q.k]),
       a = clamp(q.t / m.hit, 0, 1),
       b = clamp((q.t - m.hit) / (m.dur - m.hit), 0, 1);
     if (w) {
@@ -359,6 +413,13 @@ function actionPost(rc, s, dt) {
         rc.point('R_Calf', 'R_Foot', 0, -1, lerp(-0.3, 0.1, ext), lift);
       }
     }
+  }
+  if (up && s.eye && s.guard) {
+    // keep the guard where the eyes can see it
+    const b = Math.sin(s.t * 2.2) * 0.008,
+      on = q ? (PATH[q.k] || EYE[q.k] || [])[0] : 0;
+    if (on !== 'L') rc.reach('L', 0.13, 1.44 + b, 0.44, 0.7, -1, 0);
+    if (on !== 'R') rc.reach('R', -0.15, 1.45 - b, 0.46, -0.7, -1, 0);
   }
   if (up && (q || s.guard)) {
     rc.grip('L', 1);
@@ -416,7 +477,7 @@ function holdWeapon(rc, s, dt) {
   const rl = me && P.rl > 0 ? 1 - P.rl / P.rl0 : -1,
     rec = me ? P.rec : Math.max(0, p.rec || 0) * 0.5,
     aim = s.aim;
-  if (!two && !aim && rl < 0) return followHand(rc);
+  if (!two && !aim && rl < 0 && !s.eye) return followHand(rc);
   const pitch = aim ? s.pitch || 0 : 0,
     c = Math.cos(pitch),
     sn = Math.sin(pitch),
@@ -429,7 +490,10 @@ function holdWeapon(rc, s, dt) {
     const r = 0.3;
     g = [-0.12, 1.39 + sn * r, c * r - 0.01, 0, pitch];
   } else if (aim) g = [-0.03, 1.47 + sn * 0.56, 0.02 + c * 0.54, 0, pitch];
-  else if (two) {
+  else if (s.eye) {
+    const b = moving ? Math.sin(s.wk * PI) * 0.012 : Math.sin(s.t * 1.6) * 0.004;
+    g = two ? [-0.16, 1.33 + b, 0.27, 0.16, 0.02] : [-0.14, 1.38 + b, 0.44, 0.1, 0.06];
+  } else if (two) {
     const b = moving ? Math.sin(s.wk * PI) * 0.03 : Math.sin(s.t * 1.6) * 0.006;
     g = [-0.17, 1.06 + b, 0.2, 0.75, -0.38];
   } else g = [-0.1, 1.3, 0.4, 0.2, 0.1];
@@ -484,9 +548,7 @@ function holdWeapon(rc, s, dt) {
   rc.reach('L', lx - F[0] * 0.05 + (two ? 0.03 : 0.05), ly - 0.045, lz - F[2] * 0.07, 0.6, -1, 0.05);
   rc.palm(
     'L',
-    two
-      ? [F[0] * 0.45 + R2[0] * 0.8, F[1] * 0.45 + 0.2, F[2] * 0.45 + R2[2] * 0.8]
-      : [F[0] - 0.45, F[1] - 0.1, F[2]],
+    two ? [F[0] * 0.45 + R2[0] * 0.8, F[1] * 0.45 + 0.2, F[2] * 0.45 + R2[2] * 0.8] : [F[0] - 0.45, F[1] - 0.1, F[2]],
     two ? F : [0.35, 1, 0],
   );
   rc.grip('L', 0.7);

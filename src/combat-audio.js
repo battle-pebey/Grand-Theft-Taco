@@ -1,30 +1,97 @@
 'use strict';
 /* =====================================================================
    Gun and fight sounds. A shot is built in layers: the crack, the body, the thump, the action moving, and the
-   street answering. Recordings in sounds/ replace them where the file exists (see SAMPLES).
+   street answering. Recordings in models/sounds replace them as soon as they have loaded (see SAMPLES).
    ===================================================================== */
-/* SFX name -> files to pick from at random. Filled from sounds/weapons and sounds/fight. */
-const SAMPLES = {};
+/* SFX name -> recordings to pick from at random: [folder, names, pitch]. Kinds of gun share recordings at different
+   pitches, so no two sound quite the same. The first use of each loads it; warmSounds loads the common ones early. */
+const SAMPLES = {
+  pistol: ['weapons', 'pistol_1 pistol_2'],
+  pocketpistol: ['weapons', 'pistol_light', 1.08],
+  combatpistol: ['weapons', 'pistol_silenced'],
+  snubrevolver: ['weapons', 'revolver_1 revolver_2', 1.15],
+  cowboyrevolver: ['weapons', 'revolver_1 revolver_2'],
+  revolver: ['weapons', 'revolver_1 revolver_2', 0.84],
+  pistol50: ['weapons', 'pistol_heavy_1 pistol_heavy_2', 0.92],
+  appistol: ['weapons', 'pistol_light', 1.15],
+  smg: ['weapons', 'smg_1 smg_2'],
+  microsmg: ['weapons', 'smg_1 smg_2', 1.12],
+  drumsmg: ['weapons', 'smg_1 smg_2', 0.86],
+  shotgun: ['weapons', 'shotgun_1 shotgun_2'],
+  sawnoff: ['weapons', 'shotgun_1 shotgun_2', 1.1],
+  doublebarrel: ['weapons', 'shotgun_1 shotgun_2', 0.9],
+  rifle: ['weapons', 'rifle_ar_1 rifle_ar_2'],
+  ar: ['weapons', 'rifle_1 rifle_2 rifle_3'],
+  compactrifle: ['weapons', 'rifle_1 rifle_2 rifle_3', 1.1],
+  battlerifle: ['weapons', 'rifle_1 rifle_2 rifle_3', 0.88],
+  sniper: ['weapons', 'sniper_1'],
+  marksman: ['weapons', 'sniper_1', 1.15],
+  heavysniper: ['weapons', 'sniper_1', 0.78],
+  heavy: ['weapons', 'rifle_1 rifle_2 rifle_3', 0.84],
+  rpg: ['weapons', 'rocket_launch'],
+  rocket: ['weapons', 'rocket_launch', 1.1],
+  'pistol far': ['weapons', 'pistol_far'],
+  'smg far': ['weapons', 'pistol_far', 1.15],
+  'shotgun far': ['weapons', 'shotgun_far'],
+  'rifle far': ['weapons', 'rifle_far'],
+  'sniper far': ['weapons', 'sniper_far'],
+  'heavy far': ['weapons', 'rifle_far', 0.85],
+  dry: ['weapons', 'empty_click'],
+  reload: ['weapons', 'reload_1 reload_2 reload_3 reload_4'],
+  shell: ['weapons', 'shell_1 shell_2 shell_3'],
+  clang: ['weapons', 'bullet_metal_1 bullet_metal_2'],
+  ricochet: ['weapons', 'bullet_wall'],
+  boom: ['weapons', 'explosion_1 explosion_2 explosion_3'],
+  punch: ['fight', 'punch_1 punch_2 punch_3'],
+  punchHard: ['fight', 'punch_hard_1 punch_hard_2 punch_hard_3'],
+  kick: ['fight', 'kick_1 kick_2'],
+  slap: ['fight', 'chancla_slap'],
+  whoosh: ['fight', 'swing_light_1 swing_light_2'],
+  stab: ['fight', 'stab'],
+  flesh: ['fight', 'punch_1 punch_3', 0.8],
+  headshot: ['fight', 'bone'],
+  fall: ['fight', 'body_fall'],
+  hurt: ['people', 'man1_hurt_1 man1_hurt_2 man1_hurt_3'],
+  hurtM: ['people', 'man1_hurt_1 man1_hurt_2 man1_hurt_3 man2_hurt_1 man2_hurt_2 man2_hurt_3'],
+  hurtF: ['people', 'woman1_hurt_1 woman1_hurt_2 woman2_hurt_1 woman2_hurt_2'],
+  dieM: ['people', 'man1_death man2_death'],
+  dieF: ['people', 'woman1_death woman2_death'],
+};
+for (const k in SAMPLES) {
+  const [dir, names, rate = 1] = SAMPLES[k];
+  SAMPLES[k] = { files: names.split(' ').map((n) => `models/sounds/${dir}/${n}.ogg`), rate };
+}
 const SMP = {};
+function loadSound(f) {
+  if (SMP[f]) return SMP[f];
+  const q = (SMP[f] = { b: null });
+  // XMLHttpRequest underneath: fetch() refuses the file: addresses of the desktop app
+  new THREE.FileLoader().setResponseType('arraybuffer').load(
+    f,
+    (d) =>
+      AU.ctx.decodeAudioData(
+        d,
+        (b) => (q.b = b),
+        () => {},
+      ),
+    undefined,
+    () => {},
+  );
+  return q;
+}
+const warmSounds = () => {
+  if (AU.ok) for (const k in SAMPLES) SAMPLES[k].files.forEach(loadSound);
+};
+/* plays a recording; false if there is none yet, so that the caller can synthesize the sound instead */
 function sample(name, v = 1, rate = 1) {
   const l = SAMPLES[name];
   if (!l || !AU.ok) return false;
-  const f = pick(l),
-    q = SMP[f];
-  if (!q) {
-    SMP[f] = { b: null };
-    fetch(f)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-      .then((b) => AU.ctx.decodeAudioData(b))
-      .then((b) => (SMP[f].b = b))
-      .catch(() => (SMP[f].bad = true));
-    return false;
-  }
+  const q = loadSound(pick(l.files));
   if (!q.b) return false;
   const s = AU.ctx.createBufferSource(),
     g = AU.ctx.createGain();
   s.buffer = q.b;
-  s.playbackRate.value = rate * rnd(0.96, 1.04);
+  s.playbackRate.value = l.rate * rate * rnd(0.96, 1.04);
   g.gain.value = v;
   s.connect(g);
   g.connect(AU.sfx);
@@ -75,6 +142,7 @@ Object.assign(SFX, {
     tone(900, 0, 0.02, { type: 'square', v: 0.04 });
   },
   reload(cat = 'pistol', len = 1.5, v) {
+    if (!(cat === 'shotgun' && len > 2.1) && sample('reload', 0.8)) return;
     if (cat === 'shotgun' && len > 2.1) for (let t = 0.3; t < len - 0.4; t += 0.36) mag(t, 0.8);
     else {
       mag(len * 0.2, 1.1); // out
@@ -83,7 +151,6 @@ Object.assign(SFX, {
     SFX.rack(len * 0.9);
   },
   rack(t = 0) {
-    if (!t && sample('rack', 0.8)) return;
     noise(t, 0.05, { ft: 'bandpass', f: 1500, q: 2, v: 0.24 });
     noise(t + 0.09, 0.05, { ft: 'bandpass', f: 2100, q: 2, v: 0.26 });
     tone(210, t + 0.09, 0.05, { type: 'square', to: 120, v: 0.06 });
@@ -150,7 +217,27 @@ for (const w of WORD) {
       tone(150, 0, 0.16, { type: 'triangle', to: 46, v: 0.6 });
       noise(0, 0.12, { f: 900, fTo: 200, v: 0.35 });
     };
-  else if (WPN[w].dmg) SFX[w] = (v = 1, far = 0) => sample(w, v) || sample(WPN[w].cat, v) || gunShot(w, v, far);
+  else if (WPN[w].dmg)
+    SFX[w] = (v = 1, far = 0) =>
+      (far > 0.4 && !WPN[w].quiet && sample(WPN[w].cat + ' far', v)) ||
+      sample(w, v) ||
+      sample(WPN[w].cat, v) ||
+      gunShot(w, v, far);
+}
+/* sounds from the old table that have recordings now */
+for (const k of ['boom', 'slap', 'whoosh', 'hurt']) {
+  const old = SFX[k];
+  SFX[k] = (...a) => sample(k, k === 'whoosh' ? 0.5 : 0.9) || old(...a);
+}
+SFX.kick = () => sample('kick', 0.9) || SFX.punchHard();
+SFX.fall = () => sample('fall', 0.7) || SFX.thud();
+/* somebody cries out; quieter with distance, and not at every pellet */
+function cry(p) {
+  const d = dist(p.x, p.y, CAM.x, CAM.y);
+  if (d > 900 || p.kid || p.cryT > G.t) return;
+  p.cryT = G.t + 0.7;
+  const f = /^Female/.test(RB.map[p.look] || '') ? 'F' : 'M';
+  sample((p.dead || p.hp <= 0 ? 'die' : 'hurt') + f, 0.75 / (1 + d / 220), p.pv || (p.pv = rnd(0.92, 1.08)));
 }
 /* the same as sfxAt, but a gun down the street is quieter and duller than one beside you */
 function gunAt(w, x, y) {

@@ -22,7 +22,9 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Basics: helpers, settings, saves, input | `src/core.js` |
 | World data: land, sea, roads, buildings, props | `src/world.js` |
 | Solid things and hitboxes | `src/game/collision.js` |
-| Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` |
+| Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` (models), `src/gfx/combat-fx.js` (flashes, tracers, casings, holes, blood, crosshair) |
+| Fists, hits, drivers and riders | `src/game/melee.js` |
+| Recorded moves, hands on weapons | `src/gfx/actions.js` |
 | Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js`, `src/gfx/vehicles.js` |
 | NPCs | `src/game/npc.js`, `src/game/people.js` |
 | Player | `src/game/player.js` |
@@ -31,7 +33,7 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Map | `src/map.js` |
 | Interface | `src/ui/`, `src/style.css` |
 | Graphics | `src/gfx/`: terrain, streets, buildings, plants, sky, people, camera |
-| Sound and voices | `src/audio.js` |
+| Sound and voices | `src/audio.js`, `src/combat-audio.js` (guns and fights) |
 | Start-up and main loop | `src/main.js` |
 
 `src/game/` decides what happens and never draws; `src/gfx/sync.js` copies it to the 3D scene every frame. One metre is 14.4 units.
@@ -42,6 +44,7 @@ These need [Playwright](https://playwright.dev) (`npm i -D playwright`).
 
 ```
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
+node test/combat.js      guns, hits by body part, fists, drivers, riders, jumping, children cannot be hurt
 node test/missions.js    plays every mission, ending and side quest to the end
 node test/desktop.js     the desktop app captures the mouse again after menus
 ```

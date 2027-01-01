@@ -487,6 +487,7 @@ function syncPed(dt) {
         sp: Math.hypot(P.vx, P.vy) * 1.15,
         aim: aim && !P.mv ? (WPN[P.wp].hold === 1 ? 'one' : 'two') : 0,
         p: P,
+        eye,
         guard: P.stT > 0 && WPN[P.wp].mel && !cut2,
         pitch: clamp(-CAM.pitch * 0.8, -0.7, 0.7),
         t: G.t,

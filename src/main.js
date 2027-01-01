@@ -332,6 +332,7 @@ function resetWorld() {
 function startGame(m) {
   audioInit();
   warmWeapons();
+  warmSounds();
   if (!m) SAVE.char = SAVE.char || 'brad';
   resetWorld();
   G.state = 'play';
