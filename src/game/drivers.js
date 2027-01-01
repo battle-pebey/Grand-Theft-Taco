@@ -231,7 +231,7 @@ function riskPlan(e, k, s, gap = 620) {
 /* sends the car; returns how long the runner should hesitate so the two meet */
 function sendSpeeder(who, q, side) {
   const v = mkVeh(pick(['sport', 'sedan', 'suv', 'lowrider']), q.x, q.y, Math.atan2(q.dy, q.dx), {
-    d: { t: 'speed', who, dx: q.dx, dy: q.dy, life: q.D / SPEED + 2.5, sp: SPEED },
+    d: { t: 'speed', who, dx: q.dx, dy: q.dy, life: q.D / SPEED + 2.5, sp: SPEED, e: q.e, lane: q.lane },
     vx: q.dx * SPEED,
     vy: q.dy * SPEED,
   });
@@ -265,14 +265,24 @@ function speederUpd(v, dt) {
     sfxAt('horn', v.x, v.y);
   }
   const t = f / d.sp,
-    ax = ox + (w.vx || 0) * t * (w === P ? 0.9 : 0),
-    ay = oy + (w.vy || 0) * t * (w === P ? 0.9 : 0),
-    base = Math.atan2(d.dy, d.dx),
-    aim = f < 330 || w === P ? clamp(angDiff(base, Math.atan2(ay, ax)), -0.4, 0.4) : 0;
+    base = Math.atan2(d.dy, d.dx);
+  let aim = f < 330 ? clamp(angDiff(base, Math.atan2(oy, ox)), -0.4, 0.4) : 0;
   // for the player the speed adapts, so the car gets there when they do
-  if (w === P && d.cross) {
-    const left = d.cross - G.t;
-    if (left > 0.15) d.sp = clamp(f / left, 430, 760);
+  if (w === P) {
+    const a = N[d.e.a],
+      b = N[d.e.b],
+      ux = (b.x - a.x) / d.e.len,
+      uy = (b.y - a.y) / d.e.len,
+      off = (x, y) => -(x - a.x) * uy + (y - a.y) * ux, // how far from the middle of the road
+      wP = off(w.x, w.y),
+      vP = -w.vx * uy + w.vy * ux,
+      left = (d.lane - wP) / (vP || 1),
+      edge = d.e.hw - VM[v.m].w / 2 - 4;
+    if (left > 0.15) d.sp = clamp(f / left, 380, 820);
+    // stay on the road: whoever reached the other pavement got away with it
+    const to = clamp(off(w.x + w.vx * t, w.y + w.vy * t), -edge, edge),
+      dir = d.dx * ux + d.dy * uy;
+    aim = f < 420 ? clamp(Math.atan2((to - off(v.x, v.y)) * dir, Math.max(f, 40)), -0.4, 0.4) : 0;
   }
   v.a += clamp(angDiff(v.a, base + aim), -2.6 * dt, 2.6 * dt);
   v.vx = Math.cos(v.a) * d.sp;
@@ -295,7 +305,7 @@ function crossRisk(dt) {
     const x = P.x + (P.vx / ps) * look,
       y = P.y + (P.vy / ps) * look,
       e = roadAt(x, y, -8);
-    if (!e || !e.drive || (i && i.d < 0)) continue;
+    if (!e || !e.drive || e.dk || (i && i.d < 0)) continue;
     const a = N[e.a],
       b = N[e.b],
       ux = (b.x - a.x) / e.len,
@@ -315,8 +325,6 @@ function crossRisk(dt) {
     if (rnd() >= 0.1) return;
     RISK.hit++;
     sendSpeeder(P, q, 1);
-    const v = VEH[VEH.length - 1];
-    v.d.cross = G.t + (look + e.hw * 0.5) / ps;
     return;
   }
 }

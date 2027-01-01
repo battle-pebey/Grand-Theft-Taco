@@ -109,14 +109,14 @@ const checks = () => {
 
   // jobs are not tied to looks
   const seenLooks = {};
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 60000; i++) {
     const m = persona(null, { rg: 'sc' });
     if (CIV.includes(m.look)) (seenLooks[m.look] = seenLooks[m.look] || []).push(m.pay);
   }
   const avg = Object.values(seenLooks).map((l) => l.reduce((a, b) => a + b, 0) / l.length);
   ok(
     'pay does not depend on looks',
-    Object.keys(seenLooks).length >= 14 && Math.max(...avg) - Math.min(...avg) < 0.5,
+    Object.keys(seenLooks).length >= 14 && Math.max(...avg) - Math.min(...avg) < 0.2,
     avg.map((n) => n.toFixed(2)).join(' '),
   );
   const pats = Array.from({ length: 300 }, () => persona('civ0').pat);
