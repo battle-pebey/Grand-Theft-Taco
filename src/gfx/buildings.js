@@ -199,20 +199,20 @@ function house3(B, b, o = {}) {
   const fr = b.rural ? [true, false, false, false] : frontOf(b);
   if (!fr.some((q) => q)) fr[0] = true;
   const pal = [
-    '#e9dfc8',
-    '#d98a4e',
-    '#c5573d',
-    '#e0b04a',
-    '#7fae9f',
-    '#c98a93',
-    '#8aa6b5',
-    '#ede6d6',
-    '#b9c49a',
-    '#a98bb0',
-    '#d9a08f',
-    '#dcbf7e',
-    '#86a7a3',
-    '#efe3c9',
+    '#ddd3bf',
+    '#c08452',
+    '#a9573f',
+    '#cba056',
+    '#86a396',
+    '#b58a8c',
+    '#8d9ea8',
+    '#e2dccf',
+    '#adb394',
+    '#9a8d9c',
+    '#c69a87',
+    '#cdb383',
+    '#8a9c98',
+    '#e4d9c3',
   ];
   const col =
     o.col ||
@@ -265,6 +265,7 @@ function house3(B, b, o = {}) {
     });
   });
   const top = gy + Ht;
+  facadeTrim(B, b, { sides, fr, fl, fh, Ht, gy, mod, tall, col, st, shop, seed: b.seed });
   const tile = o.tile !== undefined ? o.tile : !tall && r() < (b.rural ? 0.7 : 0.36);
   if (tile) {
     B.hip(x, z, w, d, top, Math.min(w, d) * 0.24, 7);
@@ -326,6 +327,7 @@ function house3(B, b, o = {}) {
       }
     }
     if (tall) {
+      roofPlant(P, x, z, w, d, top, r, mod);
       P.color(lin('#8d8f90')).cyl(x + w * 0.5, top + 20, z + d * 0.5, 1, 0.4, 60, 6);
       P.color([3, 0.1, 0.1]).sph(x + w * 0.5, top + 81, z + d * 0.5, 1.8, 1.8, 1.8, 6, 5);
     }
@@ -398,6 +400,87 @@ function house3(B, b, o = {}) {
     }
     for (const y of [5, 11]) P.box(x + w / 2, gy + y, z + d + 44, w + 48, 1.8, 1.2);
   }
+}
+/* real depth on the facades, so the sun draws shadows on them: plinth, corner stones, window sills and heads,
+   string courses, a stepped cornice, downpipes; slabs, fins and a lobby canopy on the modern blocks */
+function facadeTrim(B, b, o) {
+  const P = B.P,
+    { sides, fr, fl, fh, Ht, gy, mod, col, st, seed } = o,
+    ang = [0, PI / 2, PI, -PI / 2],
+    sm = lin(shade(col, 0.22)),
+    dk = lin(shade(col, -0.3)),
+    stone = lin('#a89f90'),
+    fH = Ht / fl;
+  sides.forEach((s, k) => {
+    const L = dist(s[0], s[1], s[2], s[3]),
+      n = Math.max(1, Math.round(L / 44)),
+      bay = L / n,
+      f = fr[k];
+    P.with(M4.mul(M4.t((s[0] + s[2]) / 2, gy, (s[1] + s[3]) / 2), M4.ry(ang[k])), () => {
+      if (mod) {
+        const metal = lin(st[0] === 'curt' ? '#3d444a' : '#b5b1a8');
+        for (let q = 1; q <= fl; q++) P.color(metal).box(0, q * fH - 1.2, 0.9, L + 1.8, 2.6, 1.8);
+        for (let i = 0; i <= n; i++) P.color(metal).box(-L / 2 + i * bay, (Ht + fH) / 2, 1.5, 1.7, Ht - fH, 3);
+        if (f && L > 80) {
+          P.color(lin('#33383c')).box(0, fH - 4, 13, Math.min(L * 0.5, 96), 2.6, 26);
+          P.color([1.5, 1.25, 0.9]).box(0, fH - 5.5, 13, Math.min(L * 0.5, 96) - 8, 0.5, 20);
+        }
+        return;
+      }
+      P.color(stone).box(0, 3.4, 0.7, L + 1.4, 6.8, 1.4);
+      if (!f) return;
+      for (const e of [-1, 1])
+        for (let y = 7, i = 0; y < Ht - 8; y += 9.2, i++)
+          P.color(sm).box(e * (L / 2 - (i % 2 ? 2.6 : 3.8)), y + 4.4, 0.6, i % 2 ? 5.2 : 7.6, 8.4, 1.2);
+      if (fl > 1) P.color(sm).box(0, fH - 1, 1.1, L + 2, 2.8, 2.2);
+      P.color(sm).box(0, Ht - 5.5, 1.3, L + 2.6, 2.6, 2.6);
+      P.color(sm).box(0, Ht - 2.4, 2.1, L + 4.2, 3.6, 4.2);
+      for (let i = 0, m = Math.round(L / 11); i < m; i++)
+        P.color(sm).box(-L / 2 + ((i + 0.5) * L) / m, Ht - 8, 1, 3.4, 2.6, 2);
+      for (let q = 1; q < Math.min(fl, 9); q++)
+        for (let i = 0; i < n; i++) {
+          if (h2(i, q + k * 9, seed) >= 0.82) continue; // same dice as the wall: no window here
+          const x = -L / 2 + (i + 0.5) * bay,
+            y = q * fH;
+          if (st[0] === 'arch') continue;
+          P.color(sm).box(x, y + fH * 0.215, 1.5, bay * 0.56, 1.7, 3);
+          P.color(sm).box(x, y + fH * 0.805, 1.1, bay * 0.56, 2.2, 2.2);
+        }
+      const e = h2(seed, k) < 0.5 ? -1 : 1;
+      P.color(dk).cyl(e * (L / 2 - 9.5), 2, 2, 0.85, 0.85, Ht - 8, 6);
+    });
+  });
+}
+/* lift house, louvred plant, ducts, cooling fans and a mast base on top of a tower */
+function roofPlant(P, x, z, w, d, top, r, mod) {
+  const cx = x + w / 2,
+    cz = z + d / 2,
+    a = w * 0.44,
+    c = d * 0.4,
+    h = 26 + r() * 20;
+  P.color(lin(mod ? '#70777c' : '#a39c90')).box(cx, top + h / 2, cz, a, h, c);
+  P.color(lin('#3b4044'));
+  for (let y = 5; y < h - 3; y += 3.2) {
+    P.box(cx, top + y, cz + c / 2 + 0.5, a * 0.8, 1.1, 1);
+    P.box(cx + a / 2 + 0.5, top + y, cz, 1, 1.1, c * 0.8);
+  }
+  P.color(lin('#8f9497')).box(cx, top + h + 1, cz, a + 4, 2, c + 4);
+  for (let i = 0; i < 3; i++) {
+    const X = x + w * (0.2 + i * 0.3),
+      Z = z + d * 0.87;
+    P.color(lin('#a5a9ab')).box(X, top + 6, Z, 17, 12, 13);
+    P.color(lin('#2b2e31')).cyl(X, top + 12, Z, 5.4, 5.4, 1, 12);
+  }
+  P.color(lin('#9ba0a3')).tube(
+    [
+      [x + w * 0.16, top + 5, z + d * 0.2],
+      [x + w * 0.5, top + 5, z + d * 0.2],
+      [x + w * 0.5, top + 5, z + d * 0.34],
+    ],
+    2.6,
+    8,
+    0,
+  );
 }
 const pick2 = (r, a) => a[Math.floor(r() * a.length)];
 const LM3 = {
@@ -1374,15 +1457,9 @@ function buildBuildings() {
     roughness: 1,
     metalness: 1,
     vertexColors: true,
-    envMapIntensity: 0.8,
+    envMapIntensity: 1,
   }));
-  m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <color_fragment>',
-      '{float tm=texture2D(roughnessMap,vUv).r;diffuseColor.rgb*=mix(vec3(1.),vColor.rgb,tm);}',
-    );
-  };
-  m.customProgramCacheKey = () => 'bld';
+  facadeSurface(m);
   const sm = (W3.sm = new THREE.MeshStandardMaterial({
     map: ctex(SGC),
     emissiveMap: null,
@@ -1391,7 +1468,10 @@ function buildBuildings() {
     roughness: 0.4,
   }));
   sm.emissiveMap = sm.map;
-  W3.pm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.02, envMapIntensity: 0.5 });
+  W3.pm = propSurface(
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.02, envMapIntensity: 0.8 }),
+    'bld',
+  );
   for (const [, B] of G2)
     for (const [g, mt, cs] of [
       [B.A, m, 1],
@@ -1403,6 +1483,6 @@ function buildBuildings() {
       o.castShadow = !!cs;
       o.receiveShadow = true;
       o.matrixAutoUpdate = false;
-      SC.add(o);
+      SC.add(inRefl(o));
     }
 }

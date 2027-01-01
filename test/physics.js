@@ -48,7 +48,9 @@ const checks = () => {
     for (let i = 0; i < 20000; i++) {
       const x = rnd(3000, 12000),
         y = rnd(10560, 10860);
-      if (!isWater(x, y) && !collide({ x, y }, 45) && !collide({ x: x + 80, y }, 45) && !roadAt(x, y, 20))
+      // level as well: on the slope down to the water the ground itself stops the bullets
+      const level = [20, 40, 60, 90].every((d) => Math.abs(groundH(x + d, y) - groundH(x, y)) < 4);
+      if (level && !isWater(x, y) && !collide({ x, y }, 45) && !collide({ x: x + 80, y }, 45) && !roadAt(x, y, 20))
         return [x, y];
     }
   })();

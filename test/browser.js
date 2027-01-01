@@ -13,7 +13,7 @@ const TYPE = {
   '.txt': 'text/plain',
 };
 
-module.exports = async function open({ width = 320, height = 180, render = false, init, scale = 1 } = {}) {
+module.exports = async function open({ width = 320, height = 180, render = false, draw = render, init, scale = 1 } = {}) {
   const srv = http
     .createServer((q, r) => {
       const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
@@ -37,6 +37,8 @@ module.exports = async function open({ width = 320, height = 180, render = false
   if (init) await page.addInitScript(init);
   await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
   await page.waitForFunction('LOAD.ready', null, { timeout: +process.env.LOAD_MS || 120000 });
+  // tests that only look at the rules do not wait for pictures to be drawn
+  if (!draw) await page.evaluate(() => (POST.render = REFL.update = () => {}));
   await page.evaluate(() => (LOAD.skip = true));
   await page.waitForFunction('G.state === "title"', null, { timeout: 30000 });
   // tests step the game themselves, so stop the normal frame loop

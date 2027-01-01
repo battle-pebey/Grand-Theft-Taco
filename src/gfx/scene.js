@@ -1,23 +1,32 @@
 'use strict';
 /* ---------- scene boot ---------- */
+/* draw at the screen's own sharpness, but never more pixels than the quality level can afford */
+function sizeView() {
+  const q = Q(),
+    d = Math.min(devicePixelRatio || 1, 2),
+    want = q.pr > 1 ? Math.max(d, q.pr) : d * q.pr;
+  R3.setPixelRatio(Math.min(want, Math.sqrt(q.px / Math.max(1, innerWidth * innerHeight))));
+  R3.setSize(innerWidth, innerHeight, false);
+  CAM3.aspect = innerWidth / innerHeight;
+}
 function resize() {
   if (!R3) return;
   const q = Q();
-  R3.setPixelRatio(
-    Math.min(devicePixelRatio || 1, 2) *
-      Math.min(1, q.pr) *
-      (q.pr > 1 ? Math.min(q.pr, Math.max(1, 1.6 / (devicePixelRatio || 1))) : 1),
-  );
-  R3.setSize(innerWidth, innerHeight, false);
-  CAM3.aspect = innerWidth / innerHeight;
+  sizeView();
   CAM3.far = q.far + 6000;
   CAM3.updateProjectionMatrix();
-  W3.sun.shadow.mapSize.set(q.sm, q.sm);
-  if (W3.sun.shadow.map) {
-    W3.sun.shadow.map.dispose();
-    W3.sun.shadow.map = null;
+  for (const [l, n] of [
+    [W3.sun, q.sm],
+    [W3.sunFar, q.smf],
+  ]) {
+    l.shadow.mapSize.set(n, n);
+    if (l.shadow.map) {
+      l.shadow.map.dispose();
+      l.shadow.map = null;
+    }
+    l.castShadow = q.shadow;
   }
-  W3.sun.castShadow = q.shadow;
+  W3.sunFar.shadow.needsUpdate = true;
   R3.shadowMap.enabled = q.shadow;
   for (const [k, m] of NEAR) {
     SC.remove(m);
@@ -32,23 +41,14 @@ function resize() {
 }
 addEventListener('resize', () => {
   if (R3) {
-    R3.setSize(innerWidth, innerHeight, false);
-    CAM3.aspect = innerWidth / innerHeight;
+    sizeView();
     CAM3.updateProjectionMatrix();
   }
   hudDirty = true;
 });
-/* r128 blends fog after tone mapping and sRGB conversion. Our fog colours are linear, so blend it first. */
-function fogFirst() {
-  const C = THREE.ShaderChunk;
-  if (!C || !C.fog_fragment || C.ffirst) return;
-  C.tonemapping_fragment = C.fog_fragment + '\n' + C.tonemapping_fragment;
-  C.fog_fragment = '';
-  Object.defineProperty(C, 'ffirst', { value: 1, enumerable: false });
-}
 function boot3D() {
-  fogFirst();
-  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: SET.quality !== 'low', powerPreference: 'high-performance' });
+  patchChunks();
+  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   R3.outputEncoding = THREE.sRGBEncoding;
   R3.toneMapping = THREE.ACESFilmicToneMapping;
   R3.toneMappingExposure = 1;
@@ -56,22 +56,16 @@ function boot3D() {
   R3.shadowMap.type = THREE.PCFSoftShadowMap;
   GFX.aniso = Math.min(8, R3.capabilities.getMaxAnisotropy());
   SC = new THREE.Scene();
-  SC.fog = new THREE.Fog(0xffffff, 1200, 9000);
+  SC.fog = new THREE.FogExp2(0xffffff, 0.0001);
   CAM3 = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.2, 22000);
   CAM3.rotation.order = 'YXZ';
   W3.uT = { value: 0 };
+  W3.uNight = { value: 0 };
+  W3.uWet = { value: 0 };
   W3.det = detailTex();
   W3.hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a60, 0.6);
   SC.add(W3.hemi);
-  const s = (W3.sun = new THREE.DirectionalLight(0xffffff, 3));
-  s.castShadow = true;
-  const c = s.shadow.camera;
-  c.near = 100;
-  c.far = 3600;
-  s.shadow.bias = -0.0006;
-  s.shadow.normalBias = 0.9;
-  SC.add(s);
-  SC.add(s.target);
+  makeSun();
   W3.lp = [];
   for (let i = 0; i < 6; i++) {
     const l = new THREE.PointLight(0xffc27a, 0, 230, 2);
@@ -94,8 +88,9 @@ function boot3D() {
 const BOOT3D = [
   ['Starting the renderer', 1, boot3D],
   ['Mixing concrete', 4, () => (ATL = makeAtlas())],
+  ['Mixing concrete', 3, buildSurfaces],
   ['Shaping the land', 3, buildHeights],
-  ['Painting the sky', 2, buildEnv],
+  ['Painting the sky', 2, () => (W3.env = true)],
   ['Painting the sky', 1, buildSky],
   ['Filling the ocean', 1, buildWater],
   ['Shaping the land', 4, buildTerrain],
@@ -128,12 +123,12 @@ function mkPts(cap, add) {
     transparent: true,
     depthWrite: false,
     blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-    uniforms: { uH: { value: 700 } },
+    uniforms: { uH: { value: 700 }, uL: { value: 1 } },
     vertexShader:
       'attribute vec4 aC;attribute float aS;varying vec4 vC;uniform float uH;void main(){vC=aC;vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=clamp(aS*uH/max(1.,-p.z),1.,420.);gl_Position=projectionMatrix*p;}',
     fragmentShader: add
-      ? 'varying vec4 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.);gl_FragColor=vec4(vC.rgb*a*vC.a,a*vC.a);}'
-      : 'varying vec4 vC;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;float a=smoothstep(1.,.35,d)*(.72+.28*smoothstep(.5,-.5,q.y));gl_FragColor=vec4(pow(vC.rgb*(.82+.35*(.5-gl_PointCoord.y)),vec3(1./2.2)),a*vC.a);}',
+      ? 'varying vec4 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),2.);gl_FragColor=vec4(pow(vC.rgb*a*vC.a,vec3(2.2))*2.2,a*vC.a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'
+      : 'varying vec4 vC;uniform float uL;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;float a=smoothstep(1.,.35,d)*(.72+.28*smoothstep(.5,-.5,q.y));gl_FragColor=vec4(vC.rgb*(.82+.35*(.5-gl_PointCoord.y))*uL,a*vC.a);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}',
   });
   const o = new THREE.Points(g, m);
   o.frustumCulled = false;

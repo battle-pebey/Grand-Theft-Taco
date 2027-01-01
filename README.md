@@ -41,6 +41,8 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Graphics | `src/gfx/`: terrain, streets, buildings, plants, sky, people, camera |
 | Sound effects and voices | `src/audio.js`, recordings in `assets/voices/` (made with [tools/voices](tools/voices/README.md)) |
 | Radio and music | `src/radio.js`, tracks in `models/sounds/music/` |
+| Look of the picture | `src/gfx/light.js` (sun, haze, shadows), `reflect.js` (live reflections), `surfaces.js` (asphalt, stone, facades, glass), `post.js` (contact shadows, bloom, film colours, smooth edges), `vendor/postprocessing.js` (three.js r128 examples, unmodified, MIT) |
+| Sound and voices | `src/audio.js` |
 | Start-up and main loop | `src/main.js` |
 
 `src/game/` decides what happens and never draws; `src/gfx/sync.js` copies it to the 3D scene every frame. One metre is 14.4 units.
