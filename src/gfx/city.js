@@ -860,7 +860,7 @@ function buildFurniture() {
       [0.72, -1, 'bench'],
     ]) {
       if (h2(e.id, (t * 100) | 0, s + 5) > (k === 'meter' ? 0.55 : k === 'tope' ? 0.16 : 0.5)) continue;
-      const [x, y, a] = side(e, t, s, k === 'meter' ? 5 : 6);
+      const [x, y, a] = side(e, t, s, k === 'meter' ? 5 : k === 'bench' ? e.side - 5 : 6);
       if (rawWater(x, y) || solidAt(x, y, 6)) continue;
       const g = groundH(x, y, 0),
         S = CITY.solid.at(x, y);
@@ -1079,7 +1079,7 @@ function buildMovers() {
 }
 function cityFx(night) {
   lightsUpd(night);
-  propsUpd();
+  propsUpd(night);
   if (W3.tacoM) W3.tacoM.rotation.y = G.rt * 0.25;
   if (W3.wheelM && dist(CAM.px, CAM.pz, W3.wheel[0], W3.wheel[2]) < 6000) {
     const a = G.rt * 0.07;
@@ -1092,6 +1092,7 @@ function cityFx(night) {
 }
 function buildCity3D() {
   buildParks();
+  buildLots3D();
   buildKerbs();
   buildFurniture();
   buildLights();

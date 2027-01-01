@@ -21,6 +21,10 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | --- | --- |
 | Basics: helpers, settings, saves, input | `src/core.js` |
 | World data: land, sea, roads, buildings, props | `src/world.js` |
+| Freeway, slip roads, bridges, traffic lights, crosswalks | `src/highway.js` (drawn in `src/gfx/highway.js`) |
+| Ready-made buildings and where they stand | `src/lots.js` |
+| Skyscrapers, landmarks, curbs, street furniture, parks | `src/gfx/city.js` |
+| Street props from `models/props` | `src/gfx/props.js` |
 | Solid things and hitboxes | `src/game/collision.js` |
 | Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` |
 | Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js`, `src/gfx/vehicles.js` |
@@ -41,6 +45,7 @@ The game is plain scripts that share one global scope, loaded in order by `index
 These need [Playwright](https://playwright.dev) (`npm i -D playwright`).
 
 ```
+node test/city.js        roads, freeway, bridge, garages, shops, traffic lights
 node test/physics.js     solid objects, hitboxes, swimming, starting weapons, old saves
 node test/missions.js    plays every mission, ending and side quest to the end
 node test/desktop.js     the desktop app captures the mouse again after menus

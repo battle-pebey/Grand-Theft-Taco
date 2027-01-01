@@ -1248,6 +1248,7 @@ function buildWorld() {
   buildRural();
   buildShops();
   buildDecor();
+  buildLots();
   for (const n of N) if (n.drv && n.e.length > 1) SPAWNN.push(n);
 }
 const SPAWNN = [];

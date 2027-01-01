@@ -1530,6 +1530,7 @@ const DCOL = {
   hydrant: 3,
   bin: 4,
   ptable: 17,
+  bigprop: 9,
   treebox: 4,
   planter: 9,
   mangrove: 6,

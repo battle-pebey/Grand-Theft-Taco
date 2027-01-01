@@ -19,15 +19,27 @@ const PROPK = {
   pinata: { f: 'pinata', r: 1300 },
   aircon: { f: 'aircon_unit', r: 900 },
   jacaranda: { f: 'tree_jacaranda', r: 2600 },
+  donkey: { f: 'donkey', r: 1200 },
+  chihuahua: { f: 'chihuahua', r: 500 },
+  agave: { f: 'agave', r: 1200 },
+  catrina: { f: 'catrina_statue', r: 1200 },
+  mariachi: { f: 'mariachi_statue', r: 1200 },
+  luchador: { f: 'luchador_statue', r: 1200 },
+  vending: { f: 'vending_machine', r: 900 },
+  atm: { f: 'atm', r: 900 },
+  dumpster: { f: 'dumpster', r: 1100 },
+  surfboard: { f: 'surfboard', r: 1100 },
   // the fire escape comes apart: a landing with a railing, the stairs up to the next one, and the ladder at the bottom
   feDeck: { f: 'fire_escape_kit', r: 1900, only: /platform_middle/, at: [0.93, -7.77, 0.69] },
   feRail: { f: 'fire_escape_kit', r: 1900, only: /railing_middle/, at: [0.93, -8.77, 0.69] },
   feStairs: { f: 'fire_escape_kit', r: 1900, only: /stairs/, at: [0.93, -2.05, 0.69], sy: 0.747 },
   feLadder: { f: 'fire_escape_kit', r: 1900, only: /ladder/, at: [-1.6, -7.98, 0.69], sy: 0.52 },
 };
+for (const k in MODELS) PROPK[k] = { f: k, dir: 'buildings', r: MODELS[k].r || 4200 };
 const M_UNIT = 14.4, // game units in a metre
   PC = 800; // cell size
-const PROPFILE = {};
+const PROPFILE = {},
+  LITM = []; // ready-made buildings, which glow a little in the street light after dark
 let prAt = [1e9, 1e9],
   prDirty = 0;
 function prop(k, x, h, z, a = 0, s = 1) {
@@ -37,13 +49,13 @@ function prop(k, x, h, z, a = 0, s = 1) {
   if (!K.cells.has(c)) K.cells.set(c, []);
   K.cells.get(c).push([x, h, z, a, s]);
 }
-const propFile = (f) =>
+const propFile = (f, dir = 'props') =>
   (PROPFILE[f] =
     PROPFILE[f] ||
-    new Promise((ok, no) => (THREE.GLTFLoader ? new THREE.GLTFLoader().load('models/props/' + f + '.glb', ok, undefined, no) : no())));
+    new Promise((ok, no) => (THREE.GLTFLoader ? new THREE.GLTFLoader().load('models/' + dir + '/' + f + '.glb', ok, undefined, no) : no())));
 function propLoad(K) {
   K.parts = [];
-  propFile(K.f).then(
+  propFile(K.f, K.dir).then(
     (g) => {
       g.scene.updateMatrixWorld(true);
       const at = K.at || [0, 0, 0],
@@ -57,6 +69,7 @@ function propLoad(K) {
         if (!n) return;
         const m = o.material;
         m.envMapIntensity = 0.7;
+        if (K.dir) ((m.emissive = new THREE.Color(1, 0.86, 0.66)), (m.emissiveMap = m.map), (m.emissiveIntensity = 0), LITM.push(m));
         if (m.transparent && m.map) ((m.transparent = false), (m.alphaTest = 0.4), (m.depthWrite = true));
         K.parts.push({ g: o.geometry, m, pre: pre.clone().multiply(o.matrixWorld) });
       });
@@ -66,7 +79,8 @@ function propLoad(K) {
   );
 }
 /* fill the instances again once the camera has moved a little */
-function propsUpd() {
+function propsUpd(night = 0) {
+  for (const m of LITM) m.emissiveIntensity = night * 0.16;
   const x = CAM.px,
     z = CAM.pz;
   if (!Number.isFinite(x) || (!prDirty && Math.hypot(x - prAt[0], z - prAt[1]) < 90)) return;
@@ -101,6 +115,21 @@ function propsUpd() {
       p.im.visible = l.length > 0;
       p.im.instanceMatrix.needsUpdate = true;
     }
+  }
+}
+function buildLots3D() {
+  for (const o of MODELLED) {
+    const U = M_UNIT,
+      m = MODELS[o.k],
+      a = ((o.t % 2 ? m.d : m.w) * U) / 2,
+      b = ((o.t % 2 ? m.w : m.d) * U) / 2,
+      // stand on the highest corner, so that no grass grows through the floor
+      g = Math.max(...[-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => fs(F.h, o.x + a * i, o.y + b * j)))),
+      city = fs(F.city, o.x, o.y) > 0 ? 2.2 : 0.4;
+    prop(o.k, o.x, g + city, o.y, (o.t * PI) / 2);
+    // a plain foundation, for where the ground drops away
+    CITY.solid.at(o.x, o.y).color(lin('#a8a196')).box(o.x, g + city - 11.8, o.y, a * 2, 24, b * 2);
+    for (const [k, x, y, t] of o.more) prop(k, x, groundH(x, y, 0), y, t);
   }
 }
 /* a fire escape on a wall: middle (x, z), street height h, direction a, landings from the first floor up */
