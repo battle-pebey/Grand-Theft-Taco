@@ -219,7 +219,7 @@ function openGarage(spot, v) {
     Object.assign(v, { x: b.x, y: b.y, a: b.a || 0, vx: 0, vy: 0, f: 0, av: 0, yr: 0, st: 0, ga: 0, gl: 0, thr: 0, slip: 0 });
     P.x = v.x;
     P.y = v.y;
-    v.gy = groundH(v.x, v.y);
+    v.gy = groundH(v.x, v.y, v.gy);
     for (const o of VEH) if (o !== v && !o.mission && dist(o.x, o.y, v.x, v.y) < 100) o.gone = 1;
     purge(VEH);
     v.mod = v.mod || {};
@@ -520,6 +520,10 @@ function garageUpd(dt) {
   CAM.px = at.x + cx * D2 * Math.cos(g.pitch);
   CAM.pz = at.y + cy * D2 * Math.cos(g.pitch);
   CAM.py = h + 11 + Math.sin(g.pitch) * D2;
+  const k = camBlock(at.x, h + 12, at.y, CAM.px, CAM.py, CAM.pz); // stay inside the walls
+  CAM.px = lerp(at.x, CAM.px, k);
+  CAM.pz = lerp(at.y, CAM.pz, k);
+  CAM.py = lerp(h + 12, CAM.py, k);
   CAM.yaw = a + PI;
   CAM.pitch = Math.atan2(CAM.py - h - 9, D2 * Math.cos(g.pitch));
   CAM.fov = lerp(CAM.fov || 50, 46, 0.2);

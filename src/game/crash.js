@@ -397,7 +397,7 @@ function tyreFx(v, c, s, sp, dt) {
     slide = v.slip > 62;
   v.skid = lerp(v.skid || 0, slide ? clamp(v.slip / 220, 0.35, 1) : spin ? 0.7 : lock ? 0.5 : 0, 1 - Math.exp(-dt * 12));
   if (!nearCam(v.x, v.y) || v.air > 0.05 || v.sink > 0) return;
-  const road = !!roadAt(v.x, v.y, 4);
+  const road = !!roadAt(v.x, v.y, 4, v.gy);
   if (slide || lock || spin) {
     if (Q().skid && road) {
       // one mark every few units travelled, front wheels too when everything is sliding

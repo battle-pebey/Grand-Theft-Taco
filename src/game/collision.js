@@ -85,7 +85,7 @@ function vehBox(k) {
 /* does a person-sized circle touch this vehicle? */
 const vehPush = (v, x, y, r = BODY_R) =>
   boxPush(x, y, r, v.x, v.y, vehBox(v.m).l / 2, vehBox(v.m).w / 2, Math.cos(v.a), Math.sin(v.a));
-const vehHigh = (v) => VM[v.m].fly && (v.gy || 0) - groundH(v.x, v.y) > BODY_H;
+const vehHigh = (v) => VM[v.m].fly && (v.gy || 0) - groundH(v.x, v.y, v.gy) > BODY_H;
 
 function shove(o, nx, ny, d) {
   o.x += nx * d;
@@ -162,23 +162,27 @@ function collide(o, r, vehicle) {
           }
         }
     }
+  const dk = deckCollide(o, r);
+  hitB = hitB || dk;
   o.x = clamp(o.x, 40, W - 40);
   o.y = clamp(o.y, 40, H - 40);
   return hitB;
 }
 
 /* ground a person stands on, or the level they float at */
-const swimAt = (x, y) => isWater(x, y) && groundH(x, y) < SWIM_Y;
-const floorH = (x, y) => {
-  const g = groundH(x, y);
-  return g < SWIM_Y && isWater(x, y) ? SWIM_Y : g;
+const swimAt = (x, y, from) => isWater(x, y, from) && groundH(x, y, from) < SWIM_Y;
+const floorH = (x, y, from) => {
+  const g = groundH(x, y, from);
+  return g < SWIM_Y && isWater(x, y, from) ? SWIM_Y : g;
 };
+/* on different levels, such as one on a bridge and one under it */
+const apart = (a, b) => Math.abs((a.gy || 0) - (b.gy || 0)) > 34;
 
 /* ---------- people against people, people against vehicles ---------- */
 const solidPed = (p) => !p.dead && !p.hid && !p.gone && !(p.down > 0);
 function bodies() {
   const on = G.state === 'play' && !P.veh && !P.dead;
-  for (const p of PED) p.gy = floorH(p.x, p.y);
+  for (const p of PED) p.gy = floorH(p.x, p.y, p.gy);
   const moved = new Set();
   const nudge = (o, nx, ny, d) => {
     o.x += nx * d;
@@ -192,7 +196,7 @@ function bodies() {
     const ra = a.boss ? BODY_R * 1.22 : BODY_R;
     for (let j = i + 1; j < PED.length; j++) {
       const b = PED[j];
-      if (Math.abs(a.x - b.x) > 14 || Math.abs(a.y - b.y) > 14 || !solidPed(b)) continue;
+      if (Math.abs(a.x - b.x) > 14 || Math.abs(a.y - b.y) > 14 || !solidPed(b) || apart(a, b)) continue;
       const ex = b.x - a.x,
         ey = b.y - a.y,
         d = Math.hypot(ex, ey) || 0.01,
@@ -207,7 +211,7 @@ function bodies() {
         ey = P.y - a.y,
         d = Math.hypot(ex, ey) || 0.01,
         o = ra + BODY_R - d;
-      if (o > 0 && (P.jz || 0) < BODY_H) {
+      if (o > 0 && (P.jz || 0) < BODY_H && !apart(P, a)) {
         const k = a.still || a.boss ? 1 : 0.55;
         nudge(P, ex / d, ey / d, o * k);
         nudge(a, -ex / d, -ey / d, o * (1 - k));
@@ -230,7 +234,7 @@ function bodies() {
       R = m.R + 8,
       mine = v === P.veh;
     const touch = (o, isP) => {
-      if (Math.abs(o.x - v.x) > R || Math.abs(o.y - v.y) > R) return;
+      if (Math.abs(o.x - v.x) > R || Math.abs(o.y - v.y) > R || apart(o, v)) return;
       if (isP && (P.jz || 0) > m.top) return;
       const q = vehPush(v, o.x, o.y);
       if (!q) return;

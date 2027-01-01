@@ -6,15 +6,15 @@ function signUV(t, col, bg) {
   const k = t + col;
   let i = SIGNS.findIndex((s) => s.k === k);
   if (i < 0) {
-    if (SIGNS.length >= 128) i = SIGNS.length - 1;
+    if (SIGNS.length >= 256) i = SIGNS.length - 1;
     else {
       i = SIGNS.length;
       SIGNS.push({ k });
       if (!SGC) {
-        SGC = mk(2048, 2048);
+        SGC = mk(2048, 4096);
         SGC.g = SGC.getContext('2d');
         SGC.g.fillStyle = '#111';
-        SGC.g.fillRect(0, 0, 2048, 2048);
+        SGC.g.fillRect(0, 0, 2048, 4096);
       }
       const g = SGC.g,
         x = (i % 4) * 512,
@@ -37,9 +37,9 @@ function signUV(t, col, bg) {
   }
   return [
     (i % 4) * 0.25 + 0.002,
-    1 - ((i >> 2) + 1) / 32 + 0.001,
+    1 - ((i >> 2) + 1) / 64 + 0.0005,
     ((i % 4) + 1) * 0.25 - 0.002,
-    1 - (i >> 2) / 32 - 0.001,
+    1 - (i >> 2) / 64 - 0.0005,
   ];
 }
 const NEONC = ['#ff4f9a', '#35e0e8', '#ffb52e', '#8dff7a', '#ff6a4a'];
@@ -176,6 +176,11 @@ function house3(B, b, o = {}) {
     P = B.P;
   const dt = !b.rural && b.x > 7700 && b.x < 10200 && b.y < 6200 && b.y > 3200;
   const tall = dt && r() < (b.y < 5000 ? 0.42 : 0.2);
+  if (tall && !o.fl) {
+    // the big ones downtown get a shape of their own
+    b.fl = Math.round(9 + r() * r() * 20 + (b.y < 5000 ? 5 : 0));
+    return skyTower(B, b, gy, r);
+  }
   let fl =
     o.fl ||
     (b.rural
@@ -353,10 +358,12 @@ function house3(B, b, o = {}) {
         });
       }
     }
+    const esc = !mod && fl > 2 && L > 84 && h2(b.seed, k, 41) < 0.6; // old blocks wear a fire escape instead of balconies
+    if (esc) fireEscape(mx + nx * 0.4, gy, mz + nz * 0.4, ang[k], Math.min(fl, 9), fh);
     if (!mod && fl > 1) {
       const u = lerp(0.18, 0.82, r());
       for (let q = 1; q < Math.min(fl, 6); q++)
-        if (r() < 0.62)
+        if (r() < 0.62 && !esc)
           for (let i = 0; i < n; i++)
             if (h2(i, q, b.seed + 77) < 0.4) {
               const c = lerp(-L / 2, L / 2, (i + 0.5) / n);
@@ -375,11 +382,7 @@ function house3(B, b, o = {}) {
               });
             }
       if (r() < 0.5)
-        P.with(M4.mul(M4.t(mx, gy + fh * 1.55, mz), M4.ry(ang[k])), () => {
-          P.color(lin('#d5d4ce')).box((u - 0.5) * L, 0, 4.5, 13, 9, 8);
-          P.color(lin('#4a4d50')).cyl((u - 0.5) * L + 2, -3, 8.4, 0.01, 0.01, 0.01, 3);
-          P.box((u - 0.5) * L, 0, 8.6, 9, 6, 0.3);
-        });
+        prop('aircon', mx + nx * 3 + Math.cos(ang[k]) * (u - 0.5) * L, gy + fh * (esc ? 2.1 : 1.1), mz + nz * 3 - Math.sin(ang[k]) * (u - 0.5) * L, ang[k]);
     }
     // power meter, conduit, step
     P.with(M4.mul(M4.t(mx, gy, mz), M4.ry(ang[k])), () => {
@@ -1306,6 +1309,7 @@ function buildBuildings() {
       const gy = b.gy,
         P = B.P,
         cx = b.x + b.w / 2;
+      if (b.kind === 'gunstore') gunstoreExtras(B, b);
       if (b.kind === 'pollo') {
         const y = gy + b.H + 30,
           z = b.y + b.d * 0.5;

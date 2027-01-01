@@ -211,6 +211,8 @@ function plantGeo() {
     c: ['#8a63c0', '#9d78d2', '#7a55ae', '#b08fe0'],
     bark: '#6a5a4a',
   });
+  // round laurel, the tree of every Mexican pavement
+  tree('ficus', { th: 40, r: 3.8, R: 17, lf: 4.2, n: 44, lk: 0.5, c: ['#3c6330', '#4a7439', '#2f5428', '#587f40'], bark: '#8a8074', sp: 0.7 });
   tree('mangrove', { th: 20, r: 4, R: 20, lf: 5, n: 34, c: ['#47703a', '#557f42', '#3c6233'], br: 5 });
   G('mangrove', (b, r) => {
     b.color(lin('#5a4a38'));
@@ -674,6 +676,7 @@ function plantGeo() {
           mangrove: 260,
           cactus: 160,
           jaca: 200,
+          ficus: 260,
           planter: 160,
         }[k] || 60;
       const m = (p.im = new THREE.InstancedMesh(p.g, p.m === 'leaf' ? W3.leaf : W3.solid, cap));
@@ -848,6 +851,10 @@ function buildPapel() {
       y0 = Math.max(fs(F.h, p[0], p[1]), fs(F.h, p[2], p[3])) + 78,
       pt = (u) => [lerp(p[0], p[2], u), y0 - 30 * u * (1 - u) * 2, p[1]];
     b.color(lin('#2a2626')).tube([0, 0.25, 0.5, 0.75, 1].map(pt), 0.3, 3, 0);
+    if (h2(p[0], p[1], 3) < 0.4) {
+      const q = pt(0.2);
+      prop('pinata', q[0], q[1] - 15, q[2], h2(p[1], 5) * 6, 0.85);
+    }
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n,
         q = pt(u);

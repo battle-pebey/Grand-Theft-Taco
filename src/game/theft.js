@@ -73,7 +73,7 @@ function enterUpd(dt) {
     P.vy = Math.sin(a) * 130;
     P.moving = true;
     P.wk += (dt * 130) / 17;
-    P.gy = floorH(P.x, P.y);
+    P.gy = floorH(P.x, P.y, v.gy);
     e.walk = (e.walk || 0) + dt;
     if (e.walk > 1.3) e.there = 1;
     return;
@@ -83,7 +83,7 @@ function enterUpd(dt) {
   P.y = y;
   P.vx = P.vy = 0;
   P.moving = false;
-  P.gy = floorH(P.x, P.y);
+  P.gy = floorH(P.x, P.y, v.gy);
   P.a = P.fa = v.a + (e.side < 0 ? PI / 2 : -PI / 2);
   e.t += dt;
   if (e.k === 'open') {

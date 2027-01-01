@@ -3,7 +3,8 @@
 /* A vehicle needs a height before the first frame. Without one the camera got a NaN height from it and the
    screen stayed black for good, which is what happened whenever a mission handed you a vehicle. */
 function restVeh(v) {
-  v.gy = VM[v.m].boat && rawWater(v.x, v.y) ? WATER_Y : groundH(v.x, v.y);
+  const n = v.gy === undefined && N.find((q) => q.dk && Math.abs(q.x - v.x) < 90 && Math.abs(q.y - v.y) < 90); // on a freeway
+  v.gy = VM[v.m].boat && rawWater(v.x, v.y) ? WATER_Y : groundH(v.x, v.y, n ? n.z : v.gy);
   v.vh = v.pt = v.rl = 0;
 }
 function mkVeh(m, x, y, a = 0, o = {}) {
@@ -123,7 +124,7 @@ function pickNext(v, from, to, mode) {
   const opts = [];
   for (const q of n.e) {
     const e = E[q];
-    if (!e.drive || e.dead) continue;
+    if (!e.drive || e.dead || (e.one && e.a !== to)) continue;
     const o = e.a === to ? e.b : e.a;
     if (o === from && n.e.length > 1) continue;
     opts.push(o);
@@ -131,7 +132,10 @@ function pickNext(v, from, to, mode) {
   if (!opts.length) return from;
   if (mode === 'chase') {
     let b = opts[0];
-    for (const o of n.e.map((q) => (E[q].a === to ? E[q].b : E[q].a))) if (CHF[o] < CHF[b]) b = o;
+    for (const q of n.e) {
+      const o = E[q].a === to ? E[q].b : E[q].a;
+      if (!(E[q].one && E[q].a !== to) && CHF[o] < CHF[b]) b = o;
+    }
     return b;
   }
   if (mode === 'flee') {
@@ -186,7 +190,7 @@ function aiDrive(v, dt) {
       want = P.veh ? m.mx * 0.95 : dist(v.x, v.y, P.x, P.y) > 150 ? 220 : 0;
     } else {
       if (d.to === undefined) {
-        const n = nearestNode(v.x, v.y, true);
+        const n = nearestNode(v.x, v.y, true, v.gy);
         d.from = n.id;
         d.to = pickNext(v, -1, n.id, d.t);
         if (dist(v.x, v.y, n.x, n.y) > 120)
@@ -200,7 +204,8 @@ function aiDrive(v, dt) {
         uy = (B.y - A.y) / L;
       const pr = (v.x - A.x) * ux + (v.y - A.y) * uy;
       const e = E[A.e.find((q) => E[q].a === d.to || E[q].b === d.to)];
-      const lane = (e ? e.hw : 60) * (d.t === 'traffic' ? 0.46 : 0.3);
+      if (!d.ln) d.ln = rint(1, 3);
+      const lane = e && e.dk ? (e.t === 'fwy' ? (d.ln - 2) * 52 : 0) : (e ? e.hw : 60) * (d.t === 'traffic' ? 0.46 : 0.3);
       if (pr > L - (42 + sp * 0.13)) {
         if (d.t === 'route') {
           d.pi = (d.pi || 0) + 1;
@@ -230,14 +235,17 @@ function aiDrive(v, dt) {
         (d.t === 'traffic'
           ? d.rush > 0
             ? 420
-            : e && e.t === 'hwy'
+            : e && e.t === 'fwy'
+              ? 480 - d.ln * 40
+              : e && (e.t === 'hwy' || e.t === 'ramp')
               ? 270
               : 170
           : d.t === 'flee'
             ? m.mx * 0.74
             : m.mx * 0.74);
       if (d.rush) d.rush = Math.max(0, d.rush - dt);
-      if (L - pr < 150 && d.t === 'traffic') want = Math.min(want, 130);
+      if (d.t === 'traffic' && !(d.rush > 0)) want = Math.min(want, sigLimit(e, d.to, L - pr));
+      if (L - pr < 150 && d.t === 'traffic' && !(e && e.t === 'fwy') && B.e.length > 2) want = Math.min(want, 130);
     }
   }
   const da = angDiff(v.a, Math.atan2(ty - v.y, tx - v.x));
@@ -248,6 +256,7 @@ function aiDrive(v, dt) {
       fy = Math.sin(v.a),
       look = 50 + sp * 0.45;
     const chk = (o) => {
+      if (apart(o, v)) return;
       const ox = o.x - v.x,
         oy = o.y - v.y,
         f = ox * fx + oy * fy;
@@ -300,7 +309,7 @@ function vehPhys(v, dt) {
     v.z = lerp(v.z, v === P.veh || v.d ? 92 : 0, 1 - Math.exp(-dt * 2.4));
   } else {
     if (!m.boat) {
-      const rd = roadAt(v.x, v.y);
+      const rd = roadAt(v.x, v.y, 0, v.gy);
       if (!rd) {
         mx *= m.bike || m.k === 'atv' || m.k === 'bestia' ? 0.86 : 0.68;
       } else if (rd.t === 'dirt' && !m.bike) mx *= 0.88;
@@ -382,7 +391,7 @@ function vehPhys(v, dt) {
   if (!m.boat) {
     const g0 = v.gy === undefined ? groundH(v.x, v.y) : v.gy,
       k = m.l * 0.45,
-      g1 = groundH(v.x + Math.cos(v.a) * k * Math.sign(v.f || 1), v.y + Math.sin(v.a) * k * Math.sign(v.f || 1));
+      g1 = groundH(v.x + Math.cos(v.a) * k * Math.sign(v.f || 1), v.y + Math.sin(v.a) * k * Math.sign(v.f || 1), v.gy);
     if (g1 - g0 > 17 && !(v.air > 0.05)) {
       v.x -= v.vx * dt * 1.2;
       v.y -= v.vy * dt * 1.2;
@@ -407,7 +416,7 @@ function vehPhys(v, dt) {
     v.x += (v.vx * dt) / n;
     v.y += (v.vy * dt) / n;
     for (const o of pts) {
-      const q = { x: v.x + c2 * o, y: v.y + s2 * o };
+      const q = { x: v.x + c2 * o, y: v.y + s2 * o, gy: v.gy };
       const ox = q.x,
         oy = q.y;
       if (collide(q, r, 1)) {
@@ -432,7 +441,7 @@ function vehPhys(v, dt) {
   if (h && h.nx !== undefined) {
     hitWall(v, h, r);
   }
-  if (!m.boat && wet && !roadAt(v.x, v.y, 6) && !v.dead) {
+  if (!m.boat && wet && !roadAt(v.x, v.y, 6, v.gy) && !(v.gy > 12) && !v.dead) {
     v.sink = (v.sink || 0) + dt;
     v.vx *= Math.exp(-dt * 3);
     v.vy *= Math.exp(-dt * 3);
@@ -442,9 +451,11 @@ function vehPhys(v, dt) {
     }
     if (v.sink > 1.6) {
       if (v.mission) {
-        const n = nearestNode(v.x, v.y, true);
+        const n = nearestNode(v.x, v.y, true, v.gy);
         v.x = n.x;
         v.y = n.y;
+        v.gy = undefined;
+        restVeh(v);
         v.vx = v.vy = 0;
         v.sink = 0;
         if (v === P.veh) {
@@ -511,6 +522,7 @@ function exitVeh(force) {
     side[0];
   P.x = q.x;
   P.y = q.y;
+  P.gy = groundH(q.x, q.y, v.gy);
   P.vx = P.vy = 0;
   if (m.fly) {
     v.vx *= 0.2;
