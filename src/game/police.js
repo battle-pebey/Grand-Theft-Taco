@@ -11,20 +11,27 @@
    HEAT.stars is the number of stars to draw, HEAT.zone the search area, HEAT.cones() what each unit can see.
    ===================================================================== */
 const HTH = [0, 12, 48, 105, 180, 275, 430],
-  HNAME = ['', 'Local patrol', 'City police', 'State police', 'Federal agents', 'The army', 'Manhunt'];
-const COP_CARS = [
-  null,
-  ['police'],
-  ['police'],
-  ['police', 'police', 'federal'],
-  ['federal', 'federal', 'police'],
-  ['humvee', 'federal', 'humvee'],
-  ['humvee', 'federal', 'humvee'],
+  HNAME = ['', 'Local patrol', 'City police', 'State police', 'SWAT', 'SWAT and air units', 'The army'];
+/* Who chases you at each star, after GTA VI. Cars arrive in this order, and the list fills up the longer the chase
+   lasts. Rockstar has never published numbers: one to three cars at one star is what reviewers counted, which units
+   come at which star is from guides, and the amounts from two stars up are our estimate. */
+const COP_FLEET = [
+  [],
+  ['police', 'police', 'police'],
+  ['police', 'police', 'police', 'police', 'police'],
+  ['police', 'federal', 'police', 'police', 'federal', 'police'],
+  ['swat', 'police', 'federal', 'police', 'swat', 'federal', 'police'],
+  ['swat', 'federal', 'police', 'swat', 'federal', 'swat', 'police', 'federal'],
+  ['humvee', 'swat', 'humvee', 'federal', 'humvee', 'swat', 'police', 'humvee', 'federal', 'humvee'],
 ];
-const COP_WANT = [0, 2, 3, 4, 5, 5, 6]; // pursuit cars on the road at once
+const COP_FIRST = [0, 1, 3, 4, 5, 6, 8]; // how many of them come right away
+const COP_GROW = 45; // seconds of chase until all of them are there
+const COP_FOOT = [0, 8, 12, 16, 20, 22, 26]; // no new cars while this many officers are on foot
+const COP_HELI = [0, 0, 0, 1, 1, 2, 3];
+const COP_BLOCK = [[], [], [], ['police', 'federal'], ['federal', 'swat'], ['swat', 'federal'], ['humvee']];
 const ROADBLOCKS = []; // roadblocks: {x, y, a (direction of travel), hw, cars, items, spikes, done}
 const cruiser = (v) => v.cop && !v.dead && !v.gone;
-const copType = (v) => (v.m === 'police' ? 'cop1' : v.m === 'federal' ? 'cop2' : 'cop3');
+const copType = (v) => (v.m === 'police' ? 'cop1' : v.m === 'federal' || v.m === 'swat' ? 'cop2' : 'cop3');
 
 const HEAT = {
   max: 6,
@@ -45,6 +52,8 @@ const HEAT = {
   lvy: 0,
   red: null, // the zone that stays hot after you got away: {x, y, r, lv, t}
   sus: 0, // how close an officer is to recognising you, 0 to 1
+  long: 0, // how long this chase has gone on at level longL
+  longL: 0,
   blockT: 0,
   heliT: 0,
   ambT: 20,
@@ -116,7 +125,7 @@ const HEAT = {
     this.drop();
   },
   drop() {
-    this.lv = 0;
+    this.lv = this.longL = this.long = 0;
     this.stars = 0;
     G.crime = 0;
     this.phase = null;
@@ -335,7 +344,7 @@ const HEAT = {
       cop: true,
       watch: 1,
       crew: 2,
-      gy: n.z,
+      gy: n.dk ? n.z : groundH(n.x, n.y, fs(F.h, n.x, n.y) + 4),
       d: { t: 'traffic', from: n.id, to: o.id },
     });
   },
@@ -345,6 +354,7 @@ const HEAT = {
       foot = 0,
       tank = 0;
     const heli = [],
+      have = {},
       hotNow = this.phase === 'chase';
     for (const v of VEH)
       if (cruiser(v) && v.d) {
@@ -361,32 +371,56 @@ const HEAT = {
           const d = dist(v.x, v.y, P.x, P.y);
           v.lag = hotNow && (d > 950 || (d > 420 && Math.hypot(v.vx, v.vy) < 40)) ? (v.lag || 0) + this.t0 : 0;
           if (v.lag > 5 && !inSight(v)) v.gone = 1;
-          else cars++;
+          else {
+            cars++;
+            have[v.m] = (have[v.m] || 0) + 1;
+          }
         }
       }
-    for (const p of PED) if (p.cop && !p.dead && !p.keep) foot++;
+    const parked = new Set(); // cars whose crew is out on foot nearby still count
+    for (const p of PED)
+      if (p.cop && !p.dead && !p.keep) {
+        foot++;
+        const v = p.car;
+        if (v && !v.d && !v.block && !v.dead && dist(v.x, v.y, P.x, P.y) < 950) parked.add(v);
+      }
+    for (const v of parked) {
+      cars++;
+      have[v.m] = (have[v.m] || 0) + 1;
+    }
     const hot = this.phase === 'chase',
       onW = P.veh && VM[P.veh.m].boat && rawWater(P.x, P.y),
       air = P.veh && VM[P.veh.m].fly;
-    const want = hot ? COP_WANT[L] : Math.min(COP_WANT[L], L > 5 ? 6 : 3);
-    if (cars < want && foot < 8 + L * 2 && (hot || this.seen < (this.need || 1) * 0.6) && !air) {
+    // the longer it goes on at one level, the more of them there are
+    if (this.longL !== L) {
+      this.longL = L;
+      this.long = 0;
+    }
+    if (hot) this.long += this.t0;
+    const fleet = COP_FLEET[L],
+      full = Math.round(lerp(COP_FIRST[L], fleet.length, clamp(this.long / COP_GROW, 0, 1))),
+      want = onW ? Math.min(full, 5) : hot ? full : Math.min(full, L > 5 ? 6 : 3);
+    if (cars < want && foot < COP_FOOT[L] && (hot || this.seen < (this.need || 1) * 0.6) && !air) {
       if (onW) {
         const [x, y] = freeSpot(P.x, P.y, 900, 1);
         if (rawWater(x, y) && dist(x, y, P.x, P.y) > 500)
           mkVeh('speedboat', x, y, 0, { cop: true, siren: true, d: { t: 'chase' }, col: '#1d3557', crew: 2 });
       } else {
         const n = this.spawnAt(L);
+        // the first kind on the list that is still missing
+        const need = {},
+          m = fleet.slice(0, want).find((k) => (need[k] = (need[k] || 0) + 1) > (have[k] || 0)) || fleet[cars];
         if (n)
-          mkVeh(pick(COP_CARS[L]), n.x, n.y, this.facing(n), {
+          mkVeh(m, n.x, n.y, this.facing(n), {
             cop: true,
             siren: true,
             d: { t: 'chase' },
-            crew: L > 3 ? 4 : 2,
+            crew: m === 'police' ? 2 : 4,
             gy: n.z,
           });
       }
     }
-    if (L >= 5 && !tank && hot && !onW && !air && rnd() < 0.4) {
+    if (L >= 6 && tank < (this.long > COP_GROW ? 2 : 1) && hot && !onW && !air && rnd() < 0.4) {
       const n = spawnNode(800, 1300);
       if (n) mkVeh('tank', n.x, n.y, this.facing(n), { cop: true, d: { t: 'chase' }, gy: n.z });
     }
@@ -400,7 +434,8 @@ const HEAT = {
         Dispatch.say('fuel', 1);
       }
     }
-    if (L >= 3 && this.heliT <= 0 && heli.filter((v) => !v.d.away).length < (L > 5 ? 2 : 1)) {
+    const army = L > 5 && heli.length > 0; // the police helicopter first, then the army's
+    if (L >= 3 && this.heliT <= 0 && heli.filter((v) => !v.d.away).length < COP_HELI[L]) {
       const a = rnd(TAU);
       const h = mkVeh(
         'heli',
@@ -411,7 +446,8 @@ const HEAT = {
           cop: true,
           d: { t: 'air' },
           z: 92,
-          col: L < 5 ? '#1d3557' : '#5f6137',
+          col: army ? '#5f6137' : '#1d3557',
+          army,
         },
       );
       h.gy += 92; // arrives in the air, not from the ground
@@ -712,10 +748,12 @@ function copsOut(v, d, search) {
     }
     if (Math.hypot(v.vx, v.vy) > 130) return;
   }
-  const n = search ? 1 : Math.min(2, v.crew);
+  const n = search ? 1 : Math.min(v.m === 'swat' ? 4 : 2, v.crew);
   for (let i = 0; i < n; i++) {
     const [x, y] = freeSpot(v.x, v.y, 50);
-    mkFoe(copType(v), x, y, { car: v });
+    // from three stars the second one out of a patrol car has the long gun
+    const ty = copType(v);
+    mkFoe(ty === 'cop1' && HEAT.lv > 2 && i ? 'cop2' : ty, x, y, { car: v });
   }
   v.crew -= n;
   if (search && v.crew > 0) return; // the driver carries on
@@ -830,7 +868,8 @@ function makeBlock(L) {
   const c = Math.cos(r.a),
     s = Math.sin(r.a),
     at = (f, l) => [r.x + c * f - s * l, r.y + s * f + c * l],
-    m = L < 4 ? 'police' : L < 5 ? 'federal' : 'humvee',
+    fits = COP_BLOCK[L].filter((k) => VM[k].l + 4 + 52 - r.hw * 2 <= 24), // long ones do not fit a narrow street
+    m = fits.length ? pick(fits) : 'police',
     len = VM[m].l + 4,
     gapW = 52, // there is always one way through, and from four stars on it has spikes in it
     n = clamp(Math.floor((r.hw * 2 - gapW) / len), 1, 5),
@@ -866,9 +905,9 @@ function makeBlock(L) {
     const [x, y] = at(-96, gl + k * gw * 0.45);
     b.items.push({ k: 'cone', x, y, a: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, rv: 0 });
   }
-  const ty = L < 4 ? 'cop1' : L < 5 ? 'cop2' : 'cop3';
   for (let i = 0; i < Math.min(5, 1 + n + (L > 4 ? 1 : 0)); i++) {
     const [x, y] = at(rnd(34, 52), side * (r.hw - 20 - i * 30));
+    const ty = L < 4 ? (i % 2 ? 'cop2' : 'cop1') : L < 6 ? 'cop2' : 'cop3';
     if (!solidAt(x, y, 10)) mkFoe(ty, x, y, { wait: 560, car: b.cars[i % b.cars.length], a: r.a + PI });
   }
   ROADBLOCKS.push(b);

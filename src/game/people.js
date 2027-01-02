@@ -120,7 +120,7 @@ function drop(p) {
 }
 /* (x, y) = where it came from, zone = what it hit. A vest only covers the torso; a leg wound slows you down for a
    while and an arm wound spoils your aim. */
-function hurtP(dmg, x, y, zone) {
+function hurtP(dmg, x, y, zone, hit = { kind: 'bruise' }) {
   if (P.inv > 0 || P.dead || SET.god || G.state !== 'play') return;
   dmg *= BAL.dmg * ({ head: 2.2, arm: 0.7, leg: 0.75 }[zone] || 1);
   if (P.special && P.who === 'cletus') dmg *= 0.1;
@@ -139,7 +139,7 @@ function hurtP(dmg, x, y, zone) {
   if (x !== undefined && zone && !P.veh) {
     const a = Math.atan2(P.y - y, P.x - x);
     if (!P.mv && P.fl === null) flinch(P, zone, a, 0.2);
-    if (dmg > 2) gore(P, zone, a, dmg * 1.5);
+    if (dmg > 2) gore(P, zone, a, hit.kind === 'bruise' ? 4 : dmg * 1.5, P.x, P.y, undefined, hit);
   }
   if (rnd() < 0.4) SFX.hurt();
   shake(2);

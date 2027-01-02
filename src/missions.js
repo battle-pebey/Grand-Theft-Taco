@@ -143,7 +143,7 @@ const M = {
       P.jz = 0;
       P.x = p.x;
       P.y = p.y + 10;
-      P.hp = 100;
+      heal();
       P.kx = P.ky = P.vx = P.vy = 0;
       CAM.x = P.x;
       CAM.y = P.y;
@@ -325,7 +325,7 @@ const M = {
       c = this.chk;
     UI.failOpen = false;
     P.dead = false;
-    P.hp = 100;
+    heal();
     P.armor = Math.max(P.armor, this.fails > 1 ? 60 : 0);
     P.down = 0;
     P.inv = 2;

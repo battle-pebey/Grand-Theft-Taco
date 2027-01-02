@@ -196,10 +196,14 @@ function pedUpd(p, dt) {
       p.wait = 0;
       const a = Math.atan2(P.y - p.y, P.x - p.x),
         mel = WPN[p.wp].mel,
-        reach = P.veh ? !!vehPush(P.veh, p.x, p.y, 15) && !vehHigh(P.veh) : dP < (p.boss ? 28 : 24),
+        reach = P.veh ? !!vehPush(P.veh, p.x, p.y, 15) && !vehHigh(P.veh) : dP < (p.boss ? 28 : 24) + (p.near ? 3 : 0),
         see = losClear(p.x, p.y, P.x, P.y);
       p.cd -= dt;
-      const R = mel ? (reach ? 1e9 : 0) : foeCat(p) === 'shotgun' ? 130 : 210 + ((p.x * 7) % 90);
+      // once close enough they stay put until you are clearly further away, instead of starting and stopping
+      if (p.rng === undefined) p.rng = rnd(90);
+      const R = mel ? (reach ? 1e9 : 0) : (foeCat(p) === 'shotgun' ? 130 : 210 + p.rng) + (p.near ? 24 : 0);
+      p.near = mel ? reach : dP <= R;
+      p.backed = dP < (p.backed ? 125 : 100);
       p.a = a;
       p.guardUp = mel && dP < 130 && !P.veh;
       const flying = P.veh && VM[P.veh.m].fly;
@@ -227,7 +231,7 @@ function pedUpd(p, dt) {
           mx = Math.cos(b) * 0.6;
           my = Math.sin(b) * 0.6;
         }
-        if (dP < 100) {
+        if (p.backed) {
           mx -= Math.cos(a);
           my -= Math.sin(a);
         }
@@ -319,8 +323,8 @@ function populate() {
         on = n.sig ? Math.min(170, e.len * 0.5) : 0, // never in the middle of a junction with lights
         x = n.x + Math.cos(a) * on,
         y = n.y + Math.sin(a) * on;
-      mkVeh(m, x - Math.sin(a) * e.hw * 0.46, y + Math.cos(a) * e.hw * 0.46, a, {
-        gy: n.z,
+      mkVeh(m, x - Math.sin(a) * laneOf({}, e), y + Math.cos(a) * laneOf({}, e), a, {
+        gy: n.dk ? n.z : groundH(x, y, fs(F.h, x, y) + 4), // under a freeway means under it
         d: { t: 'traffic', from: n.id, to: o },
         vx: Math.cos(a) * 120,
         vy: Math.sin(a) * 120,

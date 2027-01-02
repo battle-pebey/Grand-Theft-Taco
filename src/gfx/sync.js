@@ -184,13 +184,19 @@ function syncPed(dt) {
     const g = o.g;
     const dy = p.gy;
     o.gyy = o.gyy === undefined || Math.abs(o.gyy - dy) > 40 ? dy : lerp(o.gyy, dy, 0.4);
-    g.position.set(p.x, o.gyy + (p.jz || 0), p.y);
+    // people push each other about by a hand's width every frame; draw where that averages out
+    const e = o.of === p && dist(g.position.x, g.position.z, p.x, p.y) < 12 ? 1 - Math.exp(-dt * 30) : 1;
+    g.position.set(lerp(g.position.x, p.x, e), o.gyy + (p.jz || 0), lerp(g.position.z, p.y, e));
+    // and a step that lasts only a frame or two is not a walk
+    if (o.of !== p) ((o.of = p), (o.mov = p.moving));
+    o.movT = !p.moving === !o.mov ? 0 : (o.movT || 0) + dt;
+    if (o.movT > 0.1) o.mov = p.moving;
     const cur = PI / 2 - g.rotation.y;
     g.rotation.y -= angDiff(cur, p.a) * (1 - Math.exp(-dt * 11));
     const aimP =
       (p.pose === 'a' || p.fired > 0 || (p.kind === 'foe' && !p.guard && !p.wait && !p.leave && !WPN[p.wp].mel)) &&
       !p.dead;
-    const sp = p.moving ? (p.spd === undefined ? p.sp || 60 : p.spd) : 0;
+    const sp = o.mov ? p.spd || p.sp || 60 : 0;
     let st =
       p.dead || p.down > 0
         ? 'down'
@@ -202,7 +208,7 @@ function syncPed(dt) {
               ? 'panic'
               : p.dance
                 ? 'dance'
-                : p.moving
+                : o.mov
                   ? 'walk'
                   : 'idle';
     const near = d < 700;
@@ -220,7 +226,7 @@ function syncPed(dt) {
           aim: aimP && st !== 'down' && w ? (WPN[w].hold === 1 ? 'one' : 'two') : 0,
           k: p.mv ? clamp(p.mv.t / MOVES[p.mv.k].dur, 0, 1) : 1 - clamp(p.mel / 0.24, 0, 1),
           t: G.t,
-          ph: (p.x + p.sp) % 6,
+          ph: p.ph === undefined ? (p.ph = rnd(6)) : p.ph, // where they are in a repeating gesture: must not change as they walk
           p,
           guard: p.guardUp,
           talk,
@@ -229,7 +235,7 @@ function syncPed(dt) {
         },
         near ? dt : dt * 3,
       );
-    if (p.dead) g.visible = p.dt < 8.4 || Math.floor(p.dt * 10) % 2 === 0;
+    if (p.dead && !p.keepB && p.dt > 7.6) g.position.y -= (p.dt - 7.6) * 5; // bodies go quietly
     if (p.guard && !p.alert && d < 900) {
       poolAt(
         p.x + Math.cos(p.a) * 85,
@@ -257,10 +263,7 @@ function syncPed(dt) {
     // in first person you see your own body and hands; only the head is left out
     const eye = CAM.view === 2 && !cut2;
     if (PLC.head) PLC.head(!eye);
-    g.visible =
-      !(eye && !PLC.head) &&
-      !(CAM.scope && !cut2) &&
-      !(P.inv > 0 && !cut2 && !P.dead && P.inv < 2.9 && Math.floor(G.t * 12) % 2 === 0 && P.inv > 1.6);
+    g.visible = !(eye && !PLC.head) && !(CAM.scope && !cut2);
     const wet = P.wet;
     g.position.set(P.x, (P.gy || 0) + (P.jz || 0) + (wet ? Math.sin(G.t * 1.7 + P.x * 0.01) * 0.9 : 0), P.y);
     const face = CAM.ads && !cut2 ? P.aim : P.a;
@@ -524,7 +527,7 @@ function syncFx(dt, night) {
       cz = CAM.pz;
     for (const l of LAMPS) {
       const d = dist(l.x, l.y, cx, cz);
-      if (d > 1500) continue;
+      if (d > 1500 || l.gone) continue;
       if (l.gy === undefined) {
         l.gy = groundH(l.x, l.y);
         const i = roadInfo(l.x, l.y);

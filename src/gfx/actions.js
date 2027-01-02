@@ -4,7 +4,7 @@
    RChar.pose calls actionPre before the animation mixer runs and actionPost after it.
    s.p is the person from the game (P or an entry of PED); this file only reads from it.
    ===================================================================== */
-const FIDGET = ['look_around', 'breathe', 'yawn', 'arms_folded', 'shake_head'];
+const FIDGET = ['look_around', 'breathe', 'yawn', 'arms_folded'];
 const ACT = { clips: {}, ready: false };
 const LEGS = /Pelvis|Thigh|Calf|Foot|Toe|^Bip01\./;
 function loadActions() {
@@ -78,9 +78,19 @@ const EYE = {
   haymaker: ['R', [-0.5, 1.5, 0.2], [0.02, 1.54, 0.7], [0.3, 1.38, 0.4], [-0.5, 0.35, 0.6]],
 };
 
+/* mark new wounds (gfx/wounds.js), at most two a frame; they all go when the person has healed */
+function newWounds(rc, p) {
+  if (rc.wl !== p.wnd) {
+    rc.unwound();
+    rc.wl = p.wnd;
+  }
+  const lying = (p.dead || p.down > 0) && (rc.ap !== p || rc.at > 0.25);
+  if (p.wnd) for (let i = 0; i < 2 && rc.wn < p.wnd.length; i++) rc.wound(p.wnd[rc.wn++], lying);
+}
 /* choose the recorded moves for this frame. Returns true when they control the whole body */
 function actionPre(rc, s, dt) {
   const p = s.p;
+  if (p && rc.wasOf === p) newWounds(rc, p); // while the body still stands as it did when it was hit
   if (!p || !ACT.ready) return false;
   const want = {},
     me = p === P,
@@ -132,7 +142,7 @@ function actionPre(rc, s, dt) {
     if (me) {
       if (s.st !== 'idle' || s.aim || s.guard || s.talk || p.mv || p.fl || p.crouch || P.rl > 0 || P.land > 0) {
         rc.fi = null;
-        rc.ft = rnd(5, 9);
+        rc.ft = rnd(10, 18);
       } else if (!rc.fi) {
         if ((rc.ft = (rc.ft || 0) - dt) < 0) {
           const one = !rc.wm || WPN[rc.wm.userData.w].hold !== 2;
@@ -141,12 +151,12 @@ function actionPre(rc, s, dt) {
         }
       } else {
         const d = ACT.clips[rc.fi.n].duration;
-        rate = 5;
+        rate = 3.5;
         rc.fi.t += dt;
         if (rc.fi.t < d - 0.25) use(rc.fi.n, rc.fi.t);
         else {
           rc.fi = null;
-          rc.ft = rnd(6, 14);
+          rc.ft = rnd(14, 26);
         }
       }
       const v = (s.sp || 0) / 1.12 / U,
@@ -289,67 +299,15 @@ Object.assign(RChar.prototype, {
     const b = this.bone.Head;
     if (b) b.scale.setScalar(on ? 1 : 0.001);
   },
-  /* stain the body where it was hit */
-  wound(q) {
-    const S = q.ang !== undefined && q.h > 12 ? (q.zone === 'arm' ? 1 : 0) : 0,
-      name =
-        q.zone === 'head'
-          ? 'Head'
-          : q.zone === 'leg'
-            ? (q.h > 7 ? ['L_Thigh', 'R_Thigh'] : ['L_Calf', 'R_Calf'])[this.g.id % 2]
-            : S
-              ? ['L_UpperArm', 'R_UpperArm'][this.g.id % 2]
-              : q.h > 16
-                ? 'Spine2'
-                : 'Spine1',
-      b = this.bone[name];
-    if (!b) return;
-    const list = (this.wnds = this.wnds || []);
-    if (list.length > 9) return;
-    const r = { head: 0.085, leg: 0.06, arm: 0.045 }[q.zone] || 0.115,
-      m = new THREE.Mesh(bloodGeo(), bloodMat());
-    b.updateWorldMatrix(true, false);
-    b.getWorldPosition(_a);
-    const a = q.ang + PI + rnd(-0.5, 0.5);
-    m.position.set(
-      _a.x + Math.cos(a) * r * U,
-      _a.y + (q.zone === 'head' ? 0.07 : rnd(-0.05, 0.08)) * U,
-      _a.z + Math.sin(a) * r * U,
-    );
-    m.scale.setScalar(rnd(0.7, 1.2) * (q.zone === 'head' ? 1 : 1.2));
-    m.rotation.set(rnd(TAU), rnd(TAU), rnd(TAU));
-    b.attach(m);
-    list.push(m);
-  },
   clean() {
-    for (const m of this.wnds || []) if (m.parent) m.parent.remove(m);
-    this.wnds = null;
-    this.wn = 0;
-    this.ap = null;
+    this.unwound();
+    this.ap = this.wasOf = null;
     this.gp = null;
     this.head(true);
     for (const n in this.cl || {}) this.cl[n].a.stop();
     this.cl = null;
   },
 });
-let BLG = null,
-  BLM = null;
-const bloodMat = () =>
-  BLM ||
-  (BLM = new THREE.MeshStandardMaterial({ color: 0x3a0303, roughness: 0.35, metalness: 0, envMapIntensity: 0.4 }));
-function bloodGeo() {
-  if (BLG) return BLG;
-  const b = new GB(),
-    r = mulberry(9);
-  for (let i = 0; i < 9; i++) {
-    const d = i ? 0.25 + r() * 0.5 : 0,
-      a = r() * TAU,
-      z = (i ? 0.16 + r() * 0.2 : 0.5) * 0.9;
-    b.sph(Math.cos(a) * d, Math.sin(a) * d * 0.8, (r() - 0.5) * 0.3, z, z, z * 0.5, 8, 6);
-  }
-  return (BLG = b.geo());
-}
-
 /* after the recorded moves: blows without a recording, the jolt of a hit, and weapons in hands */
 function actionPost(rc, s, dt) {
   const p = s.p,
@@ -428,10 +386,8 @@ function actionPost(rc, s, dt) {
   if (p.crouch && up) rc.turn('Spine1', 1, 0, 0, s.aim ? -0.55 : -0.3);
   if (up && !(me && P.wet)) gripWeapon(rc, s, dt);
   else if (rc.wm) followHand(rc);
-  if (p.wnd && (rc.wn || 0) < p.wnd.length) {
-    rc.wn = rc.wn || 0;
-    while (rc.wn < p.wnd.length) rc.wound(p.wnd[rc.wn++]);
-  }
+  if (rc.wasOf !== p) newWounds(rc, p); // the first time this person is drawn
+  rc.bleedOn(dt);
 }
 const _qa = new THREE.Quaternion(),
   _em = new THREE.Euler();

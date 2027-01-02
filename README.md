@@ -29,10 +29,13 @@ The game is plain scripts that share one global scope, loaded in order by `index
 | Weapons and shooting | `src/game/state.js` (the `WPN` table), `src/game/combat.js`, `src/gfx/weapons.js` (models), `src/gfx/combat-fx.js` (flashes, tracers, casings, holes, blood, crosshair) |
 | Fists, hits, drivers and riders | `src/game/melee.js` |
 | Recorded moves, hands on weapons | `src/gfx/actions.js` |
+| Wounds on people | `src/gfx/wounds.js` |
 | Cars, boats, aircraft | `src/models2d.js` (the `VM` table), `src/game/vehicles.js` (moving, traffic, leaving), `src/gfx/vehicles.js` (the ones drawn in code) |
 | Real car models: which file, size, seat, where doors are cut; what drives where | `src/game/carlist.js`, loaded by `src/gfx/carmodels.js`, drawn by `src/gfx/cars.js` |
 | How each vehicle drives | `src/game/handling.js` (the `HND` table) |
 | Crashes, dents, fire, flying parts, skid marks | `src/game/crash.js` |
+| Rollovers, lamp posts and hydrants that break | `src/game/rollover.js` |
+| How traffic drives (following, turning, lights, yielding, maniacs) | `src/game/traffic.js`; what drivers think of the player is in `src/game/drivers.js` |
 | Getting in, break-ins, alarms, thrown-out drivers, owners, trunks | `src/game/theft.js` |
 | Garages and upgrades | `src/game/garage.js`, `src/garage.css` |
 | Engines, tyres, horns, alarms | `src/carsound.js` |

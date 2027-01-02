@@ -762,7 +762,7 @@ function plantsUpdate(force) {
     for (const [, l] of L)
       for (const d of l) {
         const p = PLANT[d.t];
-        if (!p) continue;
+        if (!p || d.gone) continue;
         const fr = dist(d.x, d.y, cx, cz) > (Q().near ? 430 : 200);
         const ky = d.t + (p[0].far === -1 ? '' : fr ? 'f' : 'n'),
           i = n[ky] || 0;

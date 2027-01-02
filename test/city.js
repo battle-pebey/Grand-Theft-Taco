@@ -210,6 +210,7 @@ const checks = () => {
           if (inside && k !== s.id) {
             was.set(v, s.id);
             const ax = Math.abs(Math.cos(v.a)) > 0.7 ? 0 : 1;
+            if (v.wild) continue; // maniacs run red lights on purpose, see test/cars.js
             through++;
             if (sigState(s, ax) === 'r') ran++;
           } else if (!inside && k === s.id) was.delete(v);

@@ -364,6 +364,7 @@ function carMat(src, name, v, o = {}) {
       (o.dent ? 'd' : '') +
       (o.two ? '2' : '') +
       (o.rim || '') +
+      (o.wash || '') +
       (o.brake ? 'b' : '');
   if (CMAT[k]) return CMAT[k];
   let m;
@@ -396,6 +397,7 @@ function carMat(src, name, v, o = {}) {
     if (o.frost) m.map = crackTex();
   } else {
     m = src.clone();
+    if (o.wash) m.color.setRGB(...lin(o.wash)); // army colours over a civilian model
     if (m.envMapIntensity !== undefined) m.envMapIntensity = 0.9;
     if (name === 'taillight') {
       m.emissive = new THREE.Color(1, 0.02, 0.01);

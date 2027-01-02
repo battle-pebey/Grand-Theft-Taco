@@ -363,6 +363,22 @@ class RChar {
       this.g.worldToLocal(this.bone.R_Hand.getWorldPosition(this.wm.position));
       this.wm.quaternion.setFromAxisAngle(_X, s.aim ? -(s.pitch || 0) : PI / 2);
     }
+    this.steady(s, dt);
+  }
+  /* No joint may turn faster than a body can, so that changing from one movement to the next never looks like a twitch.
+     A blow is allowed to be quicker than a walk. */
+  steady(s, dt) {
+    const q = s.p || {},
+      max = dt * (q.mv ? 34 : q.fl ? 26 : 17);
+    if (!this.was) this.was = this.bones.map((b) => b.quaternion.clone());
+    else if (this.wasOf === s.p && dt > 0)
+      for (let i = 0; i < this.bones.length; i++) {
+        const b = this.bones[i].quaternion,
+          a = this.was[i].angleTo(b);
+        if (a > max) b.copy(_q.copy(this.was[i]).slerp(b, max / a));
+      }
+    this.wasOf = s.p;
+    this.bones.forEach((b, i) => this.was[i].copy(b.quaternion));
   }
   mouth(talk, dt) {
     // a recorded line brings its own mouth shapes; otherwise make some up

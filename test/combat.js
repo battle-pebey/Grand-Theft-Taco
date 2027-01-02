@@ -139,6 +139,50 @@ const checks = async () => {
     tick(900);
     ok('health recovers only half way', a < 100 && P.hp >= 45 && P.hp <= 51, `${a} ${P.hp}`);
   }
+  reset();
+  {
+    const hitMe = () => {
+      P.inv = 0;
+      hurtP(12, X + 50, Y, 'torso', { x: P.x, y: P.y, h: (P.gy || 0) + 17, kind: 'shot' });
+      hurtP(12, X + 50, Y, 'leg', { x: P.x, y: P.y, h: (P.gy || 0) + 7, kind: 'shot' });
+    };
+    tick(1);
+    render();
+    hitMe();
+    for (let i = 0; i < 4; i++) render();
+    const n = (PLC.wnds || []).filter((w) => w.parts.length > 1).length;
+    ok('a bullet leaves a hole and blood on your own surface', n >= 2, n);
+    P.hp = 1;
+    hitMe();
+    render();
+    ok('enough of them kill you', P.dead);
+    respawn();
+    tick(2);
+    render();
+    ok(
+      'you come back without wounds, limp or red screen',
+      !(PLC.wnds || []).length && !P.limp && !P.fl && !(G.hurt > 0) && P.hp === 100 && PLC.g.visible,
+    );
+    reset();
+    const p = mkPed('civ1', X + 60, Y, { still: 1, keep: 1, hp: 500, mhp: 500 });
+    tick(1);
+    render();
+    bulletPed(p, 40, 0, 'torso', { x: p.x, y: p.y, hh: p.gy + 17 });
+    render();
+    const c = OB.ped.get(p);
+    ok('a strong bullet goes in and comes out', c && (c.wnds || []).filter((w) => w.parts.length > 1).length === 2);
+    const turn = [];
+    p.act = 'wave';
+    p.still = 0;
+    for (let i = 0; i < 90; i++) {
+      const was = c.bones.map((b) => b.quaternion.clone());
+      if (i === 40) p.act = 'phone';
+      tickGame(1 / 60);
+      render();
+      turn.push(Math.max(...c.bones.map((b, j) => b.quaternion.angleTo(was[j]))));
+    }
+    ok('no joint snaps when one movement follows another', Math.max(...turn) < 0.62, Math.max(...turn).toFixed(2));
+  }
   {
     // every weapon draws, fires and has a model or a fallback
     const bad = [];
